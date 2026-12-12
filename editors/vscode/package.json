@@ -21,7 +21,7 @@
     "check:readme": "node scripts/generate-readme.mjs --check",
     "package": "node scripts/generate-readme.mjs && vsce package --baseContentUrl https://github.com/tooppoo/reportage/blob/HEAD/editors/vscode --baseImagesUrl https://github.com/tooppoo/reportage/raw/HEAD/editors/vscode --out ./reportage-vscode.vsix"
   },
-  "packageManager": "pnpm@11.9.0",
+  "packageManager": "pnpm@12.28.0",
   "categories": [
     "Programming Languages"
   ],
@@ -71,6 +71,6 @@
     ]
   },
   "devDependencies": {
-    "@vscode/vsce": "3.9.2"
+    "@vscode/vsce": "4.1.1"
   }
 }
