@@ -1,0 +1,15 @@
+[tools]
+rust = { version = "1.96.0", profile = "minimal", components = ["rustfmt", "clippy", "llvm-tools"] }
+go = "1.24"
+node = "26.15.0"
+"npm:pnpm" = "12.28.0"
+gh = "latest"
+"github:tooppoo/git-kura" = "0.2.1"
+"github:tooppoo/rellog" = "0.1.4"
+"github:tooppoo/enozunu" = "0.6.0"
+"github:tooppoo/installerer" = "0.5.0"
+cargo-binstall = "1.20.1"
+just = "1.54.0"
+cargo-nextest = "0.9.138"
+"github:taiki-e/cargo-llvm-cov" = "0.8.7"
+"cargo:toml-cli" = { version = "0.2.3", locked = true }
