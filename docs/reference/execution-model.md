@@ -64,6 +64,9 @@ When selected input is valid but produces zero concrete cases, the runner treats
 - human-readable CLI output states that no cases were found;
 - the run result manifest records `noop: true` and a zeroed summary.
 
+`--fail-on-no-cases` keeps every property above except the exit code: the run is still a no-op, but the CLI exits with code `2` and reports the run as an error.
+See [Exit codes](exit-codes.md#notes) for how it is recorded.
+
 See [ADR: Empty and Whitespace Scripts Are a No-Op Success](../adr/20260703T000000Z_empty-and-whitespace-scripts-are-no-op-success.md) for the rationale.
 
 ## Concrete case expansion

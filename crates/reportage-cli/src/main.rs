@@ -8,7 +8,7 @@ use reportage_core::{
     artifact::{ArtifactWriter, RunId},
     config, docs, evaluator,
     executor::ExecutionEnvironment,
-    result::ExecutionReport,
+    result::{ExecutionReport, NoCasesPolicy},
     shim::{CommandName, CommandRegistry, ExecutableInvocation},
     shim_scaffold::{ScaffoldError, ScaffoldRequest, TemplateRegistry, scaffold},
     suite,
@@ -58,6 +58,12 @@ struct Cli {
     /// Output format for the run result: `human` (default) or `json`.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     format: OutputFormat,
+
+    /// Exit with code 2 when the selected input yields no cases to run, instead of the default
+    /// no-op success (exit code 0). For CI, where a run that tested nothing usually means a broken
+    /// selection. See docs/reference/exit-codes.md.
+    #[arg(long = "fail-on-no-cases")]
+    fail_on_no_cases: bool,
 
     /// Fixed artifact run id, for internal self-testing / development only.
     ///
@@ -346,7 +352,7 @@ fn main() {
 
     let mode = determine_mode(&cli);
 
-    let result = match mode {
+    let mut result = match mode {
         // Explicit script mode never reads a config file, so no commands are ever registered
         // here. Config-based command registration requires `--config` or the default config
         // mode. See docs/reference/configuration.md — Commands.
@@ -355,6 +361,9 @@ fn main() {
         }
         InvocationMode::Config(config_path) => run_with_config(config_path),
     };
+    if cli.fail_on_no_cases {
+        result.no_cases = NoCasesPolicy::Fail;
+    }
 
     let writer = match &cli.debug_run_id {
         Some(raw_id) => {
@@ -418,6 +427,7 @@ fn run_scripts(scripts: Vec<PathBuf>, commands: &CommandRegistry) -> ExecutionRe
         return ExecutionReport {
             cases: vec![],
             file_errors,
+            no_cases: NoCasesPolicy::default(),
         };
     }
 
@@ -431,6 +441,7 @@ fn run_scripts(scripts: Vec<PathBuf>, commands: &CommandRegistry) -> ExecutionRe
     ExecutionReport {
         cases: all_cases,
         file_errors: vec![],
+        no_cases: NoCasesPolicy::default(),
     }
 }
 

@@ -1,0 +1,113 @@
+# `--fail-on-no-cases` turns a zero-case run from a no-op success (exit code 0) into an error (exit code 2).
+# Each case asserts on the inner `reportage` process's own exit code and output; the inner target commands' exit codes only decide which inner cases pass.
+# `--debug-run-id` fixes the run directory, so the written `result.json` can be inspected.
+
+case "without the flag, a run with no cases stays a no-op success" {
+  write <"inner.repor"> ""
+
+  $ reportage inner.repor
+
+  assert {
+    exit 0
+    stdout contains "NO-OP  no cases found; nothing was executed\n"
+    stderr empty
+  }
+}
+
+case "with the flag, a run with no cases exits 2 and says why on stderr" {
+  write <"inner.repor"> ""
+
+  $ reportage --fail-on-no-cases --debug-run-id no-cases inner.repor
+
+  assert {
+    exit 2
+    stderr text_equals ```
+    error: --fail-on-no-cases requires at least one case, but no cases were found
+    ```
+    # The run is still the same no-op on stdout; only how it is judged changes.
+    stdout text_equals ```
+    NO-OP  no cases found; nothing was executed
+
+    0 passed, 0 failed
+    Results: .reportage/runs/no-cases/result.json
+    ```
+    # The artifact records the rejected no-op: still `noop`, but with the error status and the exit code the process returned.
+    file <".reportage/runs/no-cases/result.json"> contains "\"status\": \"error\""
+    file <".reportage/runs/no-cases/result.json"> contains "\"processExitCode\": 2"
+    file <".reportage/runs/no-cases/result.json"> contains "\"noop\": true"
+  }
+}
+
+case "with the flag, a config-driven run whose discovered files hold no cases exits 2" {
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      tests {
+        path "*.repor"
+      }
+    }
+    ```
+  write <"empty.repor"> ""
+
+  $ reportage --fail-on-no-cases
+
+  assert {
+    exit 2
+    stderr contains "error: --fail-on-no-cases requires at least one case"
+  }
+}
+
+case "with the flag and json output, the document carries the error and nothing is printed to stderr" {
+  write <"inner.repor"> ""
+
+  $ reportage --fail-on-no-cases --format=json inner.repor
+
+  assert {
+    exit 2
+    stdout contains "\"status\": \"error\""
+    stdout contains "\"processExitCode\": 2"
+    stderr empty
+  }
+}
+
+case "with the flag, a run that has a passing case is unaffected" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --fail-on-no-cases inner.repor
+
+  assert {
+    exit 0
+    stdout contains "PASS  inner.repor :: passes\n"
+    stderr empty
+  }
+}
+
+case "with the flag, an assertion failure keeps its own exit code 1" {
+  write <"inner.repor"> ```
+    case "fails" {
+      $ false
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --fail-on-no-cases inner.repor
+
+  assert {
+    exit 1
+    stdout contains "FAIL  inner.repor :: fails\n"
+    not {
+      stderr contains "--fail-on-no-cases"
+    }
+  }
+}

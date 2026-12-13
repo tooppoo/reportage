@@ -6,7 +6,7 @@ Everything below "v0 Exit Code Table" through "Precedence" describes the default
 
 ## Policy
 
-- Exit code `0` means success: every case in the run passed, or the run was a no-op because no cases were found in otherwise-valid selected input.
+- Exit code `0` means success: every case in the run passed, or the run was a no-op because no cases were found in otherwise-valid selected input and `--fail-on-no-cases` was not given.
 - Non-zero exit codes must be as specific and distinguishable as reasonably possible.
 - Test assertion failure, parse/validation error, and execution/runtime error must not share the same exit code.
 - Exit codes are process-level severity signals for CI and shell callers.
@@ -16,9 +16,9 @@ Everything below "v0 Exit Code Table" through "Precedence" describes the default
 
 | Code | Meaning |
 |------|---------|
-| `0`  | **Success** — all cases passed, or no cases were found in otherwise-valid selected input. |
+| `0`  | **Success** — all cases passed, or no cases were found in otherwise-valid selected input (unless `--fail-on-no-cases` is given). |
 | `1`  | **Test/assertion failure** — the run completed but at least one assertion did not pass. |
-| `2`  | **Script/config validation error** — the selected reportage scripts or configuration could not be treated as valid test input. Examples include read errors, parse errors, unsupported syntax, invalid config, a case with no assertion, an assertion with no preceding action, or an exit code outside `0..=255`. |
+| `2`  | **Script/config validation error** — the selected reportage scripts or configuration could not be treated as valid test input. Examples include read errors, parse errors, unsupported syntax, invalid config, a case with no assertion, an assertion with no preceding action, or an exit code outside `0..=255`. Also returned when `--fail-on-no-cases` is given and the selected input yields no cases. |
 | `3`  | **Action execution/runtime error** — the runner could not execute an action, write required artifacts, run a side-effecting step such as `write`, or perform required runtime infrastructure work. This is distinct from a non-zero action exit code, which is a normal execution outcome. |
 
 ## Run outcome categories in the artifact manifest
@@ -61,6 +61,7 @@ This means `config_error` is used when discovery/configuration cannot produce a 
 - Exit code `3` is reserved for infrastructure failures such as the POSIX shell not being found on `PATH`, or required artifact generation failing. It does not mean "the action exited non-zero".
 - A `write` step's runtime step error (create-only target already exists, a regular file blocking its parent path, or an OS-level I/O failure) is exit code `3`, not `1`. There is no expectation being compared against evidence, so it is never an assertion failure. See [Language semantics](semantics.md) — Write step.
 - Empty and whitespace-only scripts are syntax-valid inputs. At execution time they produce a no-op success with exit code `0`, no command execution, and no assertion evaluation.
+- `--fail-on-no-cases` makes a no-op run exit with code `2` instead. The run is still a no-op (`noop: true` in `result.json`); only its judgement changes, so `status` is `error` and `processExitCode` is `2`. See [ADR: Opt-in failure for zero-case runs](../adr/20261213T181500Z_opt-in-failure-for-zero-case-runs.md).
 
 ## `shim scaffold` exit codes
 
