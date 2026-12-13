@@ -60,7 +60,44 @@ case "a run with an assertion failure counts it as failed and still names the re
   }
 }
 
-case "a script error is counted as an error, not as a failure" {
+# A case that stops on a runtime error is an error, not a failure, both here and in `result.json`'s `summary`.
+# Writing the same path twice is a runtime step error (`step.write.target_exists`), so the inner `reportage` process exits 3 rather than 1.
+case "a case-level runtime error is counted as an error, not as a failure" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+
+    case "writes twice" {
+      write <"same.txt"> "first\n"
+      write <"same.txt"> "second\n"
+
+      assert {
+        file <"same.txt"> exists
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id summary-runtime-error inner.repor
+
+  assert {
+    exit 3
+    stdout text_equals ```
+    PASS  inner.repor :: passes
+    ERROR  inner.repor :: writes twice
+
+    1 passed, 0 failed, 1 error
+    Results: .reportage/runs/summary-runtime-error/result.json
+    ```
+    file <".reportage/runs/summary-runtime-error/result.json"> exists
+    stderr contains "step.write.target_exists"
+  }
+}
+
+case "a file-level parse error is counted as an error, not as a failure" {
   write <"inner.repor"> ```
     this is not valid reportage syntax
     ```

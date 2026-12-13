@@ -11,7 +11,7 @@ use reportage_core::result::{
     CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
     ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExecutionReport,
     ExpectationKind, ExpectationResult, FileContentObservation, FileErrorKind,
-    FileExistsObservation, StepOrigin, StepPhase, TextValueProvenance,
+    FileExistsObservation, OutcomeCounts, StepOrigin, StepPhase, TextValueProvenance,
 };
 
 use super::OutputRenderer;
@@ -36,21 +36,14 @@ impl OutputRenderer for HumanRenderer {
 
 /// Prints the run-level summary that ends stdout: case counts, then where the run's evidence is.
 ///
-/// Counts are classified the way the `summary` of `result.json` and `--format=json` classifies them:
-/// a case whose status is a script or runtime error, and a file-level error, count as errors, never as failures.
-/// Folding them into `failed` would make this line disagree with the JSON a CI step reads for the same run.
+/// Counts come from [`ExecutionReport::outcome_counts`], the classification the `summary` of `result.json` and `--format=json` also uses, so this line never disagrees with the JSON a CI step reads for the same run.
 /// The error count is shown only when non-zero, so an ordinary run reads as just passed and failed.
 fn print_run_summary(report: &ExecutionReport, result_path: &Path) {
-    let mut passed = 0usize;
-    let mut failed = 0usize;
-    let mut errors = report.file_errors.len();
-    for case in &report.cases {
-        match case.status {
-            CaseStatus::Pass => passed += 1,
-            CaseStatus::Fail => failed += 1,
-            CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => errors += 1,
-        }
-    }
+    let OutcomeCounts {
+        passed,
+        failed,
+        errors,
+    } = report.outcome_counts();
 
     // Separates the summary from the case lines above it; a run with only file-level errors has none on stdout (they go to stderr), and stdout must not then start with a blank line.
     if report.is_noop() || !report.cases.is_empty() {
