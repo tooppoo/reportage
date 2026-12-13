@@ -75,9 +75,21 @@ enum Commands {
     /// List versioned documentation URLs for this reportage version.
     References(ReferencesArgs),
 
-    /// Generate documentation from reportage sources without executing them.
-    /// See docs/reference/docs-generation.md.
+    /// Generate documentation for a product that is tested with reportage.
+    ///
+    /// Written for that product's own users: each case becomes the files they
+    /// prepare, the commands they run, and the outcomes those commands are
+    /// verified to produce. No Reportage syntax appears in the output; for
+    /// reportage's own documentation, use `docs-reportage`. Sources are
+    /// parsed, never executed. See docs/reference/docs-generation.md.
     Docs(DocsArgs),
+
+    /// Generate Reportage-source documentation for reportage's own development.
+    ///
+    /// Every case is published as its original `.repor` source. Documentation
+    /// for a product that merely uses reportage belongs to `docs`. Sources are
+    /// parsed, never executed. See docs/reference/docs-generation.md.
+    DocsReportage(DocsArgs),
 }
 
 #[derive(Parser)]
@@ -99,6 +111,13 @@ enum ReferencesFormat {
     Json,
 }
 
+/// The argument surface shared by `docs` and `docs-reportage`.
+///
+/// One struct, not two: the presentation options (`--format`, `--layout`,
+/// `--title`, `--index-file-name`) and the source selection / output directory
+/// policy are independent of which projection a subcommand generates, so both
+/// keep the same contract by construction. See
+/// docs/adr/20260907T230710Z_reportage-source-documentation-subcommand.md.
 #[derive(Parser)]
 struct DocsArgs {
     /// Glob patterns selecting `.repor` source files, resolved relative to the
@@ -120,11 +139,18 @@ struct DocsArgs {
     #[arg(long, value_enum, default_value_t = DocsLayout::SingleFile)]
     layout: DocsLayout,
 
-    /// Document title, applied to every format. Used verbatim: never
-    /// rejected, trimmed, or escaped, even when empty or containing Markdown
-    /// syntax; see docs/reference/docs-generation.md — Input text policy.
-    #[arg(long, value_name = "STRING", default_value = docs::render::DEFAULT_DOCUMENT_TITLE)]
-    title: String,
+    // `Option<String>` rather than a clap `default_value`: the default is
+    // projection-specific (see `docs::render::default_document_title`), so an
+    // explicitly empty `--title ''` must stay distinguishable from an omitted
+    // one, which a default value would collapse.
+    /// Document title, applied to every format. Defaults to `Documentation`
+    /// for `docs` and `Reportage Documentation` for `docs-reportage`.
+    ///
+    /// Used verbatim: never rejected, trimmed, or escaped, even when empty or
+    /// containing Markdown syntax; see docs/reference/docs-generation.md —
+    /// Input text policy.
+    #[arg(long, value_name = "STRING")]
+    title: Option<String>,
 
     /// Name of the generated index document. Omitted, the name is `index` and
     /// the extension follows `--format` (`index.txt`, `index.md`); given, the
@@ -134,10 +160,10 @@ struct DocsArgs {
     index_file_name: Option<String>,
 }
 
-/// Document format for the `docs` subcommand.
+/// Document format for the documentation generation subcommands.
 ///
 /// A separate enum from the run result's [`OutputFormat`] and
-/// [`ReferencesFormat`] on purpose: `docs --format` selects the generated
+/// [`ReferencesFormat`] on purpose: `--format` here selects the generated
 /// document serialization (issue #170), not a CLI stdout format.
 #[derive(Clone, Copy, Default, clap::ValueEnum)]
 enum DocsFormat {
@@ -146,8 +172,8 @@ enum DocsFormat {
     Markdown,
 }
 
-/// Document layout for the `docs` subcommand: how many files are generated
-/// under `--out-dir`.
+/// Document layout for the documentation generation subcommands: how many
+/// files are generated under `--out-dir`.
 #[derive(Clone, Copy, Default, clap::ValueEnum)]
 enum DocsLayout {
     #[default]
@@ -229,17 +255,23 @@ fn run_references(args: &ReferencesArgs) -> ! {
     std::process::exit(0);
 }
 
-/// Runs `reportage docs` and always terminates the process: like the other tooling
-/// subcommands, documentation generation never enters the script-execution/report/artifact
-/// pipeline — sources are parsed but never executed, and no `.reportage/` artifact is written.
+/// Runs a documentation generation subcommand and always terminates the process: like the
+/// other tooling subcommands, documentation generation never enters the
+/// script-execution/report/artifact pipeline — sources are parsed but never executed, and no
+/// `.reportage/` artifact is written.
+///
+/// Shared by `docs` and `docs-reportage`, which differ only in the `projection` they ask for:
+/// everything around it — request validation, error reporting, mutation reporting, exit codes —
+/// is one code path, so the two subcommands cannot drift apart on anything but the projection.
 ///
 /// Error details go to stderr in a deterministic order, one `error:` line each; the success
 /// path reports every written document on stdout so file mutations are always visible.
-/// Exit codes 0/2/3/4 follow the `docs` table in docs/reference/exit-codes.md.
-fn run_docs(args: &DocsArgs) -> ! {
+/// Exit codes 0/2/3/4 follow the documentation generation table in docs/reference/exit-codes.md.
+fn run_docs(args: &DocsArgs, projection: docs::DocumentProjection) -> ! {
     let request = docs::GenerateRequest {
         patterns: args.patterns.clone(),
         out_dir: args.out_dir.clone(),
+        projection,
         format: match args.format {
             DocsFormat::Plain => docs::DocumentFormat::Plain,
             DocsFormat::Markdown => docs::DocumentFormat::Markdown,
@@ -247,7 +279,10 @@ fn run_docs(args: &DocsArgs) -> ! {
         layout: match args.layout {
             DocsLayout::SingleFile => docs::DocumentLayout::SingleFile,
         },
-        title: args.title.clone(),
+        title: args
+            .title
+            .clone()
+            .unwrap_or_else(|| docs::render::default_document_title(projection).to_string()),
         index_file_name: args.index_file_name.clone(),
     };
 
@@ -294,15 +329,18 @@ fn main() {
     };
 
     // Tooling subcommands (`reportage shim scaffold ...`, `reportage references`,
-    // `reportage docs`) exit here and never reach the script-execution/report/artifact pipeline
-    // below: they are not test runs, and the artifact-writing exit codes (2/3) further down have
-    // no meaning for them.
+    // `reportage docs`, `reportage docs-reportage`) exit here and never reach the
+    // script-execution/report/artifact pipeline below: they are not test runs, and the
+    // artifact-writing exit codes (2/3) further down have no meaning for them.
     match &cli.command {
         Some(Commands::Shim(shim_args)) => match &shim_args.command {
             ShimCommand::Scaffold(args) => run_shim_scaffold(args),
         },
         Some(Commands::References(references_args)) => run_references(references_args),
-        Some(Commands::Docs(docs_args)) => run_docs(docs_args),
+        Some(Commands::Docs(docs_args)) => run_docs(docs_args, docs::DocumentProjection::Product),
+        Some(Commands::DocsReportage(docs_args)) => {
+            run_docs(docs_args, docs::DocumentProjection::ReportageSource)
+        }
         None => {}
     }
 
