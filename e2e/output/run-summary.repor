@@ -1,0 +1,137 @@
+# The human-readable run output ends with a run summary on stdout: the case counts, then the path of the result.json the run wrote.
+# Each case asserts on the inner `reportage` process's own exit code and stdout; the inner target commands' exit codes only decide which cases pass.
+# `--debug-run-id` fixes the run directory, so the printed path can be compared exactly and checked to exist.
+
+case "a passing run ends stdout with its counts and the result.json path" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id summary-pass inner.repor
+
+  assert {
+    exit 0
+    stdout text_equals ```
+    PASS  inner.repor :: passes
+
+    1 passed, 0 failed
+    Results: .reportage/runs/summary-pass/result.json
+    ```
+    file <".reportage/runs/summary-pass/result.json"> exists
+  }
+}
+
+case "a run with an assertion failure counts it as failed and still names the result.json path" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+
+    case "fails" {
+      $ false
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id summary-fail inner.repor
+
+  assert {
+    exit 1
+    stdout text_equals ```
+    PASS  inner.repor :: passes
+    FAIL  inner.repor :: fails
+
+    1 passed, 1 failed
+    Results: .reportage/runs/summary-fail/result.json
+    ```
+    file <".reportage/runs/summary-fail/result.json"> exists
+    # The failure detail stays on stderr; only the summary is added to stdout.
+    stderr contains "expected exit 0, got 1"
+  }
+}
+
+case "a script error is counted as an error, not as a failure" {
+  write <"inner.repor"> ```
+    this is not valid reportage syntax
+    ```
+
+  $ reportage --debug-run-id summary-error inner.repor
+
+  assert {
+    exit 2
+    # No case line precedes the summary, so stdout does not start with the separating blank line.
+    stdout text_equals ```
+    0 passed, 0 failed, 1 error
+    Results: .reportage/runs/summary-error/result.json
+    ```
+    file <".reportage/runs/summary-error/result.json"> exists
+    stderr contains "PARSE ERROR  inner.repor"
+  }
+}
+
+case "more than one error is counted in the plural" {
+  write <"first.repor"> ```
+    this is not valid reportage syntax
+    ```
+
+  write <"second.repor"> ```
+    neither is this
+    ```
+
+  $ reportage --debug-run-id summary-errors first.repor second.repor
+
+  assert {
+    exit 2
+    stdout contains "0 passed, 0 failed, 2 errors\n"
+  }
+}
+
+case "a no-op run reports zero counts and the result.json path" {
+  write <"inner.repor"> ""
+
+  $ reportage --debug-run-id summary-noop inner.repor
+
+  assert {
+    exit 0
+    stdout text_equals ```
+    NO-OP  no cases found; nothing was executed
+
+    0 passed, 0 failed
+    Results: .reportage/runs/summary-noop/result.json
+    ```
+    file <".reportage/runs/summary-noop/result.json"> exists
+  }
+}
+
+case "the json format does not print the human run summary" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --format=json inner.repor
+
+  assert {
+    exit 0
+    not {
+      stdout contains "Results: "
+    }
+    not {
+      stdout contains "1 passed, 0 failed"
+    }
+  }
+}
