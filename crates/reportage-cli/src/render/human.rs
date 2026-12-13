@@ -4,22 +4,57 @@
 //! runner and output rendering were separated (see #76): it is a renderer
 //! over `ExecutionReport`, not a source of truth in its own right.
 
+use std::path::{Path, PathBuf};
+
 use reportage_core::contents_diagnostic::mismatch_context;
 use reportage_core::result::{
     CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
     ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExecutionReport,
     ExpectationKind, ExpectationResult, FileContentObservation, FileErrorKind,
-    FileExistsObservation, StepOrigin, StepPhase, TextValueProvenance,
+    FileExistsObservation, OutcomeCounts, StepOrigin, StepPhase, TextValueProvenance,
 };
 
 use super::OutputRenderer;
 
-pub struct HumanRenderer;
+pub struct HumanRenderer {
+    result_path: PathBuf,
+}
+
+impl HumanRenderer {
+    /// `result_path` is the `result.json` the run has already written; the run summary points at it.
+    pub fn new(result_path: PathBuf) -> Self {
+        Self { result_path }
+    }
+}
 
 impl OutputRenderer for HumanRenderer {
     fn render(&self, report: &ExecutionReport) {
         print_results(report);
+        print_run_summary(report, &self.result_path);
     }
+}
+
+/// Prints the run-level summary that ends stdout: case counts, then where the run's evidence is.
+///
+/// Counts come from [`ExecutionReport::outcome_counts`], the classification the `summary` of `result.json` and `--format=json` also uses, so this line never disagrees with the JSON a CI step reads for the same run.
+/// The error count is shown only when non-zero, so an ordinary run reads as just passed and failed.
+fn print_run_summary(report: &ExecutionReport, result_path: &Path) {
+    let OutcomeCounts {
+        passed,
+        failed,
+        errors,
+    } = report.outcome_counts();
+
+    // Separates the summary from the case lines above it; a run with only file-level errors has none on stdout (they go to stderr), and stdout must not then start with a blank line.
+    if report.is_noop() || !report.cases.is_empty() {
+        println!();
+    }
+    match errors {
+        0 => println!("{passed} passed, {failed} failed"),
+        1 => println!("{passed} passed, {failed} failed, 1 error"),
+        _ => println!("{passed} passed, {failed} failed, {errors} errors"),
+    }
+    println!("Results: {}", result_path.display());
 }
 
 fn print_results(result: &ExecutionReport) {

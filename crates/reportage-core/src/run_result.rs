@@ -210,9 +210,6 @@ fn summary_json(report: &ExecutionReport) -> Value {
     let mut scripts = std::collections::BTreeSet::new();
     let mut actions = 0usize;
     let mut assertions = 0usize;
-    let mut passed = 0usize;
-    let mut failed = 0usize;
-    let mut errors = report.file_errors.len();
 
     for case in &report.cases {
         if let Some(path) = &case.source_path {
@@ -224,12 +221,8 @@ fn summary_json(report: &ExecutionReport) -> Value {
             .iter()
             .map(|block| block.expectations.len())
             .sum::<usize>();
-        match &case.status {
-            CaseStatus::Pass => passed += 1,
-            CaseStatus::Fail => failed += 1,
-            CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => errors += 1,
-        }
     }
+    let counts = report.outcome_counts();
 
     // Fall back to the case count when no case carries a source path (defensive; every
     // case evaluated through the CLI's `run_scripts` currently has one).
@@ -243,9 +236,9 @@ fn summary_json(report: &ExecutionReport) -> Value {
         "scripts": scripts_count,
         "actions": actions,
         "assertions": assertions,
-        "passed": passed,
-        "failed": failed,
-        "errors": errors,
+        "passed": counts.passed,
+        "failed": counts.failed,
+        "errors": counts.errors,
     })
 }
 

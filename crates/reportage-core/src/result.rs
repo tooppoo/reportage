@@ -624,7 +624,34 @@ pub struct RunSummary {
     pub assertions_total: usize,
 }
 
+/// The run's outcome counts in the classification every rendered summary shares.
+///
+/// Unlike [`RunSummary::cases_failed`], a case that ends in a script or runtime error is not a failure here: it counts toward `errors`, together with each file-level error.
+/// The `summary` of `result.json` and the human-readable run summary both read these counts, so the two cannot disagree on how a run is classified.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OutcomeCounts {
+    pub passed: usize,
+    pub failed: usize,
+    pub errors: usize,
+}
+
 impl ExecutionReport {
+    pub fn outcome_counts(&self) -> OutcomeCounts {
+        let mut counts = OutcomeCounts {
+            passed: 0,
+            failed: 0,
+            errors: self.file_errors.len(),
+        };
+        for case in &self.cases {
+            match case.status {
+                CaseStatus::Pass => counts.passed += 1,
+                CaseStatus::Fail => counts.failed += 1,
+                CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => counts.errors += 1,
+            }
+        }
+        counts
+    }
+
     /// A no-op run has valid selected input but no concrete cases to execute.
     pub fn is_noop(&self) -> bool {
         self.file_errors.is_empty() && self.cases.is_empty()

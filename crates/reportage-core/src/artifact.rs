@@ -122,6 +122,13 @@ impl ArtifactWriter {
         &self.run_dir
     }
 
+    /// The path [`Self::write`] writes the `result.json` manifest to.
+    ///
+    /// The human-readable run output points at this file, so it must stay the path `write` uses rather than a second spelling of it.
+    pub fn result_path(&self) -> PathBuf {
+        self.run_dir.join("result.json")
+    }
+
     /// Writes the artifact bundle for `result`: the canonical `result.json` manifest plus the captured-output evidence files it references.
     /// See [`crate::run_result::build_run_result_document`] and `spec/artifacts/run-result/schema.json`.
     pub fn write(&self, result: &ExecutionReport) -> std::io::Result<()> {
@@ -129,7 +136,7 @@ impl ArtifactWriter {
         let value = build_run_result_document(result);
         let json = serde_json::to_string_pretty(&value)
             .expect("result JSON serialization should not fail");
-        std::fs::write(self.run_dir.join("result.json"), json)?;
+        std::fs::write(self.result_path(), json)?;
         self.write_captured_output(result)?;
         Ok(())
     }

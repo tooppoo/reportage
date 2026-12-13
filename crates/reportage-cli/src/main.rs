@@ -386,7 +386,7 @@ fn main() {
     // `--format=json` must print only the single JSON document to CLI stdout; nothing else
     // (human log, ANSI color, progress output) may share stdout with it. See `render::json`.
     match cli.format {
-        OutputFormat::Human => HumanRenderer.render(&result),
+        OutputFormat::Human => HumanRenderer::new(writer.result_path()).render(&result),
         OutputFormat::Json => JsonRenderer::new(writer.run_dir().to_path_buf()).render(&result),
     }
 
