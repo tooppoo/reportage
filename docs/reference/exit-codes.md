@@ -29,15 +29,17 @@ v0 outcome categories:
 
 | Category | `status` | Exit code | Meaning |
 |----------|----------|-----------|---------|
-| `pass` | `passed` | `0` | All selected cases executed and passed, or the run was a no-op success with `noop: true`. |
+| `pass` | `passed` | `0` | All selected cases executed and passed, or the run was a no-op success with `noop: true` and `--fail-on-no-cases` was not given. |
 | `test_failed` | `failed` | `1` | The selected scripts were valid and execution completed, but one or more assertions failed. |
 | `script_error` | `error` | `2` | One or more selected reportage script files could not be used as valid test definitions. Examples include read errors, parse errors, unsupported syntax, and invalid script structure. |
 | `config_error` | `error` | `2` | The configuration itself is invalid, unsupported, or cannot be used for discovery. |
+| `no_cases` | `error` | `2` | `--fail-on-no-cases` was given and the run was a no-op: valid selected input yielded zero concrete cases. The manifest keeps `noop: true`, a zeroed `summary`, and an empty `diagnostics[]`. |
 | `runtime_error` | `error` | `3` | The runner failed due to infrastructure/runtime conditions such as shell spawn failure or required artifact write failure. |
 
 `script_error` is intentionally broader than a parse error. Read errors and parse errors for selected reportage files both produce `status: "error"` and process exit code `2`.
 
 Concrete causes must remain distinguishable in structured diagnostics: the manifest's `diagnostics[]` entries carry `category` (`parse` / `internal` for file-level errors) and stable `code` values, so the collapsed `status: "error"` never loses the failing layer.
+The one exception is `no_cases`, which has no diagnostic because no source file or test exists to attribute it to: `noop: true` together with `status: "error"` identifies it instead. `no_cases` cannot coexist with another category, since a no-op run has neither file errors nor cases.
 
 ## Precedence
 

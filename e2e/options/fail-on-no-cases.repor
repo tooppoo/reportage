@@ -35,6 +35,9 @@ case "with the flag, a run with no cases exits 2 and says why on stderr" {
     file <".reportage/runs/no-cases/result.json"> contains "\"status\": \"error\""
     file <".reportage/runs/no-cases/result.json"> contains "\"processExitCode\": 2"
     file <".reportage/runs/no-cases/result.json"> contains "\"noop\": true"
+    # Counts and diagnostics describe cases and files, and a no-op has none: only the status and exit code carry the judgement.
+    file <".reportage/runs/no-cases/result.json"> contains "\"diagnostics\": []"
+    file <".reportage/runs/no-cases/result.json"> contains "\"errors\": 0"
   }
 }
 
@@ -68,6 +71,8 @@ case "with the flag and json output, the document carries the error and nothing 
     exit 2
     stdout contains "\"status\": \"error\""
     stdout contains "\"processExitCode\": 2"
+    stdout contains "\"diagnostics\": []"
+    stdout contains "\"tests\": []"
     stderr empty
   }
 }

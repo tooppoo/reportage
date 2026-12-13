@@ -19,6 +19,7 @@ When it is given and the run is a no-op, the reportage process exits with code `
 - The default is unchanged: without the flag, a zero-case run is still a no-op success.
 - The flag changes how the run is judged, not what it did. The run stays a no-op: nothing is executed, the human output still prints the `NO-OP` line, and `result.json` still records `noop: true`.
 - `result.json` and the `--format=json` document record the judgement through the existing fields: top-level `status` is `error`, and `processExitCode` is `2`.
+- `summary` stays zeroed, including `errors`, and `diagnostics[]` stays empty: both describe cases and files, and a no-op has none. A consumer detects the rejection from `status` or `processExitCode`, not from `summary.errors`. The human summary line likewise stays `0 passed, 0 failed`.
 - The human-readable output adds one `error:` line on stderr naming the flag. `--format=json` prints nothing beyond its single document.
 - A run that has at least one case is unaffected, whatever its outcome.
 
