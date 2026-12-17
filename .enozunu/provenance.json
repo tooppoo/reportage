@@ -2,7 +2,39 @@
   "version": 1,
   "entries": [
     {
-      "source_name": "documentation-writing",
+      "source_name": "grilling",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/mattpocock/skills",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "skills/productivity/grilling",
+        "resolved_revision": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/grilling"
+    },
+    {
+      "source_name": "git-kura",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/git-kura",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "tools/skills/claude",
+        "resolved_revision": "f52f9f4d6fb3c3e3ca31550634ab5011bbb56fe0"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/git-kura"
+    },
+    {
+      "source_name": "cli-design",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -11,14 +43,14 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/documentation-writing",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/cli-design",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "claude",
-      "target_path": ".claude/skills/documentation-writing"
+      "target_path": ".claude/skills/cli-design"
     },
     {
-      "source_name": "subagent-review-loop",
+      "source_name": "cli-feedback",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -27,14 +59,14 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/subagent-review-loop",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/cli-feedback",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "claude",
-      "target_path": ".claude/skills/subagent-review-loop"
+      "target_path": ".claude/skills/cli-feedback"
     },
     {
-      "source_name": "code-comment",
+      "source_name": "property-based-testing",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -43,79 +75,206 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/code-comment",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/property-based-testing",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "claude",
-      "target_path": ".claude/skills/code-comment"
-    },
-    {
-      "source_name": "cli-output-design",
-      "kind": "skill",
-      "source": {
-        "type": "git",
-        "url": "https://github.com/tooppoo/catalog-agent-tools",
-        "selector": {
-          "type": "branch",
-          "value": "main"
-        },
-        "path": "common/skills/cli-output-design",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
-      },
-      "target_ai": "claude",
-      "target_path": ".claude/skills/cli-output-design"
-    },
-    {
-      "source_name": "reportage-syntax-change",
-      "kind": "skill",
-      "source": {
-        "type": "local",
-        "path": "ai/skills/reportage-syntax-change",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage-syntax-change"
-      },
-      "target_ai": "claude",
-      "target_path": ".claude/skills/reportage-syntax-change"
-    },
-    {
-      "source_name": "reportage-behavior-change",
-      "kind": "skill",
-      "source": {
-        "type": "local",
-        "path": "ai/skills/reportage-behavior-change",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage-behavior-change"
-      },
-      "target_ai": "claude",
-      "target_path": ".claude/skills/reportage-behavior-change"
+      "target_path": ".claude/skills/property-based-testing"
     },
     {
       "source_name": "reportage",
       "kind": "skill",
       "source": {
-        "type": "local",
-        "path": "ai/skills/reportage",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage"
+        "type": "git",
+        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "common/skills/reportage",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/reportage"
     },
     {
-      "source_name": "review-sized-implementation",
+      "source_name": "principle-laziness-protocol",
       "kind": "skill",
       "source": {
         "type": "git",
-        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "url": "https://github.com/cursor/plugins",
         "selector": {
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/review-sized-implementation",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "pstack/skills/principle-laziness-protocol",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
       },
       "target_ai": "claude",
-      "target_path": ".claude/skills/review-sized-implementation"
+      "target_path": ".claude/skills/principle-laziness-protocol"
     },
     {
-      "source_name": "documentation-writing",
+      "source_name": "principle-subtract-before-you-add",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-subtract-before-you-add",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-subtract-before-you-add"
+    },
+    {
+      "source_name": "principle-encode-lessons-in-structure",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-encode-lessons-in-structure",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-encode-lessons-in-structure"
+    },
+    {
+      "source_name": "principle-test-behavior-not-implementation",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-test-behavior-not-implementation",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-test-behavior-not-implementation"
+    },
+    {
+      "source_name": "principle-sequence-verifiable-units",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-sequence-verifiable-units",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-sequence-verifiable-units"
+    },
+    {
+      "source_name": "principle-prove-it-works",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-prove-it-works",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-prove-it-works"
+    },
+    {
+      "source_name": "principle-model-the-domain",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-model-the-domain",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-model-the-domain"
+    },
+    {
+      "source_name": "principle-type-system-discipline",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-type-system-discipline",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/principle-type-system-discipline"
+    },
+    {
+      "source_name": "claude",
+      "kind": "instruction",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "instructions/base.md",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
+      },
+      "target_ai": "claude",
+      "target_path": "CLAUDE.md"
+    },
+    {
+      "source_name": "grilling",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/mattpocock/skills",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "skills/productivity/grilling",
+        "resolved_revision": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/grilling"
+    },
+    {
+      "source_name": "git-kura",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/git-kura",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "tools/skills/claude",
+        "resolved_revision": "f52f9f4d6fb3c3e3ca31550634ab5011bbb56fe0"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/git-kura"
+    },
+    {
+      "source_name": "cli-design",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -124,14 +283,14 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/documentation-writing",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/cli-design",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "codex",
-      "target_path": ".agents/skills/documentation-writing"
+      "target_path": ".agents/skills/cli-design"
     },
     {
-      "source_name": "subagent-review-loop",
+      "source_name": "cli-feedback",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -140,14 +299,14 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/subagent-review-loop",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/cli-feedback",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "codex",
-      "target_path": ".agents/skills/subagent-review-loop"
+      "target_path": ".agents/skills/cli-feedback"
     },
     {
-      "source_name": "code-comment",
+      "source_name": "property-based-testing",
       "kind": "skill",
       "source": {
         "type": "git",
@@ -156,64 +315,159 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/code-comment",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "common/skills/property-based-testing",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "codex",
-      "target_path": ".agents/skills/code-comment"
-    },
-    {
-      "source_name": "cli-output-design",
-      "kind": "skill",
-      "source": {
-        "type": "git",
-        "url": "https://github.com/tooppoo/catalog-agent-tools",
-        "selector": {
-          "type": "branch",
-          "value": "main"
-        },
-        "path": "common/skills/cli-output-design",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
-      },
-      "target_ai": "codex",
-      "target_path": ".agents/skills/cli-output-design"
-    },
-    {
-      "source_name": "reportage-syntax-change",
-      "kind": "skill",
-      "source": {
-        "type": "local",
-        "path": "ai/skills/reportage-syntax-change",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage-syntax-change"
-      },
-      "target_ai": "codex",
-      "target_path": ".agents/skills/reportage-syntax-change"
-    },
-    {
-      "source_name": "reportage-behavior-change",
-      "kind": "skill",
-      "source": {
-        "type": "local",
-        "path": "ai/skills/reportage-behavior-change",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage-behavior-change"
-      },
-      "target_ai": "codex",
-      "target_path": ".agents/skills/reportage-behavior-change"
+      "target_path": ".agents/skills/property-based-testing"
     },
     {
       "source_name": "reportage",
       "kind": "skill",
       "source": {
-        "type": "local",
-        "path": "ai/skills/reportage",
-        "resolved_path": "/workspaces/reportage/ai/skills/reportage"
+        "type": "git",
+        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "common/skills/reportage",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/reportage"
     },
     {
-      "source_name": "review-sized-implementation",
+      "source_name": "principle-laziness-protocol",
       "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-laziness-protocol",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-laziness-protocol"
+    },
+    {
+      "source_name": "principle-subtract-before-you-add",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-subtract-before-you-add",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-subtract-before-you-add"
+    },
+    {
+      "source_name": "principle-encode-lessons-in-structure",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-encode-lessons-in-structure",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-encode-lessons-in-structure"
+    },
+    {
+      "source_name": "principle-test-behavior-not-implementation",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-test-behavior-not-implementation",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-test-behavior-not-implementation"
+    },
+    {
+      "source_name": "principle-sequence-verifiable-units",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-sequence-verifiable-units",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-sequence-verifiable-units"
+    },
+    {
+      "source_name": "principle-prove-it-works",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-prove-it-works",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-prove-it-works"
+    },
+    {
+      "source_name": "principle-model-the-domain",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-model-the-domain",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-model-the-domain"
+    },
+    {
+      "source_name": "principle-type-system-discipline",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/cursor/plugins",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "pstack/skills/principle-type-system-discipline",
+        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/principle-type-system-discipline"
+    },
+    {
+      "source_name": "codex",
+      "kind": "instruction",
       "source": {
         "type": "git",
         "url": "https://github.com/tooppoo/catalog-agent-tools",
@@ -221,11 +475,11 @@
           "type": "branch",
           "value": "main"
         },
-        "path": "common/skills/review-sized-implementation",
-        "resolved_revision": "7de2122fe96a2d2bab61a0600247d316b231ad0a"
+        "path": "instructions/base.md",
+        "resolved_revision": "6ed10ed464d2fbfdbb0212c6ef99bee540fb8810"
       },
       "target_ai": "codex",
-      "target_path": ".agents/skills/review-sized-implementation"
+      "target_path": "AGENTS.md"
     }
   ]
 }
