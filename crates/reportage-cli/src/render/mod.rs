@@ -16,5 +16,10 @@ use reportage_core::result::ExecutionReport;
 
 /// Produces one concrete output format from an `ExecutionReport`.
 pub trait OutputRenderer {
-    fn render(&self, report: &ExecutionReport);
+    fn render(
+        &self,
+        report: &ExecutionReport,
+        manifest: serde_json::Value,
+        run_dir: &std::path::Path,
+    );
 }
