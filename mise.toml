@@ -5,4 +5,4 @@
 gh = "2.107.0"
 just = "1.59.0"
 rust = "1.100.1"
-cargo = "1.100.0"
+cargo-binstall = "1.30.0"
