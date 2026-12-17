@@ -1,6 +1,7 @@
 use super::*;
 use crate::result::{
-    ActionRecord, ActionResult, AssertionBlockResult, FileError, RuntimeError, ScriptError,
+    ActionRecord, ActionResult, AssertionBlockResult, FileError, NoCasesPolicy, RuntimeError,
+    ScriptError,
 };
 use std::path::PathBuf;
 
@@ -22,6 +23,7 @@ fn report_with_cases(cases: Vec<CaseResult>) -> ExecutionReport {
     ExecutionReport {
         cases,
         file_errors: vec![],
+        no_cases: NoCasesPolicy::default(),
     }
 }
 
@@ -104,6 +106,39 @@ fn noop_report_produces_noop_true_and_empty_tests() {
     assert_eq!(doc["summary"]["scripts"], 0);
     assert_eq!(doc["summary"]["actions"], 0);
     assert_eq!(doc["summary"]["assertions"], 0);
+}
+
+#[test]
+fn noop_report_under_fail_policy_is_an_error_that_stays_a_noop() {
+    let mut report = report_with_cases(vec![]);
+    report.no_cases = NoCasesPolicy::Fail;
+
+    let doc = build_run_result_document(&report);
+
+    assert_eq!(doc["status"], "error");
+    assert_eq!(doc["processExitCode"], 2);
+    assert_eq!(doc["noop"], true);
+    assert!(doc["tests"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn fail_policy_does_not_change_a_run_that_has_cases() {
+    let case = CaseResult {
+        name: "passes".to_string(),
+        source_path: Some(PathBuf::from("pass.repor")),
+        status: CaseStatus::Pass,
+        actions: vec![passing_action()],
+        assertion_blocks: vec![],
+        side_effects_executed: 0,
+    };
+    let mut report = report_with_cases(vec![case]);
+    report.no_cases = NoCasesPolicy::Fail;
+
+    let doc = build_run_result_document(&report);
+
+    assert_eq!(doc["status"], "passed");
+    assert_eq!(doc["processExitCode"], 0);
+    assert_eq!(doc["noop"], false);
 }
 
 #[test]

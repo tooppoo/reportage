@@ -190,7 +190,7 @@ pub fn build_run_result_document(report: &ExecutionReport) -> Value {
 
 /// Top-level `status`, precedence `error > failed > passed` (see issue #75).
 fn top_level_status(report: &ExecutionReport) -> &'static str {
-    if !report.file_errors.is_empty() {
+    if !report.file_errors.is_empty() || report.is_rejected_noop() {
         return "error";
     }
     let mut has_failed = false;
