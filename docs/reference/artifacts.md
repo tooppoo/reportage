@@ -254,6 +254,20 @@ A diagnostic omits `step` when it is not attributable to one — a file-level pa
 
 The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, and drops `noop` and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
 
+## Locating the bundle from human-readable output
+
+The human-readable `reportage run` output ends its stdout with a run summary, on success and on failure alike, so a CI log alone shows how many cases ran and where the canonical record for that run is:
+
+```text
+7 passed, 0 failed
+Results: .reportage/runs/<run-id>/result.json
+```
+
+The path is the `result.json` this run actually wrote; the line is printed only after the bundle has been written, because a write failure ends the run first (see [Artifact write failures](#artifact-write-failures)).
+The counts are classified the same way as `result.json`'s `summary`: a case that ends in a script or runtime error, and a file-level error, count as errors rather than failures, and an error count is appended only when it is non-zero.
+`--format=json` does not print this summary; its document already carries `summary` and `artifactRoot`.
+The output shape is pinned by [`e2e/output/run-summary.repor`](../../e2e/output/run-summary.repor).
+
 ## Case result
 
 Case-level results are recorded in the run manifest's `tests[]` entries; there is no per-case `result.json` in the current layout. stdout and stderr are written as files and referenced by the manifest, never fully embedded in JSON.

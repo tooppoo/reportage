@@ -125,13 +125,21 @@ impl ArtifactWriter {
     /// Writes the artifact bundle for `result`: the canonical `result.json` manifest plus the captured-output evidence files it references.
     /// See [`crate::run_result::build_run_result_document`] and `spec/artifacts/run-result/schema.json`.
     pub fn write(&self, result: &ExecutionReport) -> std::io::Result<()> {
+        self.write_with_manifest(result).map(drop)
+    }
+
+    /// Writes the bundle and returns the same manifest for console rendering.
+    pub fn write_with_manifest(
+        &self,
+        result: &ExecutionReport,
+    ) -> std::io::Result<serde_json::Value> {
         std::fs::create_dir_all(&self.run_dir)?;
         let value = build_run_result_document(result);
         let json = serde_json::to_string_pretty(&value)
             .expect("result JSON serialization should not fail");
         std::fs::write(self.run_dir.join("result.json"), json)?;
         self.write_captured_output(result)?;
-        Ok(())
+        Ok(value)
     }
 
     /// Writes each action's captured stdout/stderr as raw bytes under

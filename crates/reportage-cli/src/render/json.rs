@@ -28,7 +28,6 @@
 use std::path::Path;
 
 use reportage_core::result::ExecutionReport;
-use reportage_core::run_result::build_run_result_document;
 use serde_json::{Value, json};
 
 use super::OutputRenderer;
@@ -37,29 +36,17 @@ use super::OutputRenderer;
 /// Distinct from the artifact result contract's own `schemaVersion` (`reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION`); the two contracts version independently even while their current values coincide.
 const JSON_REPORT_SCHEMA_VERSION: u32 = 2;
 
-pub struct JsonRenderer {
-    artifact_root: std::path::PathBuf,
-}
-
-impl JsonRenderer {
-    pub fn new(artifact_root: std::path::PathBuf) -> Self {
-        Self { artifact_root }
-    }
-}
+pub struct JsonRenderer;
 
 impl OutputRenderer for JsonRenderer {
-    fn render(&self, report: &ExecutionReport) {
-        let document = build_document(report, &self.artifact_root);
+    fn render(&self, _report: &ExecutionReport, manifest: Value, run_dir: &Path) {
+        let document = project_run_result(manifest, run_dir);
         println!(
             "{}",
             serde_json::to_string_pretty(&document)
                 .expect("JSON execution report serialization should not fail")
         );
     }
-}
-
-fn build_document(report: &ExecutionReport, artifact_root: &Path) -> Value {
-    project_run_result(build_run_result_document(report), artifact_root)
 }
 
 /// Projects the canonical run result document into the `--format=json` stdout document.
@@ -104,6 +91,12 @@ mod tests {
         ExpectationResult, StepOrigin, StepPhase, TextValueProvenance,
     };
     use std::path::PathBuf;
+
+    use reportage_core::run_result::build_run_result_document;
+
+    fn build_document(report: &ExecutionReport, artifact_root: &Path) -> Value {
+        project_run_result(build_run_result_document(report), artifact_root)
+    }
 
     fn passing_action() -> ActionRecord {
         ActionRecord {

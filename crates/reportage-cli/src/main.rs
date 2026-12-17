@@ -375,19 +375,19 @@ fn main() {
         }
         None => ArtifactWriter::for_run(Path::new(".reportage")),
     };
-    if let Err(e) = writer.write(&result) {
+    let manifest = writer.write_with_manifest(&result).unwrap_or_else(|e| {
         // Artifact generation is required by default; write failures are runtime infrastructure errors, not optional conditions the caller can ignore.
         // Continuing here would let CI report success with no artifact evidence.
         // See docs/reference/artifacts.md and ADR 20260627T100400Z_generate-artifacts-by-default.
         eprintln!("error: failed to write artifacts: {e}");
         std::process::exit(3);
-    }
+    });
 
     // `--format=json` must print only the single JSON document to CLI stdout; nothing else
     // (human log, ANSI color, progress output) may share stdout with it. See `render::json`.
     match cli.format {
-        OutputFormat::Human => HumanRenderer.render(&result),
-        OutputFormat::Json => JsonRenderer::new(writer.run_dir().to_path_buf()).render(&result),
+        OutputFormat::Human => HumanRenderer.render(&result, manifest, writer.run_dir()),
+        OutputFormat::Json => JsonRenderer.render(&result, manifest, writer.run_dir()),
     }
 
     std::process::exit(result.exit_code());

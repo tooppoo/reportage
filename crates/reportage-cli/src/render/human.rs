@@ -1,8 +1,7 @@
 //! The human-readable console renderer.
 //!
-//! This preserves the console output that `reportage run` produced before
-//! runner and output rendering were separated (see #76): it is a renderer
-//! over `ExecutionReport`, not a source of truth in its own right.
+//! Case details come from the execution report, and the footer uses the
+//! manifest written for this run so counts agree with JSON output.
 
 use reportage_core::contents_diagnostic::mismatch_context;
 use reportage_core::result::{
@@ -17,8 +16,25 @@ use super::OutputRenderer;
 pub struct HumanRenderer;
 
 impl OutputRenderer for HumanRenderer {
-    fn render(&self, report: &ExecutionReport) {
+    fn render(
+        &self,
+        report: &ExecutionReport,
+        manifest: serde_json::Value,
+        run_dir: &std::path::Path,
+    ) {
         print_results(report);
+        if report.is_noop() || !report.cases.is_empty() {
+            println!();
+        }
+        let summary = &manifest["summary"];
+        print!("{} passed, {} failed", summary["passed"], summary["failed"]);
+        match summary["errors"].as_u64() {
+            Some(0) => (),
+            Some(1) => print!(", 1 error"),
+            Some(n) => print!(", {n} errors"),
+            None => unreachable!("the canonical summary always counts errors"),
+        }
+        println!("\nResults: {}", run_dir.join("result.json").display());
     }
 }
 

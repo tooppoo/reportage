@@ -231,3 +231,40 @@ case "greets" {
             .is_none()
     );
 }
+
+#[test]
+fn human_output_ends_with_case_counts_and_the_written_manifest_path() {
+    let mixed = format!("{PASSING_CASE}\n{FAILING_CASE}");
+    for (source, code, counts) in [
+        (PASSING_CASE, 0, "1 passed, 0 failed"),
+        (mixed.as_str(), 1, "1 passed, 1 failed"),
+        ("", 0, "0 passed, 0 failed"),
+        ("invalid {", 2, "0 passed, 0 failed, 1 error"),
+    ] {
+        let dir = TempDir::new().unwrap();
+        let script = write_script(&dir, "test.repor", source);
+        let output = reportage(&dir).arg(script).assert().code(code);
+        let (_, run_dir) = read_single_result_json(&dir);
+        let path = run_dir
+            .strip_prefix(dir.path())
+            .unwrap()
+            .join("result.json");
+        output.stdout(predicates::str::ends_with(format!(
+            "{counts}\nResults: {}\n",
+            path.display()
+        )));
+    }
+}
+
+#[test]
+fn human_output_does_not_advertise_an_unwritten_manifest() {
+    let dir = TempDir::new().unwrap();
+    dir.child(".reportage").write_str("blocking file").unwrap();
+    let script = write_script(&dir, "test.repor", PASSING_CASE);
+    reportage(&dir)
+        .arg(script)
+        .assert()
+        .code(3)
+        .stdout("")
+        .stderr(predicates::str::contains("failed to write artifacts"));
+}
