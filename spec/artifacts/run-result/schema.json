@@ -39,7 +39,7 @@
     },
     "noop": {
       "type": "boolean",
-      "description": "True when the run was a no-op success: the selected input was valid but produced zero concrete cases, so nothing was executed and `tests` is empty. See docs/reference/exit-codes.md — Empty and zero-case scripts."
+      "description": "True when the run was a no-op: the selected input was valid but produced zero concrete cases, so nothing was executed and `tests` is empty. A no-op is a success unless `--fail-on-no-cases` was given, in which case `status` is `error` and `processExitCode` is 2. See docs/reference/execution-model.md — Empty and zero-case scripts."
     },
     "summary": {
       "$ref": "#/$defs/Summary"

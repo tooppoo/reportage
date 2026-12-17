@@ -181,7 +181,7 @@ pub fn action_id(action_index: usize) -> String {
 mod tests {
     use super::*;
     use crate::result::{
-        ActionRecord, ActionResult, CaseResult, CaseStatus, StepOrigin, StepPhase,
+        ActionRecord, ActionResult, CaseResult, CaseStatus, NoCasesPolicy, StepOrigin, StepPhase,
     };
     use tempfile::TempDir;
 
@@ -189,6 +189,7 @@ mod tests {
         ExecutionReport {
             cases: vec![],
             file_errors: vec![],
+            no_cases: NoCasesPolicy::default(),
         }
     }
 
@@ -286,6 +287,7 @@ mod tests {
             .write(&ExecutionReport {
                 cases: vec![case],
                 file_errors: vec![],
+                no_cases: NoCasesPolicy::default(),
             })
             .unwrap();
 
