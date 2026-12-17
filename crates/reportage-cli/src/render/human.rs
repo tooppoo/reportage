@@ -42,6 +42,9 @@ fn print_results(result: &ExecutionReport) {
     if result.is_noop() {
         println!("NO-OP  no cases found; nothing was executed");
     }
+    if result.is_rejected_noop() {
+        eprintln!("error: --fail-on-no-cases requires at least one case, but no cases were found");
+    }
 
     for error in &result.file_errors {
         let kind = match &error.kind {

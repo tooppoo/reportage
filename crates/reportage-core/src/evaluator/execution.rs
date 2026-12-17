@@ -13,7 +13,7 @@ use crate::model::{
 };
 use crate::result::{
     ActionRecord, AssertionBlockResult, CaseResult, CaseStatus, ExecutionReport, ExpectationResult,
-    RuntimeError, ScriptError, StepOrigin, StepPhase,
+    NoCasesPolicy, RuntimeError, ScriptError, StepOrigin, StepPhase,
 };
 use crate::shim::CommandRegistry;
 use crate::text_value::{ResolveTextValue, TextResolutionContext};
@@ -69,6 +69,7 @@ pub(super) fn evaluate_with(
             })
             .collect(),
         file_errors: vec![],
+        no_cases: NoCasesPolicy::default(),
     }
 }
 

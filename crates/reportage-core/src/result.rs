@@ -612,6 +612,20 @@ pub struct ExecutionReport {
     pub cases: Vec<CaseResult>,
     /// File-level errors from the pre-execution validation phase.
     pub file_errors: Vec<FileError>,
+    /// How a run that finds no cases is judged; set from the CLI's `--fail-on-no-cases`.
+    pub no_cases: NoCasesPolicy,
+}
+
+/// How a run whose valid input produced zero concrete cases is judged.
+///
+/// The default keeps a zero-case run a no-op success (exit code 0), the policy in docs/adr/20260703T000000Z_empty-and-whitespace-scripts-are-no-op-success.md.
+/// `Fail` is the opt-in for callers such as CI, where a run that tested nothing usually means a broken selection rather than an empty suite.
+/// See docs/adr/20261213T181500Z_opt-in-failure-for-zero-case-runs.md.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NoCasesPolicy {
+    #[default]
+    Succeed,
+    Fail,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -628,6 +642,13 @@ impl ExecutionReport {
     /// A no-op run has valid selected input but no concrete cases to execute.
     pub fn is_noop(&self) -> bool {
         self.file_errors.is_empty() && self.cases.is_empty()
+    }
+
+    /// Whether this run is a no-op that [`NoCasesPolicy::Fail`] turns into an error.
+    ///
+    /// The run stays a no-op either way (`is_noop` describes what was executed, not how it is judged); only its exit code and top-level status change.
+    pub fn is_rejected_noop(&self) -> bool {
+        self.no_cases == NoCasesPolicy::Fail && self.is_noop()
     }
 
     pub fn summary(&self) -> RunSummary {
@@ -662,11 +683,11 @@ impl ExecutionReport {
 
     /// Process exit code for the run.
     ///
-    /// File-level errors produce exit code 2.
+    /// File-level errors, and a no-op run under [`NoCasesPolicy::Fail`], produce exit code 2.
     /// Severity order within cases: 3 (runtime) > 2 (script error) > 1 (assertion failure) > 0 (pass).
     /// See docs/reference/exit-codes.md for the full table and precedence rule.
     pub fn exit_code(&self) -> i32 {
-        if !self.file_errors.is_empty() {
+        if !self.file_errors.is_empty() || self.is_rejected_noop() {
             return 2;
         }
         self.cases.iter().fold(0i32, |max, case| {

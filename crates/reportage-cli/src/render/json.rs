@@ -88,7 +88,7 @@ mod tests {
     use super::*;
     use reportage_core::result::{
         ActionRecord, ActionResult, AssertionBlockResult, CaseResult, CaseStatus, ExpectationKind,
-        ExpectationResult, StepOrigin, StepPhase, TextValueProvenance,
+        ExpectationResult, NoCasesPolicy, StepOrigin, StepPhase, TextValueProvenance,
     };
     use std::path::PathBuf;
 
@@ -137,6 +137,7 @@ mod tests {
         ExecutionReport {
             cases: vec![passing_case()],
             file_errors: vec![],
+            no_cases: NoCasesPolicy::default(),
         }
     }
 

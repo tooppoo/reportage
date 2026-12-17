@@ -175,6 +175,7 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
 ```
 
 Failure classification is carried by `diagnostics[]` (`category`: `parse` / `semantic` / `runtime` / `assertion` / `internal`, plus stable `code` values from [Semantic and assertion diagnostics](semantic-diagnostics.md) and [Parse diagnostics](diagnostics.md)), referenced from failing assertions via `diagnosticRef`. The representative failing, parse-error, semantic-error, runtime-error, and partial-execution shapes are pinned by the snapshots in [`tests/fixtures/run_result/`](../../tests/fixtures/run_result/).
+The one shape without a diagnostic is a zero-case run rejected by `--fail-on-no-cases`, described after the no-op example below.
 
 For an empty, whitespace-only, or otherwise valid zero-case suite, the run manifest records a no-op success:
 
@@ -203,6 +204,8 @@ For an empty, whitespace-only, or otherwise valid zero-case suite, the run manif
 ```
 
 No-op execution does not create action or evidence artifacts because no command ran and no assertion was evaluated. The run-level `result.json` is still written because it records that nothing was executed.
+
+Under `--fail-on-no-cases`, the same no-op is judged an error: the manifest differs from the example above only in `"status": "error"` and `"processExitCode": 2`. `noop` stays `true`, `summary` stays zeroed, and `diagnostics[]` stays empty, because the counts and diagnostics describe cases and files, and there are none. See [Exit codes](exit-codes.md#run-outcome-categories-in-the-artifact-manifest).
 
 ## Raw evidence policy
 
