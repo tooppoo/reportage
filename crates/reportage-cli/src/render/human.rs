@@ -23,6 +23,9 @@ impl OutputRenderer for HumanRenderer {
         run_dir: &std::path::Path,
     ) {
         print_results(report);
+        if report.is_noop() || !report.cases.is_empty() {
+            println!();
+        }
         let summary = &manifest["summary"];
         print!("{} passed, {} failed", summary["passed"], summary["failed"]);
         match summary["errors"].as_u64() {
