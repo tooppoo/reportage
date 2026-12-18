@@ -6,3 +6,6 @@ gh = "2.107.0"
 just = "1.59.0"
 rust = "1.100.1"
 cargo-binstall = "1.30.0"
+# required by the go and javascript shim examples that `just check` runs; keep in step with .github/workflows/ci.yml
+go = "1.27.5"
+node = "26.15.1"
