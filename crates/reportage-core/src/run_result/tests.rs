@@ -45,6 +45,7 @@ fn passed_case_produces_passed_status_and_evidence_references() {
                 passed: true,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![case]);
@@ -129,6 +130,7 @@ fn fail_policy_does_not_change_a_run_that_has_cases() {
         status: CaseStatus::Pass,
         actions: vec![passing_action()],
         assertion_blocks: vec![],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let mut report = report_with_cases(vec![case]);
@@ -159,6 +161,7 @@ fn assertion_failure_produces_failed_status_and_assertion_diagnostic() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![case]);
@@ -247,6 +250,7 @@ fn non_parse_diagnostics_have_null_location() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -281,6 +285,7 @@ fn semantic_script_error_produces_error_status_with_semantic_category() {
         }),
         actions: vec![],
         assertion_blocks: vec![],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![case]);
@@ -309,6 +314,7 @@ fn runtime_error_produces_error_status_with_runtime_category() {
         }),
         actions: vec![],
         assertion_blocks: vec![],
+        steps: vec![],
         side_effects_executed: 1,
     };
     let report = report_with_cases(vec![case]);
@@ -329,6 +335,7 @@ fn status_precedence_prefers_error_over_failed() {
         status: CaseStatus::Fail,
         actions: vec![],
         assertion_blocks: vec![],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let error_case = CaseResult {
@@ -341,6 +348,7 @@ fn status_precedence_prefers_error_over_failed() {
         }),
         actions: vec![],
         assertion_blocks: vec![],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![failed_case, error_case]);
@@ -387,6 +395,7 @@ fn passing_not_composition_with_a_failing_child_produces_no_diagnostics() {
                 passed: true,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![case]);
@@ -439,6 +448,7 @@ fn failing_not_composition_with_a_holding_child_produces_one_diagnostic() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let report = report_with_cases(vec![case]);
@@ -487,6 +497,7 @@ fn exit_expectation_kind_json_shape() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -537,6 +548,7 @@ fn file_and_dir_expectation_kinds_json_shape() {
                 },
             ],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -579,6 +591,7 @@ fn file_text_equals_expectation_kind_json_shape() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -632,6 +645,7 @@ fn contents_equals_fixture_source_and_stream_shapes_use_contract_field_names() {
                 },
             ],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -690,6 +704,7 @@ fn file_text_equals_heredoc_expected_source_json_shape() {
                 passed: false,
             }],
         }],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));
@@ -732,6 +747,7 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
                 }],
             },
         ],
+        steps: vec![],
         side_effects_executed: 0,
     };
     let doc = build_run_result_document(&report_with_cases(vec![case]));

@@ -15,7 +15,7 @@
 //!
 //! See docs/adr/20260712T090000Z_parser-returns-source-level-model.md.
 
-use crate::model::{BeforeEach, Case, Script};
+use crate::model::{BeforeEach, Case, Script, ScriptSources};
 
 /// The UTF-8 source text of one parsed reportage file, owned by its [`SourceFile`].
 ///
@@ -208,6 +208,7 @@ pub struct SourceFile {
     file_documentation: Option<FileDocumentation>,
     before_each: Option<SourceBeforeEach>,
     cases: Vec<SourceCase>,
+    sources: ScriptSources,
 }
 
 impl SourceFile {
@@ -220,6 +221,7 @@ impl SourceFile {
         file_documentation: Option<FileDocumentation>,
         before_each: Option<SourceBeforeEach>,
         cases: Vec<SourceCase>,
+        sources: ScriptSources,
     ) -> Self {
         let text = source.as_str();
         let mut previous_end = 0usize;
@@ -255,6 +257,7 @@ impl SourceFile {
             file_documentation,
             before_each,
             cases,
+            sources,
         }
     }
 
@@ -311,9 +314,10 @@ impl SourceFile {
     /// Consuming by design: the execution path has no use for source text or
     /// spans, and a non-consuming projection would force `Clone` onto the
     /// whole `Case` / `Step` tree for no current consumer.
-    /// Source text, spans, and documentation metadata are dropped here.
+    /// Only selected step locations and spellings survive alongside executable steps.
     pub fn into_script(self) -> Script {
         Script {
+            sources: self.sources,
             before_each: self.before_each.map(|setup| setup.before_each),
             cases: self
                 .cases

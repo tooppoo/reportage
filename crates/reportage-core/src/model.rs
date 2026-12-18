@@ -14,6 +14,32 @@ pub struct Script {
     /// declares no `before_each` block.
     pub before_each: Option<BeforeEach>,
     pub cases: Vec<Case>,
+    pub sources: ScriptSources,
+}
+
+/// Source metadata preserved across projection, indexed by phase and step.
+/// Hand-built scripts without parser input can leave this empty.
+#[derive(Debug, Default)]
+pub struct ScriptSources {
+    pub before_each: Vec<StepSource>,
+    pub cases: Vec<Vec<StepSource>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct StepSource {
+    pub start_line: usize,
+    pub end_line: usize,
+    /// Only the action spelling is retained. Never copy write payloads.
+    pub text: Option<String>,
+    /// Preorder, matching logical expectation result trees.
+    pub expectations: Vec<ExpectationSource>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExpectationSource {
+    pub start_line: usize,
+    pub end_line: usize,
+    pub text: String,
 }
 
 /// A module-level `before_each { ... }` block: case-local setup replayed

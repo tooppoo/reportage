@@ -677,7 +677,13 @@ exit 0
 "#;
     let with = parse_script(with_comments).unwrap();
     let without = parse_script(without_comments).unwrap();
-    assert_eq!(format!("{with:?}"), format!("{without:?}"));
+    // Comments move source ranges without changing the executable AST.
+    assert_eq!(
+        format!("{:?}", (with.before_each, with.cases)),
+        format!("{:?}", (without.before_each, without.cases))
+    );
+    assert_eq!(with.sources.cases[0][0].start_line, 5);
+    assert_eq!(without.sources.cases[0][0].start_line, 3);
 }
 
 #[test]

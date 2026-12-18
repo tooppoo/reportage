@@ -129,6 +129,7 @@ mod tests {
                     passed: true,
                 }],
             }],
+            steps: vec![],
             side_effects_executed: 0,
         }
     }

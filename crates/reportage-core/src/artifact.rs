@@ -282,6 +282,7 @@ mod tests {
                 },
             }],
             assertion_blocks: vec![],
+            steps: vec![],
             side_effects_executed: 0,
         };
         writer
