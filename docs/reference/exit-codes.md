@@ -20,6 +20,7 @@ Everything below "v0 Exit Code Table" through "Precedence" describes the default
 | `1`  | **Test/assertion failure** — the run completed but at least one assertion did not pass. |
 | `2`  | **Script/config validation error** — the selected reportage scripts or configuration could not be treated as valid test input. Examples include read errors, parse errors, unsupported syntax, invalid config, a case with no assertion, an assertion with no preceding action, or an exit code outside `0..=255`. Also returned when `--fail-on-no-cases` is given and the selected input yields no cases. |
 | `3`  | **Action execution/runtime error** — the runner could not execute an action, write required artifacts, run a side-effecting step such as `write`, or perform required runtime infrastructure work. This is distinct from a non-zero action exit code, which is a normal execution outcome. |
+| `4`  | **CLI usage error** — clap rejected the invocation before any input was read: an unknown option, an unsupported `--format` value, or `--config` given together with explicit script paths (see [ADR: Reject combined config and scripts as a usage error](../adr/20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md)). No action runs and no run bundle is written. |
 
 ## Run outcome categories in the artifact manifest
 

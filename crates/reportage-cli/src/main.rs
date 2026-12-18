@@ -52,7 +52,10 @@ struct Cli {
     scripts: Vec<PathBuf>,
 
     /// Path to the config file. Defaults to ./reportage.kdl when no scripts are given.
-    #[arg(long)]
+    /// Cannot be combined with explicit script paths.
+    // Combining is a CLI usage error (exit 4), rejected by clap like any other malformed invocation.
+    // See ADR 20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.
+    #[arg(long, conflicts_with = "scripts")]
     config: Option<PathBuf>,
 
     /// Output format for the run result: `human` (default) or `json`.
@@ -413,17 +416,9 @@ fn main() {
 }
 
 fn determine_mode(cli: &Cli) -> InvocationMode {
+    // clap rejects --config together with scripts, so a given --config always means config mode.
     match (&cli.config, cli.scripts.is_empty()) {
-        (Some(_), false) => {
-            // --config combined with explicit scripts is rejected in v0.
-            // See ADR 20260628_reject-combined-config-and-scripts.
-            eprintln!(
-                "error: --config cannot be combined with explicit script arguments in v0; \
-                 use either 'reportage --config <path>' or 'reportage <script>...'"
-            );
-            std::process::exit(3);
-        }
-        (Some(config_path), true) => InvocationMode::Config(config_path.clone()),
+        (Some(config_path), _) => InvocationMode::Config(config_path.clone()),
         (None, false) => InvocationMode::ExplicitScripts(cli.scripts.clone()),
         (None, true) => InvocationMode::Config(PathBuf::from("reportage.kdl")),
     }

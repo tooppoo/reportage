@@ -24,3 +24,46 @@ case "--config selects an explicit config file instead of the default reportage.
     exit 0
   }
 }
+
+case "--config together with explicit scripts is a CLI usage error" {
+  write <"custom.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "inner" {
+      $ echo must-not-run
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --config custom.kdl inner.repor
+
+  assert {
+    exit 4
+    stderr contains "error: the argument '--config <CONFIG>' cannot be used with '[SCRIPTS]...'"
+    not {
+      stdout contains "must-not-run"
+    }
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "--help says --config cannot be combined with explicit scripts" {
+  $ reportage --help
+
+  assert {
+    exit 0
+    stdout contains "Defaults to ./reportage.kdl when no scripts are given. Cannot be combined with explicit script paths"
+  }
+}

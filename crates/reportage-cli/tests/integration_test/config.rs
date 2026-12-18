@@ -24,7 +24,7 @@ reportage {
         .arg("reportage.kdl")
         .arg(script)
         .assert()
-        .code(3);
+        .code(4);
 }
 
 #[test]

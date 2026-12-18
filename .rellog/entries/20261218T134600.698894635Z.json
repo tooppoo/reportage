@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "targets": [
+    "cli",
+    "docs",
+    "tests"
+  ],
+  "links": [],
+  "body": "Giving `--config` together with explicit script paths is now a CLI usage error with exit code 4, like any other malformed invocation, instead of exit code 3 (runtime/infrastructure error). clap rejects it with its standard message, for example \"the argument '--config \u003cCONFIG\u003e' cannot be used with '[SCRIPTS]...'\", and `--help` states the restriction. The combination is still rejected; callers that checked for exit code 3 should check for 4."
+}
