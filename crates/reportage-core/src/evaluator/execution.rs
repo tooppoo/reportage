@@ -401,8 +401,15 @@ fn execute_steps(
             }
 
             Step::SideEffect(SideEffectingStep::WriteFile(write_step)) => {
+                let mut binding_refs = Vec::new();
+                for reference in write_step.content.binding_references() {
+                    if !binding_refs.contains(&reference.name) {
+                        binding_refs.push(reference.name.clone());
+                    }
+                }
                 record(RecordedStep::Write {
                     path: write_step.path.as_str().to_owned(),
+                    binding_refs,
                 });
                 // The same resolver every text matcher uses: a raw literal, a
                 // direct binding reference, and an interpolated literal all

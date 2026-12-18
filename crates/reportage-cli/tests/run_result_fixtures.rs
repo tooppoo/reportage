@@ -152,6 +152,7 @@ fn all_required_representative_scenarios_are_present() {
         "text_equals",
         "interpolated_text",
         "before_each_phase",
+        "write_bindings",
         "noop",
     ];
 

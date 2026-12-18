@@ -1343,6 +1343,13 @@
         "path": {
           "type": "string"
         },
+        "bindingRefs": {
+          "description": "On a write step, the names of the case-local bindings its content substituted, in source order without repeats. Each name matches exactly one binding step's `name` in the same test. Absent when the content references no binding. The written value is never recorded.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "name": {
           "type": "string"
         },

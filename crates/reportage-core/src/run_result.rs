@@ -370,8 +370,11 @@ fn execution_steps(case: &CaseResult, abort: Option<(StepOrigin, String)>) -> Ve
                 }
             }
             let kind = match &record.kind {
-                RecordedStep::Write { path } => {
+                RecordedStep::Write { path, binding_refs } => {
                     value["path"] = json!(path);
+                    if !binding_refs.is_empty() {
+                        value["bindingRefs"] = json!(binding_refs);
+                    }
                     "write"
                 }
                 RecordedStep::Binding {
