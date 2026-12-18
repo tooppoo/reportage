@@ -1,0 +1,13 @@
+case "a write records the bindings its content substituted" {
+  write <"input.txt"> "abc123\n"
+  $ cat input.txt
+  let revision <- stdout_line
+  write <"direct.txt"> &revision
+  write <"report.txt"> &"revision=&{revision}\n"
+  $ cat report.txt
+  assert {
+    exit 0
+    stdout text_equals &"revision=&{revision}\n"
+    file <"direct.txt"> text_equals &revision
+  }
+}

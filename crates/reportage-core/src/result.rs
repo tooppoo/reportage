@@ -566,6 +566,9 @@ pub struct StepRecord {
 pub enum RecordedStep {
     Write {
         path: String,
+        /// Names of the bindings the content substituted, in source order
+        /// without repeats. Names only: the written value is never recorded.
+        binding_refs: Vec<String>,
     },
     Binding {
         name: String,

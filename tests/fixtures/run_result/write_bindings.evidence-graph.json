@@ -1,0 +1,313 @@
+{
+  "caseId": "test-1",
+  "edges": [
+    {
+      "from": "step:case:0",
+      "relation": "wrote",
+      "to": "workspace:input.txt"
+    },
+    {
+      "from": "action-1",
+      "relation": "produced",
+      "to": "action-1/stdout"
+    },
+    {
+      "from": "action-1",
+      "relation": "produced",
+      "to": "action-1/stderr"
+    },
+    {
+      "from": "action-1",
+      "relation": "produced",
+      "to": "action-1/exit"
+    },
+    {
+      "from": "step:case:0",
+      "relation": "available_to",
+      "to": "action-1"
+    },
+    {
+      "from": "action-1/stdout",
+      "relation": "captured_as",
+      "to": "step:case:2"
+    },
+    {
+      "from": "step:case:2",
+      "relation": "used_as_content",
+      "to": "step:case:3"
+    },
+    {
+      "from": "step:case:3",
+      "relation": "wrote",
+      "to": "workspace:direct.txt"
+    },
+    {
+      "from": "step:case:2",
+      "relation": "used_as_content",
+      "to": "step:case:4"
+    },
+    {
+      "from": "step:case:4",
+      "relation": "wrote",
+      "to": "workspace:report.txt"
+    },
+    {
+      "from": "action-2",
+      "relation": "produced",
+      "to": "action-2/stdout"
+    },
+    {
+      "from": "action-2",
+      "relation": "produced",
+      "to": "action-2/stderr"
+    },
+    {
+      "from": "action-2",
+      "relation": "produced",
+      "to": "action-2/exit"
+    },
+    {
+      "from": "step:case:0",
+      "relation": "available_to",
+      "to": "action-2"
+    },
+    {
+      "from": "step:case:3",
+      "relation": "available_to",
+      "to": "action-2"
+    },
+    {
+      "from": "step:case:4",
+      "relation": "available_to",
+      "to": "action-2"
+    },
+    {
+      "from": "step:case:6",
+      "relation": "has_expectation",
+      "to": "assertion-1"
+    },
+    {
+      "from": "action-2/exit",
+      "relation": "asserted_by",
+      "to": "assertion-1"
+    },
+    {
+      "from": "step:case:6",
+      "relation": "has_expectation",
+      "to": "assertion-2"
+    },
+    {
+      "from": "action-2/stdout",
+      "relation": "asserted_by",
+      "to": "assertion-2"
+    },
+    {
+      "from": "step:case:2",
+      "relation": "used_as_expected",
+      "to": "assertion-2"
+    },
+    {
+      "from": "step:case:6",
+      "relation": "has_expectation",
+      "to": "assertion-3"
+    },
+    {
+      "from": "workspace:direct.txt",
+      "relation": "asserted_by",
+      "to": "assertion-3"
+    },
+    {
+      "from": "step:case:2",
+      "relation": "used_as_expected",
+      "to": "assertion-3"
+    }
+  ],
+  "name": "a write records the bindings its content substituted",
+  "nodes": [
+    {
+      "id": "step:case:0",
+      "kind": "write",
+      "path": "input.txt",
+      "sourceRange": {
+        "endLine": 2,
+        "startLine": 2
+      },
+      "status": "completed",
+      "step": {
+        "index": 0,
+        "phase": "case"
+      }
+    },
+    {
+      "id": "workspace:input.txt",
+      "kind": "workspacePath",
+      "path": "input.txt"
+    },
+    {
+      "command": "cat input.txt",
+      "exitCode": 0,
+      "id": "action-1",
+      "kind": "action",
+      "source": "$ cat input.txt",
+      "sourceRange": {
+        "endLine": 3,
+        "startLine": 3
+      },
+      "status": "completed",
+      "step": {
+        "index": 1,
+        "phase": "case"
+      }
+    },
+    {
+      "artifactRef": "test-1/action-1/stdout.bin",
+      "id": "action-1/stdout",
+      "kind": "stdout"
+    },
+    {
+      "artifactRef": "test-1/action-1/stderr.bin",
+      "id": "action-1/stderr",
+      "kind": "stderr"
+    },
+    {
+      "id": "action-1/exit",
+      "kind": "exitCode",
+      "value": 0
+    },
+    {
+      "id": "step:case:2",
+      "kind": "binding",
+      "name": "revision",
+      "sourceRange": {
+        "endLine": 4,
+        "startLine": 4
+      },
+      "status": "completed",
+      "step": {
+        "index": 2,
+        "phase": "case"
+      },
+      "stream": "stdout"
+    },
+    {
+      "id": "step:case:3",
+      "kind": "write",
+      "path": "direct.txt",
+      "sourceRange": {
+        "endLine": 5,
+        "startLine": 5
+      },
+      "status": "completed",
+      "step": {
+        "index": 3,
+        "phase": "case"
+      }
+    },
+    {
+      "id": "workspace:direct.txt",
+      "kind": "workspacePath",
+      "path": "direct.txt"
+    },
+    {
+      "id": "step:case:4",
+      "kind": "write",
+      "path": "report.txt",
+      "sourceRange": {
+        "endLine": 6,
+        "startLine": 6
+      },
+      "status": "completed",
+      "step": {
+        "index": 4,
+        "phase": "case"
+      }
+    },
+    {
+      "id": "workspace:report.txt",
+      "kind": "workspacePath",
+      "path": "report.txt"
+    },
+    {
+      "command": "cat report.txt",
+      "exitCode": 0,
+      "id": "action-2",
+      "kind": "action",
+      "source": "$ cat report.txt",
+      "sourceRange": {
+        "endLine": 7,
+        "startLine": 7
+      },
+      "status": "completed",
+      "step": {
+        "index": 5,
+        "phase": "case"
+      }
+    },
+    {
+      "artifactRef": "test-1/action-2/stdout.bin",
+      "id": "action-2/stdout",
+      "kind": "stdout"
+    },
+    {
+      "artifactRef": "test-1/action-2/stderr.bin",
+      "id": "action-2/stderr",
+      "kind": "stderr"
+    },
+    {
+      "id": "action-2/exit",
+      "kind": "exitCode",
+      "value": 0
+    },
+    {
+      "checkpoint": "action-2",
+      "id": "step:case:6",
+      "kind": "assertion",
+      "sourceRange": {
+        "endLine": 12,
+        "startLine": 8
+      },
+      "status": "passed",
+      "step": {
+        "index": 6,
+        "phase": "case"
+      }
+    },
+    {
+      "expectationKind": "exit",
+      "id": "assertion-1",
+      "kind": "expectation",
+      "source": "exit 0",
+      "sourceRange": {
+        "endLine": 9,
+        "startLine": 9
+      },
+      "status": "passed"
+    },
+    {
+      "expectationKind": "stdoutTextEquals",
+      "id": "assertion-2",
+      "kind": "expectation",
+      "source": "stdout text_equals &\"revision=&{revision}\\n\"",
+      "sourceRange": {
+        "endLine": 10,
+        "startLine": 10
+      },
+      "status": "passed"
+    },
+    {
+      "expectationKind": "fileTextEquals",
+      "id": "assertion-3",
+      "kind": "expectation",
+      "path": "direct.txt",
+      "source": "file <\"direct.txt\"> text_equals &revision",
+      "sourceRange": {
+        "endLine": 11,
+        "startLine": 11
+      },
+      "status": "passed"
+    }
+  ],
+  "path": "write_bindings.repor",
+  "schemaVersion": 1,
+  "status": "passed"
+}

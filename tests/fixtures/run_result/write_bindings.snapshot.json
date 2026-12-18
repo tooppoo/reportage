@@ -1,0 +1,269 @@
+{
+  "diagnostics": [],
+  "noop": false,
+  "processExitCode": 0,
+  "schemaVersion": 3,
+  "status": "passed",
+  "summary": {
+    "actions": 2,
+    "assertions": 3,
+    "errors": 0,
+    "failed": 0,
+    "passed": 1,
+    "scripts": 1
+  },
+  "tests": [
+    {
+      "actions": [
+        {
+          "command": "cat input.txt",
+          "exitCode": 0,
+          "id": "action-1",
+          "stderr": {
+            "artifactRef": "test-1/action-1/stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-1/stdout.bin",
+            "sha256": "5ecf8d2cc410094e8b82dd0bc178a57f3aa1e80916689beb00fe56148b1b1256",
+            "sizeBytes": 7
+          },
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "command": "cat report.txt",
+          "exitCode": 0,
+          "id": "action-2",
+          "stderr": {
+            "artifactRef": "test-1/action-2/stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-2/stdout.bin",
+            "sha256": "739485a52a5ff48a1e4d8f991f8539f5004a2974fc940bfd016bc84d4dbfb848",
+            "sizeBytes": 16
+          },
+          "step": {
+            "index": 5,
+            "phase": "case"
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "checkpoint": "action-2",
+          "expectation": {
+            "actual": 0,
+            "expected": 0,
+            "kind": "exit",
+            "status": "passed"
+          },
+          "id": "assertion-1",
+          "status": "passed",
+          "step": {
+            "index": 6,
+            "phase": "case"
+          }
+        },
+        {
+          "checkpoint": "action-2",
+          "expectation": {
+            "actualRef": "test-1/action-2/stdout.bin",
+            "actualSizeBytes": 16,
+            "expectedSizeBytes": 16,
+            "expectedSource": {
+              "column": 24,
+              "form": "string",
+              "kind": "interpolated",
+              "line": 10,
+              "references": [
+                {
+                  "actionIndex": 0,
+                  "captureMode": "line",
+                  "column": 35,
+                  "line": 10,
+                  "name": "revision",
+                  "stream": "stdout"
+                }
+              ]
+            },
+            "kind": "stdoutTextEquals",
+            "outcome": "match",
+            "status": "passed"
+          },
+          "id": "assertion-2",
+          "status": "passed",
+          "step": {
+            "index": 6,
+            "phase": "case"
+          }
+        },
+        {
+          "checkpoint": "action-2",
+          "expectation": {
+            "actualSizeBytes": 6,
+            "expectedSizeBytes": 6,
+            "expectedSource": {
+              "actionIndex": 0,
+              "captureMode": "line",
+              "kind": "binding",
+              "name": "revision",
+              "stream": "stdout"
+            },
+            "kind": "fileTextEquals",
+            "observed": "compared",
+            "outcome": "match",
+            "path": "direct.txt",
+            "status": "passed"
+          },
+          "id": "assertion-3",
+          "status": "passed",
+          "step": {
+            "index": 6,
+            "phase": "case"
+          }
+        }
+      ],
+      "id": "test-1",
+      "name": "a write records the bindings its content substituted",
+      "path": "write_bindings.repor",
+      "status": "passed",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "input.txt",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ cat input.txt",
+          "sourceRange": {
+            "endLine": 3,
+            "startLine": 3
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "kind": "binding",
+          "name": "revision",
+          "sourceRange": {
+            "endLine": 4,
+            "startLine": 4
+          },
+          "status": "completed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          },
+          "stream": "stdout"
+        },
+        {
+          "bindingRefs": [
+            "revision"
+          ],
+          "kind": "write",
+          "path": "direct.txt",
+          "sourceRange": {
+            "endLine": 5,
+            "startLine": 5
+          },
+          "status": "completed",
+          "step": {
+            "index": 3,
+            "phase": "case"
+          }
+        },
+        {
+          "bindingRefs": [
+            "revision"
+          ],
+          "kind": "write",
+          "path": "report.txt",
+          "sourceRange": {
+            "endLine": 6,
+            "startLine": 6
+          },
+          "status": "completed",
+          "step": {
+            "index": 4,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-2",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ cat report.txt",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 7
+          },
+          "status": "completed",
+          "step": {
+            "index": 5,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 9,
+                "startLine": 9
+              }
+            },
+            {
+              "source": "stdout text_equals &\"revision=&{revision}\\n\"",
+              "sourceRange": {
+                "endLine": 10,
+                "startLine": 10
+              }
+            },
+            {
+              "source": "file <\"direct.txt\"> text_equals &revision",
+              "sourceRange": {
+                "endLine": 11,
+                "startLine": 11
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 12,
+            "startLine": 8
+          },
+          "status": "passed",
+          "step": {
+            "index": 6,
+            "phase": "case"
+          }
+        }
+      ]
+    }
+  ],
+  "tool": {
+    "name": "reportage",
+    "version": "<VERSION>"
+  }
+}

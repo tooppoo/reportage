@@ -89,3 +89,33 @@ case "manifest names the phase each action and assertion came from" {
     file <".reportage/runs/run-result-phase/result.json"> contains "\"phase\": \"case\""
   }
 }
+
+case "manifest names the bindings a write substituted without recording the written value" {
+  write <"inner.repor"> ```
+    case "inner write from a binding" {
+      write <"in.txt"> "abc123\n"
+      $ cat in.txt
+      let revision <- stdout_line
+      write <"copy.txt"> &revision
+      assert {
+        file <"copy.txt"> text_equals &revision
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id run-result-write-bindings inner.repor
+
+  assert {
+    exit 0
+    not {
+      file <".reportage/runs/run-result-write-bindings/result.json"> contains "abc123"
+    }
+  }
+
+  $ grep -A1 '"bindingRefs"' .reportage/runs/run-result-write-bindings/result.json
+
+  assert {
+    exit 0
+    stdout contains "\"revision\""
+  }
+}

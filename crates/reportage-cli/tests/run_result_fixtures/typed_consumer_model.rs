@@ -185,6 +185,7 @@ struct ExecutionStep {
     duration_ms: Option<u64>,
     diagnostic_ref: Option<String>,
     path: Option<String>,
+    binding_refs: Option<Vec<String>>,
     name: Option<String>,
     stream: Option<String>,
 }
@@ -282,6 +283,8 @@ enum TextExpectedSource {
     Heredoc {
         value: String,
     },
+    // `rename_all` on the enum renames variants only; the fields need their own.
+    #[serde(rename_all = "camelCase")]
     Binding {
         name: String,
         action_index: u64,

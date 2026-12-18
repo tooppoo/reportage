@@ -53,6 +53,7 @@ Because `result.json` is the canonical manifest, the typed consumer structs mode
 - `noop` — valid zero-case input recorded as `noop: true` with empty `tests` and a zeroed summary;
 - `text_equals` — exercises the `fileTextEquals` / `stdoutTextEquals` shapes and their `TextExpectedSource`;
 - `interpolated_text` — exercises an interpolated literal's `expectedSource` provenance, including its resolved binding references;
+- `write_bindings` — a write whose content substitutes a binding records `bindingRefs`, and an expected value uses a direct `binding` source. Its derived [evidence dependency map](../../../docs/reference/artifacts.md#evidence-dependency-map) is pinned in `write_bindings.evidence-graph.json`;
 - `before_each_phase` — a `before_each` action and assertion, so `step.phase` appears as both `before_each` and `case`, and the case body's first assertion pins `checkpoint: "initial"` meaning the body-entry checkpoint rather than "no action has run".
 
 The scenarios `tests/fixtures/json_report/` also requires are a subset of these, so projection parity can be checked over the same run shapes. Each fixture has a companion `<name>.snapshot.json` normalized-output snapshot (`tool.version` and action `durationMs` replaced by placeholders), refreshed via `UPDATE_RUN_RESULT_SNAPSHOTS=1`. See `crates/reportage-cli/tests/run_result_fixtures.rs`.
