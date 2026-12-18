@@ -87,15 +87,24 @@ fn debug_run_id_does_not_silently_overwrite_existing_run_directory() {
 }
 
 #[test]
-fn debug_run_id_rejects_unsafe_values() {
+fn debug_run_id_rejects_unsafe_values_as_usage_error_before_running() {
     let dir = TempDir::new().unwrap();
-    let script = write_script(&dir, "test.repor", PASSING_CASE);
+    let script = write_script(
+        &dir,
+        "test.repor",
+        "case \"c\" {\n  $ touch ran\n  assert {\n    exit 0\n  }\n}\n",
+    );
     reportage(&dir)
         .args(["--debug-run-id", "../escape"])
         .arg(script)
         .assert()
-        .code(3)
-        .stderr(predicates::str::contains("invalid --debug-run-id"));
+        .code(4)
+        .stderr(predicates::str::contains(
+            "invalid value '../escape' for '--debug-run-id <DEBUG_RUN_ID>'",
+        ));
+    // Rejected before any action runs and before any run bundle is written.
+    assert!(!dir.path().join("ran").exists());
+    assert!(!dir.path().join(".reportage").exists());
 }
 
 // --- --format=json (#75) ---
