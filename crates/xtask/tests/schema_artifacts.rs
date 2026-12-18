@@ -50,6 +50,7 @@ const JSON_REPORT_SOURCE: &str = r#"{
 const RUN_RESULT_SOURCE: &str = r#"{
   "$id": "https://example.test/run-result",
   "$defs": {
+    "ExecutionStep": {"properties":{"durationMs":{"x-reportage-snapshot":{"operation":"replace","value":"<DURATION_MS>"}}}},
     "Tool": {
       "properties": {
         "version": {
@@ -537,6 +538,10 @@ fn committed_public_schemas_are_up_to_date() {
 #[test]
 fn internal_source_schemas_define_the_documented_replacement_policies() {
     let expected_values = [
+        (
+            "/$defs/ExecutionStep/properties/durationMs/x-reportage-snapshot",
+            "<DURATION_MS>",
+        ),
         (
             "/properties/artifactRoot/x-reportage-snapshot",
             "<ARTIFACT_ROOT>",

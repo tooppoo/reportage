@@ -2,7 +2,7 @@
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 1,
@@ -75,7 +75,52 @@
       "id": "test-1",
       "name": "greets",
       "path": "passed.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ echo hello",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 4,
+                "startLine": 4
+              }
+            },
+            {
+              "source": "stdout contains \"hello\"",
+              "sourceRange": {
+                "endLine": 5,
+                "startLine": 5
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 6,
+            "startLine": 3
+          },
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

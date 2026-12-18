@@ -512,6 +512,10 @@ fn normalization_replaces_the_volatile_value_the_schema_annotates() {
 
     assert_eq!(normalized["tool"]["version"], "<VERSION>");
     assert_eq!(
+        normalized["tests"][0]["steps"][0]["durationMs"],
+        "<DURATION_MS>"
+    );
+    assert_eq!(
         normalized["tool"]["name"], "reportage",
         "a value no annotation names keeps what was observed"
     );
@@ -681,6 +685,8 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         let mut artifact_doc = read_result_json(&run_dir);
 
         // Apply the projection differences documented in spec/artifacts/run-result/README.md to the canonical document; the outcome must be the stdout document exactly.
+        assert_eq!(artifact_doc["schemaVersion"], 3);
+        artifact_doc["schemaVersion"] = serde_json::json!(2);
         let object = artifact_doc.as_object_mut().unwrap();
         object.remove("noop").expect("result.json must carry noop");
         object.insert(
@@ -688,6 +694,7 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
             stdout_doc["artifactRoot"].clone(),
         );
         for test in artifact_doc["tests"].as_array_mut().unwrap() {
+            test.as_object_mut().unwrap().remove("steps").unwrap();
             for action in test["actions"].as_array_mut().unwrap() {
                 for stream in ["stdout", "stderr"] {
                     action[stream]
@@ -765,4 +772,39 @@ fn docs_artifacts_examples_match_their_fixture_snapshots() {
         checked > 0,
         "docs/reference/artifacts.md must contain at least one checked-against example"
     );
+}
+
+#[test]
+fn timelines_follow_manifest_order_and_stop_at_the_first_failure() {
+    for path in fixture_paths() {
+        let (root, _, _, _dir) = run_fixture(&path, false);
+        let doc = read_result_json(&root);
+        for case in doc["tests"].as_array().unwrap() {
+            let file = root
+                .join(case["id"].as_str().unwrap())
+                .join("timeline.json");
+            let view: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+            assert_eq!(
+                view,
+                reportage_core::artifact::project_timeline(case).unwrap()
+            );
+            let events = view["timeline"].as_array().unwrap();
+            let mut phase = "before_each";
+            let mut index = 0;
+            for (i, event) in events.iter().enumerate() {
+                if phase == "before_each" && event["step"]["phase"] == "case" {
+                    phase = "case";
+                    index = 0;
+                }
+                assert_eq!(event["step"]["phase"], phase);
+                assert_eq!(event["step"]["index"], index);
+                index += 1;
+                assert!(event["sourceRange"]["startLine"].is_u64());
+                if matches!(event["status"].as_str(), Some("failed" | "error")) {
+                    assert_eq!(i + 1, events.len());
+                    assert_eq!(event["status"], case["status"]);
+                }
+            }
+        }
+    }
 }

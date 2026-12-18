@@ -19,7 +19,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 2,
@@ -99,7 +99,52 @@
       "id": "test-1",
       "name": "text_equals matches inline expected text",
       "path": "text_equals.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ sh -c 'printf \"hello\\n\"; printf \"warn\\n\" >&2'",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout text_equals \"hello\\n\"",
+              "sourceRange": {
+                "endLine": 4,
+                "startLine": 4
+              }
+            },
+            {
+              "source": "stderr text_equals ```\n    warn\n    ```\n",
+              "sourceRange": {
+                "endLine": 7,
+                "startLine": 5
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 8,
+            "startLine": 3
+          },
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     },
     {
       "actions": [
@@ -157,7 +202,45 @@
       "id": "test-2",
       "name": "text_equals records a bounded mismatch",
       "path": "text_equals.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'hellp\\n'",
+          "sourceRange": {
+            "endLine": 12,
+            "startLine": 12
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout text_equals \"hello\\n\"",
+              "sourceRange": {
+                "endLine": 14,
+                "startLine": 14
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 15,
+            "startLine": 13
+          },
+          "status": "failed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

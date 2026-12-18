@@ -18,7 +18,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 4,
@@ -363,7 +363,214 @@
       "id": "test-1",
       "name": "exercises file, dir, text, empty, and logical expectation shapes",
       "path": "expectation_kinds.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "data.txt",
+          "sourceRange": {
+            "endLine": 5,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ mkdir out",
+          "sourceRange": {
+            "endLine": 6,
+            "startLine": 6
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-2",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ cp data.txt out/data.txt",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 7
+          },
+          "status": "completed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-3",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ cat data.txt",
+          "sourceRange": {
+            "endLine": 8,
+            "startLine": 8
+          },
+          "status": "completed",
+          "step": {
+            "index": 3,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 10,
+                "startLine": 10
+              }
+            },
+            {
+              "source": "stdout contains \"hello\"",
+              "sourceRange": {
+                "endLine": 11,
+                "startLine": 11
+              }
+            },
+            {
+              "source": "stderr empty",
+              "sourceRange": {
+                "endLine": 12,
+                "startLine": 12
+              }
+            },
+            {
+              "source": "stdout text_equals ```\n    hello\n    world\n    ```\n",
+              "sourceRange": {
+                "endLine": 16,
+                "startLine": 13
+              }
+            },
+            {
+              "source": "stderr text_equals \"\"",
+              "sourceRange": {
+                "endLine": 17,
+                "startLine": 17
+              }
+            },
+            {
+              "source": "file <\"data.txt\"> exists",
+              "sourceRange": {
+                "endLine": 18,
+                "startLine": 18
+              }
+            },
+            {
+              "source": "file <\"data.txt\"> contains \"world\"",
+              "sourceRange": {
+                "endLine": 19,
+                "startLine": 19
+              }
+            },
+            {
+              "source": "file <\"data.txt\"> text_equals ```\n    hello\n    world\n    ```\n",
+              "sourceRange": {
+                "endLine": 23,
+                "startLine": 20
+              }
+            },
+            {
+              "source": "dir <\"out\"> exists",
+              "sourceRange": {
+                "endLine": 24,
+                "startLine": 24
+              }
+            },
+            {
+              "source": "dir <\"out\"> contains \"data.txt\"",
+              "sourceRange": {
+                "endLine": 25,
+                "startLine": 25
+              }
+            },
+            {
+              "source": "not {\n      file <\"missing.txt\"> exists\n    }",
+              "sourceRange": {
+                "endLine": 28,
+                "startLine": 26
+              }
+            },
+            {
+              "source": "file <\"missing.txt\"> exists",
+              "sourceRange": {
+                "endLine": 27,
+                "startLine": 27
+              }
+            },
+            {
+              "source": "all {\n      exit 0\n      stdout contains \"world\"\n    }",
+              "sourceRange": {
+                "endLine": 32,
+                "startLine": 29
+              }
+            },
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 30,
+                "startLine": 30
+              }
+            },
+            {
+              "source": "stdout contains \"world\"",
+              "sourceRange": {
+                "endLine": 31,
+                "startLine": 31
+              }
+            },
+            {
+              "source": "any {\n      exit 1\n      stdout empty\n      exit 0\n    }",
+              "sourceRange": {
+                "endLine": 37,
+                "startLine": 33
+              }
+            },
+            {
+              "source": "exit 1",
+              "sourceRange": {
+                "endLine": 34,
+                "startLine": 34
+              }
+            },
+            {
+              "source": "stdout empty",
+              "sourceRange": {
+                "endLine": 35,
+                "startLine": 35
+              }
+            },
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 36,
+                "startLine": 36
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 38,
+            "startLine": 9
+          },
+          "status": "passed",
+          "step": {
+            "index": 4,
+            "phase": "case"
+          }
+        }
+      ]
     },
     {
       "actions": [
@@ -427,7 +634,59 @@
       "id": "test-2",
       "name": "a failing logical composition is attributed a diagnostic only at the composition",
       "path": "expectation_kinds.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'hello\\n'",
+          "sourceRange": {
+            "endLine": 42,
+            "startLine": 42
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "all {\n      exit 0\n      stdout contains \"absent\"\n    }",
+              "sourceRange": {
+                "endLine": 47,
+                "startLine": 44
+              }
+            },
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 45,
+                "startLine": 45
+              }
+            },
+            {
+              "source": "stdout contains \"absent\"",
+              "sourceRange": {
+                "endLine": 46,
+                "startLine": 46
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 48,
+            "startLine": 43
+          },
+          "status": "failed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

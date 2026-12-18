@@ -15,7 +15,7 @@ Raw byte evidence (captured stdout/stderr) is never inlined into `result.json`. 
 The two contracts version independently. Their intentional differences are:
 
 - the stdout document carries `artifactRoot` (this manifest resolves `artifactRef` against its own directory instead);
-- the stdout document does not carry `noop`;
+- stdout remains at v2 and omits `noop` and the v3 manifest’s [ordered execution records](../../../docs/reference/artifacts.md#case-timeline) in `tests[].steps`;
 - the stdout document's `stdout` / `stderr` evidence references omit `sha256`.
 
 Everything else is shared. The projection is implemented as a document transformation (`reportage-cli/src/render/json.rs`, `project_run_result`) over the canonical builder (`reportage-core/src/run_result.rs`), so the relation holds by construction, and projection parity is additionally verified by `crates/reportage-cli/tests/run_result_fixtures.rs`.
@@ -55,7 +55,7 @@ Because `result.json` is the canonical manifest, the typed consumer structs mode
 - `interpolated_text` — exercises an interpolated literal's `expectedSource` provenance, including its resolved binding references;
 - `before_each_phase` — a `before_each` action and assertion, so `step.phase` appears as both `before_each` and `case`, and the case body's first assertion pins `checkpoint: "initial"` meaning the body-entry checkpoint rather than "no action has run".
 
-The scenarios `tests/fixtures/json_report/` also requires are a subset of these, so projection parity can be checked over the same run shapes. Each fixture has a companion `<name>.snapshot.json` normalized-output snapshot (`tool.version` replaced by a placeholder), refreshed via `UPDATE_RUN_RESULT_SNAPSHOTS=1`. See `crates/reportage-cli/tests/run_result_fixtures.rs`.
+The scenarios `tests/fixtures/json_report/` also requires are a subset of these, so projection parity can be checked over the same run shapes. Each fixture has a companion `<name>.snapshot.json` normalized-output snapshot (`tool.version` and action `durationMs` replaced by placeholders), refreshed via `UPDATE_RUN_RESULT_SNAPSHOTS=1`. See `crates/reportage-cli/tests/run_result_fixtures.rs`.
 
 ## Compatibility
 

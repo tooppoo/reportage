@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 use super::OutputRenderer;
 
 /// Version of the `--format=json` stdout contract (`spec/output/json-report/schema.json`).
-/// Distinct from the artifact result contract's own `schemaVersion` (`reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION`); the two contracts version independently even while their current values coincide.
+/// Distinct from the artifact result contract's own `schemaVersion` (`reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION`); the two contracts version independently.
 const JSON_REPORT_SCHEMA_VERSION: u32 = 2;
 
 pub struct JsonRenderer;
@@ -56,6 +56,7 @@ impl OutputRenderer for JsonRenderer {
 /// - `schemaVersion` is replaced with this stdout contract's own version.
 /// - `noop` is dropped: the stdout contract does not carry it (a no-op run is recognizable from its empty `tests` and zeroed `summary`).
 /// - `artifactRoot` is added: the artifact `result.json` resolves `artifactRef` values against its own directory, while a stdout consumer needs to be told where that directory is.
+/// - Artifact-only step records (including original source) are omitted.
 /// - Each action's `stdout` / `stderr` reference loses its `sha256`: evidence digests are part of the artifact bundle's integrity contract, not the stdout summary (`artifactRef` / `sizeBytes` are kept — see issue #102's projection parity items).
 ///
 /// Everything else passes through unchanged, so the stdout document stays a faithful projection of the canonical record.
@@ -68,6 +69,7 @@ fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
 
     if let Some(tests) = doc["tests"].as_array_mut() {
         for test in tests {
+            test.as_object_mut().unwrap().remove("steps");
             if let Some(actions) = test["actions"].as_array_mut() {
                 for action in actions {
                     for stream in ["stdout", "stderr"] {
@@ -191,7 +193,7 @@ mod tests {
 
     #[test]
     fn projection_matches_canonical_document_except_for_defined_differences() {
-        // The reverse direction of `project_run_result`'s difference list: adding back `sha256` digests and `noop`, and removing `artifactRoot`, must reproduce the canonical document exactly.
+        // The reverse direction of `project_run_result`'s difference list: restoring the manifest version, step records, `sha256` digests and `noop`, and removing `artifactRoot`, must reproduce the canonical document exactly.
         // This pins that the projection never silently drops or rewrites anything else.
         let report = report();
         let canonical = build_run_result_document(&report);
@@ -202,8 +204,10 @@ mod tests {
             .unwrap()
             .remove("artifactRoot")
             .expect("projection must add artifactRoot");
+        projected["schemaVersion"] = canonical["schemaVersion"].clone();
         projected["noop"] = canonical["noop"].clone();
         for (test_index, test) in canonical["tests"].as_array().unwrap().iter().enumerate() {
+            projected["tests"][test_index]["steps"] = test["steps"].clone();
             for (action_index, action) in test["actions"].as_array().unwrap().iter().enumerate() {
                 for stream in ["stdout", "stderr"] {
                     projected["tests"][test_index]["actions"][action_index][stream]["sha256"] =

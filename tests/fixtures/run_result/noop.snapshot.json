@@ -2,7 +2,7 @@
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 0,

@@ -19,7 +19,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 2,
@@ -122,7 +122,67 @@
       "id": "test-1",
       "name": "an interpolated expected value records its bindings, not its resolved text",
       "path": "interpolated_text.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'abc123\\n'",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "kind": "binding",
+          "name": "revision",
+          "sourceRange": {
+            "endLine": 3,
+            "startLine": 3
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          },
+          "stream": "stdout"
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout text_equals &\"&{revision}\\n\"",
+              "sourceRange": {
+                "endLine": 5,
+                "startLine": 5
+              }
+            },
+            {
+              "source": "stdout contains &\"&{revision}\"",
+              "sourceRange": {
+                "endLine": 6,
+                "startLine": 6
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 4
+          },
+          "status": "passed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ]
     },
     {
       "actions": [
@@ -192,7 +252,60 @@
       "id": "test-2",
       "name": "a failing interpolated expectation records the same provenance",
       "path": "interpolated_text.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'abc123\\n'",
+          "sourceRange": {
+            "endLine": 11,
+            "startLine": 11
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "kind": "binding",
+          "name": "revision",
+          "sourceRange": {
+            "endLine": 12,
+            "startLine": 12
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          },
+          "stream": "stdout"
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout text_equals &\"other-&{revision}\"",
+              "sourceRange": {
+                "endLine": 14,
+                "startLine": 14
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 15,
+            "startLine": 13
+          },
+          "status": "failed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

@@ -19,7 +19,7 @@
   ],
   "noop": false,
   "processExitCode": 3,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "error",
   "summary": {
     "actions": 0,
@@ -36,7 +36,36 @@
       "id": "test-1",
       "name": "write twice to same path",
       "path": "runtime_error.repor",
-      "status": "error"
+      "status": "error",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "a.txt",
+          "sourceRange": {
+            "endLine": 4,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "diagnosticRef": "diagnostic-1",
+          "kind": "write",
+          "path": "a.txt",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 5
+          },
+          "status": "error",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

@@ -26,7 +26,7 @@ use crate::result::{
 
 /// Version of the canonical artifact result contract (`spec/artifacts/run-result/schema.json`).
 /// Distinct from the `--format=json` stdout contract's own `schemaVersion` (`spec/output/json-report/schema.json`) and from the reportage CLI/crate version.
-pub const RUN_RESULT_SCHEMA_VERSION: u32 = 2;
+pub const RUN_RESULT_SCHEMA_VERSION: u32 = 3;
 
 /// Projects a [`StepOrigin`] into the external contract's `step` object.
 ///
@@ -263,7 +263,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         None => json!({ "kind": "test", "test": id }),
     };
 
-    match &case.status {
+    let abort = match &case.status {
         CaseStatus::ScriptError(err) => {
             // `ParseMissingAssertionBlock` is the one parse-domain code detected at
             // evaluation time rather than by the parser itself; every other `ScriptError`
@@ -272,7 +272,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 Some(DiagnosticCode::ParseMissingAssertionBlock) => "parse",
                 _ => "semantic",
             };
-            diagnostics.push(NewDiagnostic {
+            let id = diagnostics.push(NewDiagnostic {
                 category,
                 code: err.diagnostic_code,
                 severity: "error",
@@ -281,9 +281,10 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 location: None,
                 step: err.origin,
             });
+            err.origin.map(|step| (step, id))
         }
         CaseStatus::RuntimeError(err) => {
-            diagnostics.push(NewDiagnostic {
+            let id = diagnostics.push(NewDiagnostic {
                 category: "runtime",
                 code: err.diagnostic_code,
                 severity: "error",
@@ -292,9 +293,10 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 location: None,
                 step: err.origin,
             });
+            err.origin.map(|step| (step, id))
         }
-        CaseStatus::Pass | CaseStatus::Fail => {}
-    }
+        CaseStatus::Pass | CaseStatus::Fail => None,
+    };
 
     let actions: Vec<Value> = case
         .actions
@@ -323,11 +325,92 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
     json!({
         "id": id,
         "name": case.name,
+        "steps": execution_steps(case, abort),
         "path": case.source_path.as_ref().map(|p| p.display().to_string()),
         "status": status,
         "actions": actions,
         "assertions": assertions,
     })
+}
+
+/// Serialize attempted steps in execution order. Action and assertion details
+/// stay in their existing collections, joined by their phase-local origin.
+fn execution_steps(case: &CaseResult, abort: Option<(StepOrigin, String)>) -> Vec<Value> {
+    use crate::result::RecordedStep;
+    let mut actions = case.actions.iter().enumerate();
+    let mut blocks = case.assertion_blocks.iter();
+    case.steps
+        .iter()
+        .map(|record| {
+            let error = abort.as_ref().filter(|(pos, _)| *pos == record.origin);
+            let mut value = json!({
+                "step": step_json(record.origin),
+                "status": if error.is_some() { "error" } else { "completed" },
+            });
+            if let Some((_, id)) = error {
+                value["diagnosticRef"] = json!(id);
+            }
+            if let Some(source) = &record.source {
+                value["sourceRange"] =
+                    json!({"startLine":source.start_line,"endLine":source.end_line});
+                if let Some(text) = &source.text {
+                    value["source"] = json!(text);
+                }
+                if !source.expectations.is_empty() {
+                    value["expectationSources"] = source
+                        .expectations
+                        .iter()
+                        .map(|e| {
+                            json!({
+                                "sourceRange": {"startLine": e.start_line, "endLine": e.end_line},
+                                "source": e.text,
+                            })
+                        })
+                        .collect();
+                }
+            }
+            let kind = match &record.kind {
+                RecordedStep::Write { path } => {
+                    value["path"] = json!(path);
+                    "write"
+                }
+                RecordedStep::Binding {
+                    name,
+                    action_index,
+                    stream,
+                } => {
+                    value["name"] = json!(name);
+                    value["actionRef"] = json!(action_id(*action_index));
+                    value["stream"] = json!(output_stream_name(*stream));
+                    "binding"
+                }
+                RecordedStep::Action { duration } => {
+                    value["durationMs"] = json!(duration.as_millis());
+                    if error.is_none() {
+                        let (index, action) =
+                            actions.next().expect("completed action has a result");
+                        debug_assert_eq!(record.origin, action.origin);
+                        value["actionRef"] = json!(action_id(index));
+                    }
+                    "action"
+                }
+                RecordedStep::Assertion => {
+                    if error.is_none() {
+                        let block = blocks.next().expect("evaluated assertion has a result");
+                        debug_assert_eq!(record.origin, block.origin);
+                        value["status"] = json!(if block.has_failures() {
+                            "failed"
+                        } else {
+                            "passed"
+                        });
+                    }
+                    "assertion"
+                }
+            };
+            value["kind"] = json!(kind);
+            value
+        })
+        .collect()
 }
 
 fn action_json(test_id: &str, action_index: usize, action: &ActionRecord) -> Value {
