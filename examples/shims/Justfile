@@ -46,18 +46,63 @@ rust-build:
 
 # llvm-profdata/llvm-cov come from rustup's llvm-tools component (pinned in rust-toolchain.toml), which installs them into the toolchain sysroot rather than onto PATH.
 # the percentage is taken from `llvm-cov export` JSON via jq instead of parsing the human-readable report's columns, whose layout is not stable across llvm-cov versions.
+# the rust shim writes each .profraw into the REPORTAGE_COVERAGE_DIR reportage gives the action, so the profiles live in the run bundle (`<test-id>/<action-id>/coverage/`), not in rust/coverage.
+# the latest run is the one with the largest id, because default run ids are millisecond timestamps.
 rust-coverage-100:
   #!/usr/bin/env sh
   set -eu
   cd rust
+  runs='../../../.reportage/runs'
+  run="$runs/$(ls "$runs" | sort -n | tail -n 1)"
   bin='.reportage/shims/rust/target/debug/sample'
   tools_dir="$(dirname "$(rustc --print target-libdir)")/bin"
   tmp="$(mktemp)"
   trap 'rm -f "$tmp"' EXIT
-  "$tools_dir/llvm-profdata" merge -sparse coverage/reportage/rust/*.profraw -o "$tmp"
+  profiles=$(find "$run" -path '*/coverage/*.profraw')
+  [ -n "$profiles" ] || { echo "ERROR: no .profraw recorded in $run"; exit 1; }
+  # shellcheck disable=SC2086 # one path per word; bundle paths contain no spaces
+  "$tools_dir/llvm-profdata" merge -sparse $profiles -o "$tmp"
   "$tools_dir/llvm-cov" report "$bin" -instr-profile="$tmp" src
   total=$("$tools_dir/llvm-cov" export --summary-only "$bin" -instr-profile="$tmp" src | jq '.data[0].totals.lines.percent')
   awk -v total="$total" 'BEGIN { exit (total >= 100.0) ? 0 : 1 }' || {
     echo "ERROR: rust line coverage (${total}%) does not meet threshold (100%)"
     exit 1
   }
+
+# case-addressable coverage: for every case of the latest run that recorded rust profiles, print each source line its actions executed as `<file>:<line>\t<test-id>\t<case name>`.
+# grep a line (e.g. `src/main.rs:22`) to list the cases that executed it, then follow the test id into result.json for the evidence and assertions of that case.
+# a line listed here was executed by the case; it was not necessarily verified by that case's assertions.
+rust-coverage-by-case:
+  #!/usr/bin/env sh
+  set -eu
+  cd rust
+  runs='../../../.reportage/runs'
+  run="$runs/$(ls "$runs" | sort -n | tail -n 1)"
+  bin='.reportage/shims/rust/target/debug/sample'
+  tools_dir="$(dirname "$(rustc --print target-libdir)")/bin"
+  tmp="$(mktemp)"
+  trap 'rm -f "$tmp"' EXIT
+  jq -r '.tests[] | select([.actions[].coverage[]?.artifactRef | select(endswith(".profraw"))] | length > 0) | .id' "$run/result.json" |
+  while read -r test; do
+    name=$(jq -r --arg t "$test" '.tests[] | select(.id == $t) | .name' "$run/result.json")
+    profiles=$(jq -r --arg t "$test" --arg run "$run" '.tests[] | select(.id == $t) | .actions[].coverage[]?.artifactRef | select(endswith(".profraw")) | "\($run)/\(.)"' "$run/result.json")
+    # shellcheck disable=SC2086 # one path per word; bundle paths contain no spaces
+    "$tools_dir/llvm-profdata" merge -sparse $profiles -o "$tmp"
+    "$tools_dir/llvm-cov" export -format=lcov "$bin" -instr-profile="$tmp" src |
+      awk -v test="$test" -v name="$name" -v root="$PWD/" '
+        /^SF:/ { file = substr($0, 4); sub(root, "", file) }
+        /^DA:/ { split(substr($0, 4), f, ","); if (f[2] > 0) printf "%s:%s\t%s\t%s\n", file, f[1], test, name }'
+  done
+
+# guards case-addressable coverage end to end: the line printing "Hello, World!" must be attributed to exactly the case that greets with 'hello'.
+# the line number is looked up from the source so editing main.rs does not silently break the check.
+rust-coverage-by-case-check:
+  #!/usr/bin/env sh
+  set -eu
+  line=$(grep -n 'println!("Hello, World!")' rust/src/main.rs | cut -d: -f1)
+  cases=$(just rust-coverage-by-case | awk -F '\t' -v at="src/main.rs:$line" '$1 == at { print $3 }')
+  [ "$cases" = "sample-rust with greet 'hello'" ] || {
+    echo "ERROR: src/main.rs:$line should be executed only by \"sample-rust with greet 'hello'\", got: ${cases:-<none>}"
+    exit 1
+  }
+  echo "src/main.rs:$line executed only by: $cases"

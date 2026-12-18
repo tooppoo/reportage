@@ -16,6 +16,10 @@ set -eu
 # LLVM_PROFILE_FILE names one .profraw file per process run (%p is the process ID, %m the binary signature), so coverage from multiple invocations accumulates in cover_dir the same way the go example's GOCOVERDIR does.
 # The path is made absolute so the data still lands under this project even if the program changes its own working directory before exiting.
 #
+# Under reportage, every action gets its own REPORTAGE_COVERAGE_DIR, and reportage records the files written there against that action and its case.
+# The .profraw files then go there instead of cover_dir, which makes per-case coverage possible (see `just examples-shim::rust-coverage-by-case`).
+# Outside reportage, or with collection turned off, cover_dir is used.
+#
 # reportage runs `$` steps with the case workspace as the working directory, not this shim's own directory (see docs/reference/execution-model.md), so this shim cd's into its own project directory first.
 # Without that, cargo would not find this project's Cargo.toml at all.
 
@@ -33,4 +37,5 @@ mkdir -p "$work_dir" "$cover_dir"
 
 RUSTFLAGS='-C instrument-coverage' cargo build --quiet --bin "$bin_name" --target-dir "$target_dir"
 
-LLVM_PROFILE_FILE="$project_root/$cover_dir/%p-%m.profraw" exec "$bin_path" "$@"
+profile_dir="${REPORTAGE_COVERAGE_DIR:-$project_root/$cover_dir}"
+LLVM_PROFILE_FILE="$profile_dir/%p-%m.profraw" exec "$bin_path" "$@"
