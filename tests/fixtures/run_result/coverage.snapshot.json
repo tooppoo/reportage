@@ -1,0 +1,152 @@
+{
+  "coverage": {
+    "collect": true
+  },
+  "diagnostics": [],
+  "noop": false,
+  "processExitCode": 0,
+  "schemaVersion": 3,
+  "status": "passed",
+  "summary": {
+    "actions": 2,
+    "assertions": 1,
+    "errors": 0,
+    "failed": 0,
+    "passed": 1,
+    "scripts": 1
+  },
+  "tests": [
+    {
+      "actions": [
+        {
+          "command": "mkdir \"$REPORTAGE_COVERAGE_DIR/nested\" && printf 'raw' > \"$REPORTAGE_COVERAGE_DIR/run.profraw\" && printf 'x' > \"$REPORTAGE_COVERAGE_DIR/nested/part.out\" && ln -s run.profraw \"$REPORTAGE_COVERAGE_DIR/link.profraw\"",
+          "coverage": [
+            {
+              "artifactRef": "test-1/action-1/coverage/nested/part.out",
+              "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+              "sizeBytes": 1
+            },
+            {
+              "artifactRef": "test-1/action-1/coverage/run.profraw",
+              "sha256": "d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde",
+              "sizeBytes": 3
+            }
+          ],
+          "exitCode": 0,
+          "id": "action-1",
+          "stderr": {
+            "artifactRef": "test-1/action-1/stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-1/stdout.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "command": "echo \"a later action starts with an empty directory\"",
+          "exitCode": 0,
+          "id": "action-2",
+          "stderr": {
+            "artifactRef": "test-1/action-2/stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-2/stdout.bin",
+            "sha256": "6a71835eb3e72fe4aa15be43b3503a94237e7fe6bdb809b0e151f9a82b295887",
+            "sizeBytes": 46
+          },
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "checkpoint": "action-2",
+          "expectation": {
+            "actual": 0,
+            "expected": 0,
+            "kind": "exit",
+            "status": "passed"
+          },
+          "id": "assertion-1",
+          "status": "passed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ],
+      "id": "test-1",
+      "name": "records the raw coverage files an action wrote",
+      "path": "coverage.repor",
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ mkdir \"$REPORTAGE_COVERAGE_DIR/nested\" && printf 'raw' > \"$REPORTAGE_COVERAGE_DIR/run.profraw\" && printf 'x' > \"$REPORTAGE_COVERAGE_DIR/nested/part.out\" && ln -s run.profraw \"$REPORTAGE_COVERAGE_DIR/link.profraw\"",
+          "sourceRange": {
+            "endLine": 3,
+            "startLine": 3
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-2",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ echo \"a later action starts with an empty directory\"",
+          "sourceRange": {
+            "endLine": 4,
+            "startLine": 4
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 7,
+                "startLine": 7
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 8,
+            "startLine": 6
+          },
+          "status": "passed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ]
+    }
+  ],
+  "tool": {
+    "name": "reportage",
+    "version": "<VERSION>"
+  }
+}

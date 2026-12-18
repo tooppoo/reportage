@@ -57,14 +57,18 @@ impl OutputRenderer for JsonRenderer {
 /// - `noop` is dropped: the stdout contract does not carry it (a no-op run is recognizable from its empty `tests` and zeroed `summary`).
 /// - `artifactRoot` is added: the artifact `result.json` resolves `artifactRef` values against its own directory, while a stdout consumer needs to be told where that directory is.
 /// - Artifact-only step records (including original source) are omitted.
+/// - The run-level `coverage` setting and each action's `coverage` references are omitted: they are manifest-only.
 /// - Each action's `stdout` / `stderr` reference loses its `sha256`: evidence digests are part of the artifact bundle's integrity contract, not the stdout summary (`artifactRef` / `sizeBytes` are kept — see issue #102's projection parity items).
 ///
 /// Everything else passes through unchanged, so the stdout document stays a faithful projection of the canonical record.
 fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
     doc["schemaVersion"] = json!(JSON_REPORT_SCHEMA_VERSION);
-    doc.as_object_mut()
-        .expect("run result document must be a JSON object")
-        .remove("noop");
+    let root = doc
+        .as_object_mut()
+        .expect("run result document must be a JSON object");
+    root.remove("noop");
+    // Coverage references stay manifest-only: the v2 stdout contract predates them.
+    root.remove("coverage");
     doc["artifactRoot"] = json!(artifact_root.display().to_string());
 
     if let Some(tests) = doc["tests"].as_array_mut() {
@@ -72,6 +76,7 @@ fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
             test.as_object_mut().unwrap().remove("steps");
             if let Some(actions) = test["actions"].as_array_mut() {
                 for action in actions {
+                    action.as_object_mut().unwrap().remove("coverage");
                     for stream in ["stdout", "stderr"] {
                         if let Some(reference) = action[stream].as_object_mut() {
                             reference.remove("sha256");
@@ -89,8 +94,9 @@ fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
 mod tests {
     use super::*;
     use reportage_core::result::{
-        ActionRecord, ActionResult, AssertionBlockResult, CaseResult, CaseStatus, ExpectationKind,
-        ExpectationResult, NoCasesPolicy, StepOrigin, StepPhase, TextValueProvenance,
+        ActionRecord, ActionResult, AssertionBlockResult, CaseResult, CaseStatus,
+        CoverageCollection, CoverageFile, ExpectationKind, ExpectationResult, NoCasesPolicy,
+        StepOrigin, StepPhase, TextValueProvenance,
     };
     use std::path::PathBuf;
 
@@ -110,6 +116,10 @@ mod tests {
                 stderr: vec![],
                 shim_invocations: vec![],
                 shim_event_parse_warnings: vec![],
+                coverage: vec![CoverageFile {
+                    path: "run.profraw".to_string(),
+                    bytes: b"raw".to_vec(),
+                }],
             },
         }
     }
@@ -141,6 +151,7 @@ mod tests {
             cases: vec![passing_case()],
             file_errors: vec![],
             no_cases: NoCasesPolicy::default(),
+            coverage: CoverageCollection::default(),
         }
     }
 
@@ -193,7 +204,7 @@ mod tests {
 
     #[test]
     fn projection_matches_canonical_document_except_for_defined_differences() {
-        // The reverse direction of `project_run_result`'s difference list: restoring the manifest version, step records, `sha256` digests and `noop`, and removing `artifactRoot`, must reproduce the canonical document exactly.
+        // The reverse direction of `project_run_result`'s difference list: restoring the manifest version, step records, `sha256` digests, `noop` and the coverage fields, and removing `artifactRoot`, must reproduce the canonical document exactly.
         // This pins that the projection never silently drops or rewrites anything else.
         let report = report();
         let canonical = build_run_result_document(&report);
@@ -206,9 +217,14 @@ mod tests {
             .expect("projection must add artifactRoot");
         projected["schemaVersion"] = canonical["schemaVersion"].clone();
         projected["noop"] = canonical["noop"].clone();
+        projected["coverage"] = canonical["coverage"].clone();
         for (test_index, test) in canonical["tests"].as_array().unwrap().iter().enumerate() {
             projected["tests"][test_index]["steps"] = test["steps"].clone();
             for (action_index, action) in test["actions"].as_array().unwrap().iter().enumerate() {
+                if let Some(coverage) = action.get("coverage") {
+                    projected["tests"][test_index]["actions"][action_index]["coverage"] =
+                        coverage.clone();
+                }
                 for stream in ["stdout", "stderr"] {
                     projected["tests"][test_index]["actions"][action_index][stream]["sha256"] =
                         action[stream]["sha256"].clone();

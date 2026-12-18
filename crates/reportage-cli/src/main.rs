@@ -8,7 +8,7 @@ use reportage_core::{
     artifact::{ArtifactWriter, RunId},
     config, docs, evaluator,
     executor::ExecutionEnvironment,
-    result::{ExecutionReport, NoCasesPolicy},
+    result::{CoverageCollection, ExecutionReport, NoCasesPolicy},
     shim::{CommandName, CommandRegistry, ExecutableInvocation},
     shim_scaffold::{ScaffoldError, ScaffoldRequest, TemplateRegistry, scaffold},
     suite,
@@ -64,6 +64,11 @@ struct Cli {
     /// selection. See docs/reference/exit-codes.md.
     #[arg(long = "fail-on-no-cases")]
     fail_on_no_cases: bool,
+
+    /// Do not give actions a REPORTAGE_COVERAGE_DIR and do not record coverage files.
+    /// Overrides `coverage { collect #true }` in the config file. See docs/reference/execution-model.md.
+    #[arg(long = "no-coverage")]
+    no_coverage: bool,
 
     /// Fixed artifact run id, for internal self-testing / development only.
     ///
@@ -352,14 +357,19 @@ fn main() {
 
     let mode = determine_mode(&cli);
 
+    // The flag can only turn collection off; without it, the config value (or the default) decides.
+    let coverage_override = cli.no_coverage.then_some(CoverageCollection::Disabled);
+
     let mut result = match mode {
         // Explicit script mode never reads a config file, so no commands are ever registered
         // here. Config-based command registration requires `--config` or the default config
         // mode. See docs/reference/configuration.md — Commands.
-        InvocationMode::ExplicitScripts(scripts) => {
-            run_scripts(scripts, &CommandRegistry::default())
-        }
-        InvocationMode::Config(config_path) => run_with_config(config_path),
+        InvocationMode::ExplicitScripts(scripts) => run_scripts(
+            scripts,
+            &CommandRegistry::default(),
+            coverage_override.unwrap_or_default(),
+        ),
+        InvocationMode::Config(config_path) => run_with_config(config_path, coverage_override),
     };
     if cli.fail_on_no_cases {
         result.no_cases = NoCasesPolicy::Fail;
@@ -420,7 +430,11 @@ fn determine_mode(cli: &Cli) -> InvocationMode {
 }
 
 /// Runs one or more explicitly-specified scripts through the pre-execution validation phase.
-fn run_scripts(scripts: Vec<PathBuf>, commands: &CommandRegistry) -> ExecutionReport {
+fn run_scripts(
+    scripts: Vec<PathBuf>,
+    commands: &CommandRegistry,
+    coverage: CoverageCollection,
+) -> ExecutionReport {
     let (validated, file_errors) = suite::load_and_validate(&scripts);
 
     if !file_errors.is_empty() {
@@ -428,10 +442,14 @@ fn run_scripts(scripts: Vec<PathBuf>, commands: &CommandRegistry) -> ExecutionRe
             cases: vec![],
             file_errors,
             no_cases: NoCasesPolicy::default(),
+            coverage,
         };
     }
 
-    let env = ExecutionEnvironment::default();
+    let env = ExecutionEnvironment {
+        coverage,
+        ..ExecutionEnvironment::default()
+    };
     let mut all_cases = Vec::new();
     for file in validated {
         let run = evaluator::evaluate(&file.script, &env, &file.source_path, commands);
@@ -442,11 +460,15 @@ fn run_scripts(scripts: Vec<PathBuf>, commands: &CommandRegistry) -> ExecutionRe
         cases: all_cases,
         file_errors: vec![],
         no_cases: NoCasesPolicy::default(),
+        coverage,
     }
 }
 
 /// Loads and validates a config file, discovers test files, then runs them.
-fn run_with_config(config_path: PathBuf) -> ExecutionReport {
+fn run_with_config(
+    config_path: PathBuf,
+    coverage_override: Option<CoverageCollection>,
+) -> ExecutionReport {
     let config_source = match std::fs::read_to_string(&config_path) {
         Ok(s) => s,
         Err(e) => {
@@ -484,7 +506,11 @@ fn run_with_config(config_path: PathBuf) -> ExecutionReport {
         }
     };
 
-    run_scripts(discovered, &commands)
+    run_scripts(
+        discovered,
+        &commands,
+        coverage_override.unwrap_or(config.coverage),
+    )
 }
 
 /// Resolves each configured command's `exec` value into an absolute [`ExecutableInvocation`]

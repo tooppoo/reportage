@@ -78,6 +78,16 @@ Coverage is a first-class design concern, but reportage is not a coverage engine
 
 A finalization hook should be considered after the base artifact model and command shim model exist.
 
+### Case-addressable coverage follow-ups
+
+[Issue #42](https://github.com/tooppoo/reportage/issues/42)'s first unit records raw coverage files per action (see [ADR](../adr/20261218T120000Z_case-addressable-coverage-evidence.md)) and proves it with Rust. Deferred:
+
+- `golang` and `typescript-c8-tsx` templates and examples writing into `REPORTAGE_COVERAGE_DIR`. Go's `GOCOVERDIR` fits directly. c8's report-oriented flow needs more thought;
+- a `reportage` command that builds `case -> executed lines` and `line -> executing cases` indexes. The Rust example recipe shows the computation with LLVM's own tools;
+- a normalized, runtime-neutral coverage representation;
+- `coverage = required` / `best-effort` modes;
+- exposing coverage references in the `--format=json` stdout contract.
+
 ## v0.2.x candidates
 
 ### `--jobs`

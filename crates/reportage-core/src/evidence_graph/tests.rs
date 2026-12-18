@@ -214,3 +214,56 @@ fn records_that_name_something_the_test_does_not_contain_yield_no_graph() {
         assert_eq!(project_evidence_graph(&doc), None, "{doc:#}");
     }
 }
+
+#[test]
+fn coverage_is_execution_reach_that_no_expectation_can_assert() {
+    let mut with_coverage = action("action-1", step("case", 0), 0);
+    with_coverage["coverage"] = json!([
+        {"artifactRef": "test-1/action-1/coverage/run.profraw", "sizeBytes": 3, "sha256": ""},
+    ]);
+    let steps = json!([
+        {"kind": "action", "actionRef": "action-1", "durationMs": 0, "status": "completed", "step": step("case", 0)},
+        {"kind": "assertion", "status": "passed", "step": step("case", 1)},
+    ]);
+    let assertion_reading = |actual_ref: &str| {
+        json!([{
+            "id": "assertion-1", "status": "passed", "step": step("case", 1), "checkpoint": "action-1",
+            "expectation": {"kind": "stdoutEmpty", "actualRef": actual_ref, "actualSizeBytes": 0, "status": "passed"},
+        }])
+    };
+
+    let graph = project_evidence_graph(&test_doc(
+        steps.clone(),
+        json!([with_coverage.clone()]),
+        assertion_reading("test-1/action-1/stdout.bin"),
+    ))
+    .unwrap();
+    let coverage = "coverage:test-1/action-1/coverage/run.profraw";
+    assert_eq!(node(&graph, coverage)["kind"], "coverage");
+    assert_eq!(
+        node(&graph, coverage)["artifactRef"],
+        "test-1/action-1/coverage/run.profraw"
+    );
+    let touching: Vec<_> = edges(&graph)
+        .into_iter()
+        .filter(|(from, _, to)| from == coverage || to == coverage)
+        .collect();
+    assert_eq!(
+        touching,
+        vec![(
+            "action-1".to_owned(),
+            "recorded_coverage".to_owned(),
+            coverage.to_owned()
+        )]
+    );
+
+    // A record claiming an expectation compared a coverage file names nothing an assertion can read.
+    assert_eq!(
+        project_evidence_graph(&test_doc(
+            steps,
+            json!([with_coverage]),
+            assertion_reading("test-1/action-1/coverage/run.profraw"),
+        )),
+        None
+    );
+}

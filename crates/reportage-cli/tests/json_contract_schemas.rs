@@ -661,6 +661,12 @@ fn json_report_cases() -> Vec<FeatureCase> {
             ),
             FeatureCase::new(
                 Feature::AdditionalProperties,
+                "the artifact-only coverage setting is not part of the stdout document",
+                set(&base, "/coverage", json!({ "collect": true })),
+                false,
+            ),
+            FeatureCase::new(
+                Feature::AdditionalProperties,
                 "the artifact-only evidence digest is not part of the stdout document",
                 set(
                     &base,
@@ -694,6 +700,18 @@ fn run_result_cases() -> Vec<FeatureCase> {
                 Feature::Required,
                 "the canonical manifest's noop field is required",
                 remove(&base, "/noop"),
+                false,
+            ),
+            FeatureCase::new(
+                Feature::Required,
+                "the run-level coverage setting is required",
+                remove(&base, "/coverage"),
+                false,
+            ),
+            FeatureCase::new(
+                Feature::Required,
+                "a coverage file reference without its digest is rejected",
+                remove(&base, "/tests/0/actions/0/coverage/0/sha256"),
                 false,
             ),
             FeatureCase::new(
@@ -948,6 +966,7 @@ fn run_result_document() -> Value {
         "status": "failed",
         "processExitCode": 1,
         "noop": false,
+        "coverage": { "collect": true },
         "summary": {
             "scripts": 1,
             "actions": 1,
@@ -1006,7 +1025,12 @@ fn run_result_document() -> Value {
                             "artifactRef": "test-1/action-1/stderr.bin",
                             "sizeBytes": 0,
                             "sha256": EMPTY_SHA256
-                        }
+                        },
+                        "coverage": [{
+                            "artifactRef": "test-1/action-1/coverage/run.profraw",
+                            "sizeBytes": 0,
+                            "sha256": EMPTY_SHA256
+                        }]
                     }
                 ],
                 "assertions": [
@@ -1245,12 +1269,17 @@ fn json_report_document() -> Value {
         .as_object_mut()
         .expect("the base document is an object");
     object.remove("noop");
+    object.remove("coverage");
     object.insert(
         "artifactRoot".to_owned(),
         json!(".reportage/runs/schema-feature"),
     );
     for test in document["tests"].as_array_mut().expect("tests is an array") {
         for action in test["actions"].as_array_mut().expect("actions is an array") {
+            action
+                .as_object_mut()
+                .expect("an action is an object")
+                .remove("coverage");
             for stream in ["stdout", "stderr"] {
                 action[stream]
                     .as_object_mut()

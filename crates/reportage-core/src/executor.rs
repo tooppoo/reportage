@@ -1,8 +1,12 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::result::ActionResult;
+use crate::result::{ActionResult, CoverageCollection, CoverageFile};
 use crate::shim_event::{SHIM_EVENT_DIR_VAR, collect_from_dir};
+
+/// Environment variable naming the action-scoped directory where coverage adapters write raw files.
+/// See docs/reference/execution-model.md — Coverage directory.
+pub const COVERAGE_DIR_VAR: &str = "REPORTAGE_COVERAGE_DIR";
 
 #[derive(Debug)]
 pub struct ExecutionError {
@@ -30,12 +34,15 @@ pub struct ExecutionEnvironment {
     /// Multiple prefixes are prepended in the provided order.
     /// For example, `[A, B]` produces `PATH=A:B:<inherited PATH>`.
     pub path_prefixes: Vec<PathBuf>,
+    /// Whether each action gets a fresh coverage directory whose files are recorded.
+    pub coverage: CoverageCollection,
 }
 
 impl ExecutionEnvironment {
     pub fn with_path_prefixes(prefixes: Vec<PathBuf>) -> Self {
         Self {
             path_prefixes: prefixes,
+            coverage: CoverageCollection::default(),
         }
     }
 
@@ -79,6 +86,16 @@ pub fn execute_action(
         message: format!("failed to create shim event directory for action '{command}': {e}"),
     })?;
 
+    // Coverage uses the same action-scoped lifecycle, so a file is attributed to exactly the action whose processes wrote it.
+    let coverage_dir = match env.coverage {
+        CoverageCollection::Enabled => {
+            Some(tempfile::TempDir::new().map_err(|e| ExecutionError {
+                message: format!("failed to create coverage directory for action '{command}': {e}"),
+            })?)
+        }
+        CoverageCollection::Disabled => None,
+    };
+
     // Shell semantics are delegated to `sh -c` rather than parsed by the runner.
     // See ADR 20260627T100500Z_use-posix-shell-and-path-shims for the rationale.
     let mut cmd = Command::new("sh");
@@ -100,6 +117,12 @@ pub fn execute_action(
     // The runner reads these events after the action completes; the shim must not write post-execution data because POSIX exec replaces the shim process.
     cmd.env(SHIM_EVENT_DIR_VAR, event_dir.path());
 
+    // When collection is off, remove the variable so a value inherited from an enclosing run cannot attribute this action's coverage elsewhere.
+    match &coverage_dir {
+        Some(dir) => cmd.env(COVERAGE_DIR_VAR, dir.path()),
+        None => cmd.env_remove(COVERAGE_DIR_VAR),
+    };
+
     let output = cmd.output().map_err(|e| ExecutionError {
         message: format!("failed to spawn shell for action '{command}': {e}"),
     })?;
@@ -107,6 +130,14 @@ pub fn execute_action(
     // Collect shim invocation events written by protocol-compliant shims.
     // Malformed event files are returned as warnings, not hard errors, so they do not silently corrupt the action result.
     let (shim_invocations, shim_event_parse_warnings) = collect_from_dir(event_dir.path());
+
+    // An unreadable coverage file is an error rather than a silent gap: a missing artifact would otherwise read as code the action never executed.
+    let coverage = match &coverage_dir {
+        Some(dir) => collect_coverage(dir.path()).map_err(|e| ExecutionError {
+            message: format!("failed to collect coverage files for action '{command}': {e}"),
+        })?,
+        None => Vec::new(),
+    };
 
     Ok(ActionResult {
         command: command.to_string(),
@@ -118,7 +149,38 @@ pub fn execute_action(
         stderr: output.stderr,
         shim_invocations,
         shim_event_parse_warnings,
+        coverage,
     })
+}
+
+/// Reads every regular file under `dir`, recursively, sorted by relative path.
+///
+/// Symlinks are skipped rather than followed, because following one could copy an arbitrary file into the artifact bundle.
+/// A non-UTF-8 name is an error because the manifest's `artifactRef` must name the stored file exactly.
+fn collect_coverage(dir: &Path) -> std::io::Result<Vec<CoverageFile>> {
+    let mut files = Vec::new();
+    let mut pending = vec![(dir.to_path_buf(), String::new())];
+    while let Some((current, prefix)) = pending.pop() {
+        for entry in std::fs::read_dir(&current)? {
+            let entry = entry?;
+            let name = entry.file_name().into_string().map_err(|name| {
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!("coverage file name {name:?} is not valid UTF-8"),
+                )
+            })?;
+            let path = format!("{prefix}{name}");
+            let file_type = entry.file_type()?;
+            if file_type.is_dir() {
+                pending.push((entry.path(), format!("{path}/")));
+            } else if file_type.is_file() {
+                let bytes = std::fs::read(entry.path())?;
+                files.push(CoverageFile { path, bytes });
+            }
+        }
+    }
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(files)
 }
 
 #[cfg(test)]
@@ -418,5 +480,80 @@ mod tests {
         assert!(events.is_empty());
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("malformed shim event file"));
+    }
+
+    // --- coverage directory ---
+
+    fn coverage_paths(result: &ActionResult) -> Vec<&str> {
+        result.coverage.iter().map(|f| f.path.as_str()).collect()
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn regular_files_in_the_coverage_directory_are_collected_in_path_order_without_symlinks() {
+        let out = execute_action(
+            "cd \"$REPORTAGE_COVERAGE_DIR\" && mkdir sub && printf b > sub/b && printf a > z && ln -s z link",
+            &default_env(),
+            tmp_workspace().path(),
+        )
+        .unwrap();
+        assert_eq!(out.exit_code, 0);
+        assert_eq!(coverage_paths(&out), vec!["sub/b", "z"]);
+        assert_eq!(out.coverage[1].bytes, b"a");
+    }
+
+    #[test]
+    fn every_action_starts_with_an_empty_coverage_directory() {
+        let env = default_env();
+        let workspace = tmp_workspace();
+        let first = execute_action(
+            "printf x > \"$REPORTAGE_COVERAGE_DIR/first\"",
+            &env,
+            workspace.path(),
+        )
+        .unwrap();
+        assert_eq!(coverage_paths(&first), vec!["first"]);
+        let second =
+            execute_action("ls -A \"$REPORTAGE_COVERAGE_DIR\"", &env, workspace.path()).unwrap();
+        assert_eq!(second.exit_code, 0);
+        assert!(second.stdout.is_empty());
+        assert!(second.coverage.is_empty());
+    }
+
+    #[test]
+    fn disabled_collection_provides_no_coverage_directory() {
+        let env = ExecutionEnvironment {
+            coverage: CoverageCollection::Disabled,
+            ..default_env()
+        };
+        let out = execute_action(
+            "test -z \"${REPORTAGE_COVERAGE_DIR+set}\"",
+            &env,
+            tmp_workspace().path(),
+        )
+        .unwrap();
+        assert_eq!(out.exit_code, 0, "the variable must be unset");
+        assert!(out.coverage.is_empty());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn an_unreadable_coverage_file_is_an_execution_error_not_a_silent_gap() {
+        // Root can read a mode-000 file, so the premise only holds for an unprivileged user.
+        let uid = std::process::Command::new("id").arg("-u").output().unwrap();
+        if uid.stdout.trim_ascii() == b"0" {
+            return;
+        }
+        let err = execute_action(
+            "printf x > \"$REPORTAGE_COVERAGE_DIR/locked\" && chmod 000 \"$REPORTAGE_COVERAGE_DIR/locked\"",
+            &default_env(),
+            tmp_workspace().path(),
+        )
+        .unwrap_err();
+        assert!(
+            err.message.contains("failed to collect coverage files"),
+            "{}",
+            err.message
+        );
     }
 }

@@ -530,6 +530,7 @@ fn checkpoint_for_case(case: &EvalCase) -> CheckpointMaterialization {
             stderr: decode_base64_stream(&case.checkpoint.stderr),
             shim_invocations: vec![],
             shim_event_parse_warnings: vec![],
+            coverage: vec![],
         }),
         repor_dir: repor_dir_path,
     };

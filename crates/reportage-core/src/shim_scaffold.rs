@@ -477,6 +477,8 @@ fn golang_template(ctx: &TemplateContext) -> String {
 /// `entry_point` is embedded through [`single_quote`], the same quoting `typescript_c8_tsx_template` and `golang_template` use, so this template does not reimplement its own quoting.
 ///
 /// `work_dir` and `cover_dir` are fixed initial values, not derived from `--out`: v0's `TemplateContext` carries only `entry_point` (see [`TemplateContext`]), so this template has no project-specific destination to embed here even if it wanted to.
+///
+/// The profile goes to the runner-provided `REPORTAGE_COVERAGE_DIR` when it is set, so each `.profraw` is recorded against the action and case that produced it (docs/adr/20261218T120000Z_case-addressable-coverage-evidence.md); `cover_dir` is the fallback.
 fn rust_template(ctx: &TemplateContext) -> String {
     format!(
         "#!/bin/sh\n\
@@ -497,6 +499,9 @@ fn rust_template(ctx: &TemplateContext) -> String {
          # LLVM_PROFILE_FILE names one .profraw file per process run (%p is the process ID, %m the binary signature), so coverage from multiple invocations accumulates in cover_dir.\n\
          # The path is made absolute so the data still lands under this project even if the program changes its own working directory before exiting.\n\
          #\n\
+         # Under reportage, every action gets its own REPORTAGE_COVERAGE_DIR, and reportage records the files written there against that action and its case.\n\
+         # The .profraw files then go there instead of cover_dir. Outside reportage, or with collection turned off, cover_dir is used.\n\
+         #\n\
          # A command wired up through reportage runs with the case workspace as its working directory, not this file's directory, so this shim cd's into its own directory first: cargo resolves this project's Cargo.toml from there.\n\
          # If this project's Cargo.toml lives somewhere else relative to this file, adjust the cd target.\n\
          \n\
@@ -512,7 +517,8 @@ fn rust_template(ctx: &TemplateContext) -> String {
          \n\
          RUSTFLAGS='-C instrument-coverage' cargo build --quiet --bin \"$entry_point\" --target-dir \"$target_dir\"\n\
          \n\
-         LLVM_PROFILE_FILE=\"$PWD/$cover_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\"\n",
+         profile_dir=\"${{REPORTAGE_COVERAGE_DIR:-$PWD/$cover_dir}}\"\n\
+         LLVM_PROFILE_FILE=\"$profile_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\"\n",
         entry_point = single_quote(ctx.entry_point()),
     )
 }
@@ -888,8 +894,15 @@ mod tests {
         let ctx = TemplateContext::new("my-app".to_string()).unwrap();
         let rendered = rust_template(&ctx);
         assert!(rendered.contains(
-            "LLVM_PROFILE_FILE=\"$PWD/$cover_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
+            "LLVM_PROFILE_FILE=\"$profile_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
         ));
+    }
+
+    #[test]
+    fn rust_writes_profiles_to_the_runner_coverage_directory_when_one_is_provided() {
+        let ctx = TemplateContext::new("my-app".to_string()).unwrap();
+        let rendered = rust_template(&ctx);
+        assert!(rendered.contains("profile_dir=\"${REPORTAGE_COVERAGE_DIR:-$PWD/$cover_dir}\""));
     }
 
     #[test]

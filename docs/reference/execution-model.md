@@ -133,7 +133,7 @@ For each concrete case:
 5. Apply variant bindings, if the case is parameterized.
 6. Run `before_each` steps, if the module defines `before_each`.
 7. Establish the initial checkpoint.
-8. Run the concrete case body steps in source order.
+8. Run the concrete case body steps in source order. Each action gets its own coverage directory (see [Coverage directory](#coverage-directory)).
 9. Collect command results, logs, and coverage artifacts.
 10. Destroy the case workspace unless preservation is enabled.
 
@@ -158,7 +158,6 @@ The exact internal layout is implementation-defined. A typical implementation ma
 <case-root>/
   work/       # command working directory
   bin/        # PATH shims
-  coverage/   # raw coverage artifacts
   artifacts/  # logs and preserved outputs
 ```
 
@@ -270,6 +269,22 @@ Shell selection remains separate from PATH prefix injection. The runner invokes 
 
 For shim roles, executable invocation targets, self-testing interception, application entrypoint shims, coverage-aware adapters, and shim invocation observability, see [Shims](shims.md).
 
+## Coverage directory
+
+Before each `$` action, the runner creates a fresh, empty directory outside the case workspace and exposes its absolute path to the action shell as `REPORTAGE_COVERAGE_DIR`. Every process the action starts inherits it, so a coverage adapter (typically a shim) can point its runtime's coverage output there. For example, the `rust` [scaffold template](shim-scaffold.md#rust-template) sets `LLVM_PROFILE_FILE="$REPORTAGE_COVERAGE_DIR/%p-%m.profraw"`.
+
+When the action completes, the runner copies every regular file in that directory, recursively, into the run bundle and records it on the action (see [Artifacts — Coverage artifacts](artifacts.md#coverage-artifacts)). The directory is then removed. Consequences:
+
+- a file belongs to exactly the action whose processes wrote it, and a case's coverage is the union of its actions' files, `before_each` actions included;
+- the next action starts with an empty directory;
+- files written after the action completes, for example by a background process, are not collected;
+- symlinks are skipped, not followed;
+- a file that cannot be read, or a file name that is not valid UTF-8, makes the action a runtime error rather than leaving a silent gap.
+
+Collection is on by default. It is turned off by the config block `coverage { collect #false }` (see [Configuration — Coverage](configuration.md#coverage)) or by the `--no-coverage` flag. The flag takes precedence over the config and can only turn collection off. Explicit script mode reads no config, so there only the flag can turn it off. When collection is off, no directory is created, `REPORTAGE_COVERAGE_DIR` is removed from the action environment even if the reportage process inherited it, and the manifest records `"coverage": { "collect": false }`.
+
+A coverage file is evidence of execution reach, not of verification. See [ADR: Record raw coverage files against the action that produced them](../adr/20261218T120000Z_case-addressable-coverage-evidence.md).
+
 ## Coverage adapter lifecycle
 
 reportage does not implement coverage measurement.
@@ -287,7 +302,7 @@ The runner's responsibility is orchestration:
 - create isolated workspaces;
 - install adapter-provided shims;
 - execute scripts;
-- preserve raw artifacts as needed;
+- provide each action a coverage directory and preserve the raw files written there;
 - call adapter finalization.
 
 The adapter's responsibility is runtime-specific coverage behavior:
@@ -313,12 +328,11 @@ Examples:
 
 reportage should still be useful as a runtime-independent E2E runner when coverage is disabled or unavailable.
 
-Future implementations may distinguish modes such as:
+The off switch exists today (`coverage { collect #false }` or `--no-coverage`). Future implementations may additionally distinguish modes such as:
 
 ```text
 coverage = required
 coverage = best-effort
-coverage = off
 ```
 
 v0 should treat coverage integration as adapter capability, not a guarantee of every target.

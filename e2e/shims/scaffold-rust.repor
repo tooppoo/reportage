@@ -7,7 +7,8 @@ case "rust generates a shim embedding the entry point" {
     file <"shim.sh"> contains "#!/bin/sh"
     file <"shim.sh"> contains "entry_point='my-app'"
     file <"shim.sh"> contains "RUSTFLAGS='-C instrument-coverage' cargo build --quiet --bin \"$entry_point\" --target-dir \"$target_dir\""
-    file <"shim.sh"> contains "LLVM_PROFILE_FILE=\"$PWD/$cover_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
+    file <"shim.sh"> contains "profile_dir=\"${REPORTAGE_COVERAGE_DIR:-$PWD/$cover_dir}\""
+    file <"shim.sh"> contains "LLVM_PROFILE_FILE=\"$profile_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
   }
 }
 
@@ -59,6 +60,7 @@ case "rust generated shim actually runs when wired up as a reportage command" {
   #
   # The fake `cargo` mimics only what the shim actually invokes: `cargo build --quiet --bin <entry_point> --target-dir <target_dir>`.
   # It writes a stand-in binary to <target_dir>/debug/<entry_point> that reports the bin target it was built for, the RUSTFLAGS it was built with, the LLVM_PROFILE_FILE it ran with, and any arguments passed through to it.
+  # Like a real instrumented binary, the stand-in creates the file LLVM_PROFILE_FILE names, without expanding %p and %m.
   write <"fake-bin/cargo"> ```
     #!/bin/sh
     set -eu
@@ -87,6 +89,7 @@ case "rust generated shim actually runs when wired up as a reportage command" {
     mkdir -p "$(dirname "$out")"
     printf '#!/bin/sh\n' > "$out"
     printf 'echo "cargo-ran bin=%s rustflags=%s llvm_profile_file=$LLVM_PROFILE_FILE args=$*"\n' "$bin" "$RUSTFLAGS" >> "$out"
+    printf ': > "$LLVM_PROFILE_FILE"\n' >> "$out"
     printf 'exit "${FAKE_CARGO_EXIT:-0}"\n' >> "$out"
     chmod +x "$out"
     ```
@@ -116,8 +119,20 @@ case "rust generated shim actually runs when wired up as a reportage command" {
       assert {
         exit 0
         stdout contains "cargo-ran bin=my-app rustflags=-C instrument-coverage"
-        stdout contains "coverage/reportage/rust/%p-%m.profraw"
+        stdout contains "/%p-%m.profraw"
+        not {
+          stdout contains "coverage/reportage/rust/"
+        }
         stdout contains "args=one two"
+      }
+    }
+
+    case "fallback: writes into the fixed coverage directory when reportage provides none" {
+      $ env -u REPORTAGE_COVERAGE_DIR my-app
+
+      assert {
+        exit 0
+        stdout contains "coverage/reportage/rust/%p-%m.profraw"
       }
     }
 
@@ -130,12 +145,19 @@ case "rust generated shim actually runs when wired up as a reportage command" {
     }
     ```
 
-  $ PATH="$PWD/fake-bin:$PATH" reportage
+  $ PATH="$PWD/fake-bin:$PATH" reportage --debug-run-id rust-shim
 
   assert {
     exit 0
     stdout contains "PASS  inner.repor :: success: builds with instrument-coverage and passes extra arguments through to the built binary"
+    stdout contains "PASS  inner.repor :: fallback: writes into the fixed coverage directory when reportage provides none"
     stdout contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
+    # The profile the success case's binary wrote is recorded against that case's action.
+    file <".reportage/runs/rust-shim/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/%p-%m.profraw\""
+    file <".reportage/runs/rust-shim/test-1/action-1/coverage/%p-%m.profraw"> exists
+    not {
+      dir <".reportage/runs/rust-shim/test-2/action-1/coverage"> exists
+    }
   }
 }
 

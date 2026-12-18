@@ -28,6 +28,19 @@ pub struct ActionResult {
     /// Runner-level warnings about shim event file parsing. Surfaced as diagnostics.
     /// Does not affect exit_code, stdout, or stderr.
     pub shim_event_parse_warnings: Vec<String>,
+    /// Raw files an adapter wrote into this action's coverage directory, in path order.
+    /// Empty when collection is disabled or nothing was written.
+    /// Execution reach only: never evidence that an assertion verified anything.
+    pub coverage: Vec<CoverageFile>,
+}
+
+/// One raw coverage file, kept byte for byte and never interpreted by the core.
+/// See docs/adr/20261218T120000Z_case-addressable-coverage-evidence.md.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoverageFile {
+    /// `/`-separated path relative to the action's coverage directory.
+    pub path: String,
+    pub bytes: Vec<u8>,
 }
 
 /// The kind and actual vs. expected values of a single evaluated expectation.
@@ -642,6 +655,18 @@ pub struct ExecutionReport {
     pub file_errors: Vec<FileError>,
     /// How a run that finds no cases is judged; set from the CLI's `--fail-on-no-cases`.
     pub no_cases: NoCasesPolicy,
+    /// Whether actions were given a coverage directory, so consumers can tell "off" from "nothing written".
+    pub coverage: CoverageCollection,
+}
+
+/// Whether the runner gives every action a fresh `REPORTAGE_COVERAGE_DIR` and records the files written there.
+/// On by default; `coverage { collect #false }` or `--no-coverage` turns it off.
+/// See docs/adr/20261218T120000Z_case-addressable-coverage-evidence.md.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CoverageCollection {
+    #[default]
+    Enabled,
+    Disabled,
 }
 
 /// How a run whose valid input produced zero concrete cases is judged.

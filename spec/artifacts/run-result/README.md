@@ -6,7 +6,7 @@ This directory records the canonical contract for the artifact `result.json` wri
 
 The artifact bundle — `result.json` plus the raw evidence files it references — is the canonical record of a run. `result.json` is the bundle's canonical manifest: run-level outcome, summary, per-test action and assertion results, diagnostics, evidence references, document-local ids, schema version, and tool version.
 
-Raw byte evidence (captured stdout/stderr) is never inlined into `result.json`. Each action's captured stream is stored as a separate file inside the bundle (`<test-id>/<action-id>/{stdout,stderr}.bin`) and referenced as `{ artifactRef, sizeBytes, sha256 }`. `artifactRef` is relative to the directory containing `result.json`, and `sha256` makes it verifiable that the referenced file is the one the manifest describes.
+Raw byte evidence (captured stdout/stderr and collected coverage files) is never inlined into `result.json`. Each action's captured stream is stored as a separate file inside the bundle (`<test-id>/<action-id>/{stdout,stderr}.bin`), each coverage file under `<test-id>/<action-id>/coverage/`, and each is referenced as `{ artifactRef, sizeBytes, sha256 }`. `artifactRef` is relative to the directory containing `result.json`, and `sha256` makes it verifiable that the referenced file is the one the manifest describes.
 
 ## Relationship to `--format=json`
 
@@ -16,7 +16,8 @@ The two contracts version independently. Their intentional differences are:
 
 - the stdout document carries `artifactRoot` (this manifest resolves `artifactRef` against its own directory instead);
 - stdout remains at v2 and omits `noop` and the v3 manifest’s [ordered execution records](../../../docs/reference/artifacts.md#case-timeline) in `tests[].steps`;
-- the stdout document's `stdout` / `stderr` evidence references omit `sha256`.
+- the stdout document's `stdout` / `stderr` evidence references omit `sha256`;
+- the stdout document omits the run-level `coverage` setting and each action's `coverage` references to raw coverage files.
 
 Everything else is shared. The projection is implemented as a document transformation (`reportage-cli/src/render/json.rs`, `project_run_result`) over the canonical builder (`reportage-core/src/run_result.rs`), so the relation holds by construction, and projection parity is additionally verified by `crates/reportage-cli/tests/run_result_fixtures.rs`.
 
@@ -54,6 +55,7 @@ Because `result.json` is the canonical manifest, the typed consumer structs mode
 - `text_equals` — exercises the `fileTextEquals` / `stdoutTextEquals` shapes and their `TextExpectedSource`;
 - `interpolated_text` — exercises an interpolated literal's `expectedSource` provenance, including its resolved binding references;
 - `write_bindings` — a write whose content substitutes a binding records `bindingRefs`, and an expected value uses a direct `binding` source. Its derived [evidence dependency map](../../../docs/reference/artifacts.md#evidence-dependency-map) is pinned in `write_bindings.evidence-graph.json`;
+- `coverage` — an action writes into its `REPORTAGE_COVERAGE_DIR`, so the action records `coverage` references (a nested path included, a symlink skipped), while a later action that writes nothing has none;
 - `before_each_phase` — a `before_each` action and assertion, so `step.phase` appears as both `before_each` and `case`, and the case body's first assertion pins `checkpoint: "initial"` meaning the body-entry checkpoint rather than "no action has run".
 
 The scenarios `tests/fixtures/json_report/` also requires are a subset of these, so projection parity can be checked over the same run shapes. Each fixture has a companion `<name>.snapshot.json` normalized-output snapshot (`tool.version` and action `durationMs` replaced by placeholders), refreshed via `UPDATE_RUN_RESULT_SNAPSHOTS=1`. See `crates/reportage-cli/tests/run_result_fixtures.rs`.

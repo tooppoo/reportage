@@ -235,6 +235,9 @@ jobs:
       - name: check rust shim example coverage is 100%
         run: just examples-shim::rust-coverage-100
 
+      - name: check rust coverage is attributed to the case that executed it
+        run: just examples-shim::rust-coverage-by-case-check
+
   vscode-package:
     runs-on: ubuntu-latest
     defaults:

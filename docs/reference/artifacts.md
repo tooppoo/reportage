@@ -10,10 +10,10 @@ The artifact bundle written to `.reportage/runs/<run-id>/` — `result.json` plu
 
 `result.json` at the run root is the bundle's canonical manifest. It records:
 
-- run-level outcome (`status`, `processExitCode`, `noop`)
+- run-level outcome (`status`, `processExitCode`, `noop`) and whether coverage was collected (`coverage.collect`)
 - summary counts
 - concrete case results (`tests[]`)
-- action results, including evidence references for captured stdout/stderr
+- action results, including evidence references for captured stdout/stderr and for raw coverage files
 - assertion / expectation results
 - the step each action, assertion, and step-attributed diagnostic came from (`step`)
 - diagnostics and failure classification
@@ -78,6 +78,8 @@ A run layout:
         action-1/
           stdout.bin
           stderr.bin
+          coverage/          # only when an adapter wrote coverage files
+            <relative path>
 ```
 
 `test-<n>/action-<m>/` segments use the same document-local ids as `result.json`'s `tests[].id` / `tests[].actions[].id`, so an `artifactRef` and the file it names always agree. This correspondence is enforced by the evidence-integrity test and e2e coverage listed in the boundary section above.
@@ -149,6 +151,7 @@ The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `nodes
 | `write`, `binding`, `assertion`, errored `action` | `step:<phase>:<index>` | step record fields; `assertion` adds `checkpoint` |
 | `action` (completed) | `actions[].id` | `command`, `exitCode`, step fields |
 | `stdout`, `stderr`, `exitCode` | `<action-id>/stdout`, `/stderr`, `/exit` | `artifactRef` or `value` |
+| `coverage` | `coverage:<artifactRef>` | `artifactRef` |
 | `expectation` | the assertion id; children append `/<index>` | `expectationKind`, `status`, source text and range, `operator`, `path`, `diagnosticRef` |
 | `workspacePath` | `workspace:<path>` | `path` |
 | `fixture` | `fixture:<path>` | `path` |
@@ -163,6 +166,7 @@ The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `nodes
 | `used_as_expected` | an expected value came from the binding, fixture or workspace file |
 | `asserted_by` | an expectation compared the evidence. A workspace path is observed at the block's `checkpoint` |
 | `has_expectation`, `has_child` | an assertion block contains a top-level expectation, and a logical composition contains a child |
+| `recorded_coverage` | a coverage adapter wrote the raw file during the action. This shows execution reach only. A coverage node never has `asserted_by` |
 
 A `workspacePath` node identifies a path, not file contents. The path written and the path later asserted share one node. A command may have changed the file between those steps. Read `status` on a node for its outcome; a failing child may satisfy a negation, so use the block status to locate failures.
 
@@ -182,9 +186,10 @@ A consumer can answer the following questions from edges alone:
 - Execution: the action nodes.
 - Observations: the evidence nodes `produced` by each action.
 - Verification: the `asserted_by` and `used_as_expected` edges with their expectation `status`.
-- Unasserted evidence: evidence nodes without an `asserted_by` edge. `action-1/stdout` above was only `captured_as`.
+- Unasserted evidence: evidence nodes without an `asserted_by` edge. `action-1/stdout` above was only `captured_as`. Coverage nodes are not observed evidence and are excluded from this question.
+- Execution reach next to verification: from a coverage node, follow `recorded_coverage` back to its action, then that action's `produced` evidence to the expectations that read it. The expectations verified the observations. The coverage file shows only which code ran while they were produced.
 
-These are inputs to a future unasserted evidence warning and evidence-oriented lint, not conclusions about test quality. Coverage, workspace delta and lint producers should reference an existing case, action, step or evidence id. The map projects those references only when a producer records the association explicitly. Absence of an edge never means a file was unused.
+These are inputs to a future unasserted evidence warning and evidence-oriented lint, not conclusions about test quality. Workspace delta and lint producers should reference an existing case, action, step or evidence id. The map projects those references only when a producer records the association explicitly. Absence of an edge never means a file was unused.
 
 The map does not record files a command read, application configuration, databases or network resources, process trees, syscalls, runtime calls, source-code dependencies, or meaning inferred from command text. An adapter may supply such metadata in its own artifact. Core never infers it.
 
@@ -195,6 +200,9 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
 <!-- checked-against: `tests/fixtures/run_result/passed.snapshot.json` -->
 ```json
 {
+  "coverage": {
+    "collect": true
+  },
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
@@ -334,6 +342,9 @@ For an empty, whitespace-only, or otherwise valid zero-case suite, the run manif
 <!-- checked-against: `tests/fixtures/run_result/noop.snapshot.json` -->
 ```json
 {
+  "coverage": {
+    "collect": true
+  },
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
@@ -407,7 +418,7 @@ A diagnostic omits `step` when it is not attributable to one — a file-level pa
 
 `reportage run --format=json` prints a stdout-safe projection of the canonical run result document, defined by its own contract [`spec/output/json-report/schema.json`](../../spec/output/json-report/schema.json) (#89), which this issue's change did not redesign.
 
-The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, keeps schema version 2, and drops `tests[].steps`, `noop` and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
+The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, keeps schema version 2, and drops `tests[].steps`, `noop`, the run-level `coverage` setting, each action's `coverage` references and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
 
 ## Locating the bundle from human-readable output
 
@@ -429,9 +440,15 @@ Case-level results are recorded in the run manifest's `tests[]` entries; there i
 
 ## Coverage artifacts
 
-Coverage artifacts belong to adapters and shims. The runner should preserve raw coverage artifact locations when adapters produce them.
+Coverage measurement belongs to adapters and shims. The runner gives each action a fresh `REPORTAGE_COVERAGE_DIR` (see [Execution model — Coverage directory](execution-model.md#coverage-directory)) and keeps what lands there as case-addressable evidence:
 
-The exact structure should remain adapter-defined until real coverage adapters exist.
+- every regular file in the directory, recursively, is copied byte for byte to `<test-id>/<action-id>/coverage/<relative path>`; symlinks are skipped;
+- the action records the files as `coverage`, an array of `{ artifactRef, sizeBytes, sha256 }` sorted by path, present only when at least one file was written;
+- the run records `"coverage": { "collect": true | false }`, so a consumer can tell collection that was off from an action that wrote nothing.
+
+The core never interprets a file. Its format is whatever the adapter's tool wrote, such as LLVM `.profraw`. A coverage file shows which code the action executed. It does not show what any assertion verified: say a line was *executed by* a case, never *verified by* it. A collection failure, such as an unreadable file, makes the action a runtime error instead of leaving a silent gap.
+
+[`coverage.snapshot.json`](../../tests/fixtures/run_result/coverage.snapshot.json) pins the shape. `just examples-shim::rust-coverage-by-case` shows how to turn the files into per-case source lines with LLVM's own tools. See [ADR: Record raw coverage files against the action that produced them](../adr/20261218T120000Z_case-addressable-coverage-evidence.md).
 
 ## File-level errors
 
@@ -449,3 +466,4 @@ Since artifacts are generated by default, inability to create the artifact direc
 - [ADR: JSON stdout and Captured Output Artifact Contract](../adr/20260707T050000Z_json-stdout-and-captured-output-artifact-contract.md)
 - [ADR: Separate Execution Report from Output Rendering](../adr/20260706T001018Z_separate-execution-report-from-output-rendering.md)
 - [ADR: Derive the Evidence Dependency Map from the Canonical Manifest](../adr/20261218T060000Z_evidence-dependency-map-projection.md)
+- [ADR: Record raw coverage files against the action that produced them](../adr/20261218T120000Z_case-addressable-coverage-evidence.md)

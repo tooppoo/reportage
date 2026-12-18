@@ -1,11 +1,14 @@
 use kdl::{KdlDocument, KdlNode};
 
+use crate::result::CoverageCollection;
 use crate::shim::CommandName;
 
 #[derive(Debug)]
 pub struct ReportageConfig {
     pub commands: CommandsConfig,
     pub tests: TestsConfig,
+    /// `reportage.coverage.collect`; enabled when the block or node is absent.
+    pub coverage: CoverageCollection,
 }
 
 /// Parsed `reportage.commands` block: registered command ids and their (still config-relative,
@@ -82,8 +85,57 @@ pub fn parse_config(source: &str) -> Result<ReportageConfig, ConfigError> {
     validate_version(children)?;
     let commands = parse_commands(children)?;
     let tests = parse_tests(children)?;
+    let coverage = parse_coverage(children)?;
 
-    Ok(ReportageConfig { commands, tests })
+    Ok(ReportageConfig {
+        commands,
+        tests,
+        coverage,
+    })
+}
+
+/// Parses the optional `reportage.coverage` block: `collect #true` or `collect #false`.
+///
+/// Unknown nodes and malformed values are errors, like in `commands`: a typo that silently left collection on or off would misreport what a run measured.
+/// See docs/reference/configuration.md — Coverage.
+fn parse_coverage(children: &KdlDocument) -> Result<CoverageCollection, ConfigError> {
+    let Some(coverage_node) = children.get("coverage") else {
+        return Ok(CoverageCollection::default());
+    };
+    let coverage_children = coverage_node
+        .children()
+        .ok_or_else(|| ConfigError::InvalidStructure("'coverage' node must have a block".into()))?;
+
+    let mut collect = None;
+    for node in coverage_children.nodes() {
+        if node.name().value() != "collect" {
+            return Err(ConfigError::InvalidStructure(format!(
+                "unknown node '{}' in 'coverage' block",
+                node.name().value()
+            )));
+        }
+        if collect.is_some() {
+            return Err(ConfigError::InvalidStructure(
+                "'coverage' must have at most one 'collect' node".into(),
+            ));
+        }
+        let mut entries = node.entries().iter();
+        let value = match (entries.next(), entries.next()) {
+            (Some(only), None) if only.name().is_none() => only.value().as_bool(),
+            _ => None,
+        };
+        collect = Some(value.ok_or_else(|| {
+            ConfigError::InvalidStructure(
+                "'collect' in 'coverage' must have exactly one boolean argument (#true or #false)"
+                    .into(),
+            )
+        })?);
+    }
+
+    Ok(match collect {
+        Some(false) => CoverageCollection::Disabled,
+        Some(true) | None => CoverageCollection::Enabled,
+    })
 }
 
 fn validate_version(children: &KdlDocument) -> Result<(), ConfigError> {
@@ -798,5 +850,46 @@ reportage {
 "#;
         let err = parse_config(src).unwrap_err();
         assert!(matches!(err, ConfigError::InvalidPath(_)));
+    }
+
+    fn coverage_config(block: &str) -> Result<ReportageConfig, ConfigError> {
+        parse_config(&format!(
+            "reportage {{\n  config {{\n    version 1\n  }}\n  {block}\n  tests {{\n    path \"e2e/**/*.repor\"\n  }}\n}}\n"
+        ))
+    }
+
+    #[test]
+    fn coverage_collection_defaults_to_enabled() {
+        let config = coverage_config("").unwrap();
+        assert_eq!(config.coverage, CoverageCollection::Enabled);
+        let config = coverage_config("coverage {\n  }").unwrap();
+        assert_eq!(config.coverage, CoverageCollection::Enabled);
+    }
+
+    #[test]
+    fn coverage_collect_takes_a_boolean() {
+        let off = coverage_config("coverage {\n    collect #false\n  }").unwrap();
+        assert_eq!(off.coverage, CoverageCollection::Disabled);
+        let on = coverage_config("coverage {\n    collect #true\n  }").unwrap();
+        assert_eq!(on.coverage, CoverageCollection::Enabled);
+    }
+
+    #[test]
+    fn malformed_coverage_block_is_error() {
+        for block in [
+            "coverage",
+            "coverage {\n    collect \"false\"\n  }",
+            "coverage {\n    collect\n  }",
+            "coverage {\n    collect #false #true\n  }",
+            "coverage {\n    collect enabled=#false\n  }",
+            "coverage {\n    collect #false\n    collect #false\n  }",
+            "coverage {\n    colect #false\n  }",
+        ] {
+            let err = coverage_config(block).unwrap_err();
+            assert!(
+                matches!(err, ConfigError::InvalidStructure(_)),
+                "{block}: {err}"
+            );
+        }
     }
 }

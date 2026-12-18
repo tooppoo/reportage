@@ -1,0 +1,13 @@
+{
+  "kind": "added",
+  "targets": [
+    "core",
+    "cli",
+    "docs",
+    "tests"
+  ],
+  "links": [
+    "https://github.com/tooppoo/reportage/issues/42"
+  ],
+  "body": "Coverage is recorded per action, so the run bundle shows which raw coverage files each case produced.\nBefore every `$` action, reportage creates a fresh, empty directory and exposes it as `REPORTAGE_COVERAGE_DIR`. A coverage adapter or shim writes its runtime's raw output there. reportage copies each file byte for byte into the run bundle under `\u003ctest-id\u003e/\u003caction-id\u003e/coverage/` and lists it in `result.json` as that action's `coverage`, with size and SHA-256. Files are never interpreted. A coverage file shows which code a case executed, not what its assertions verified. The evidence dependency map projects it as a `coverage` node that can never be `asserted_by`. Collection is on by default. Turn it off with `coverage { collect #false }` in `reportage.kdl` or with `--no-coverage`, which takes precedence. `result.json` records `\"coverage\": { \"collect\": ... }` at run level. `--format=json` output is unchanged. The `rust` shim scaffold template now writes `.profraw` files into `REPORTAGE_COVERAGE_DIR` when it is set. Shims generated earlier keep writing to their fixed directory until edited or regenerated."
+}

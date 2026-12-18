@@ -108,6 +108,36 @@ Rules:
 
 See [Path matching](path-matching.md).
 
+## Coverage
+
+Coverage collection is configured under `reportage.coverage`.
+
+```kdl
+reportage {
+  config {
+    version 1
+  }
+
+  coverage {
+    collect #false
+  }
+
+  tests {
+    path "e2e/**/*.repor"
+  }
+}
+```
+
+Rules:
+
+- `coverage` is optional; when it is absent, collection is on;
+- `coverage` must have a block, which may contain at most one `collect` node;
+- `collect` requires exactly one unnamed boolean argument, `#true` or `#false`;
+- unknown nodes inside `coverage` are config errors, not silently ignored;
+- the `--no-coverage` flag turns collection off even when the config says `collect #true`.
+
+Collection means every action gets a fresh `REPORTAGE_COVERAGE_DIR` and the files written there are recorded in the run bundle. See [Execution model — Coverage directory](execution-model.md#coverage-directory) and [Artifacts — Coverage artifacts](artifacts.md#coverage-artifacts).
+
 ## Complete example
 
 ```kdl
@@ -143,6 +173,7 @@ Typical config errors include:
 - more than one `exec` node in a `command` block;
 - non-string `command` id or `exec` argument;
 - unknown node inside `commands` or inside a `command` block;
+- `coverage` without a block, more than one `collect` node, a `collect` value that is not a single boolean, or an unknown node inside `coverage`;
 - absolute path-like value;
 - dot segment in a path-like value;
 - `tests.path` pattern that matches no files.

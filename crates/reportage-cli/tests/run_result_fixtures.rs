@@ -153,6 +153,7 @@ fn all_required_representative_scenarios_are_present() {
         "interpolated_text",
         "before_each_phase",
         "write_bindings",
+        "coverage",
         "noop",
     ];
 
@@ -454,8 +455,15 @@ fn evidence_files_match_their_manifest_references() {
         let mut references = 0usize;
         for test in json["tests"].as_array().unwrap() {
             for action in test["actions"].as_array().unwrap() {
-                for stream in ["stdout", "stderr"] {
-                    let reference = &action[stream];
+                let coverage = action
+                    .get("coverage")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten();
+                for reference in [&action["stdout"], &action["stderr"]]
+                    .into_iter()
+                    .chain(coverage)
+                {
                     let artifact_ref = reference["artifactRef"].as_str().unwrap();
                     let evidence_path = run_dir.join(artifact_ref);
                     let bytes = std::fs::read(&evidence_path).unwrap_or_else(|e| {
@@ -690,6 +698,9 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         artifact_doc["schemaVersion"] = serde_json::json!(2);
         let object = artifact_doc.as_object_mut().unwrap();
         object.remove("noop").expect("result.json must carry noop");
+        object
+            .remove("coverage")
+            .expect("result.json must carry the run-level coverage setting");
         object.insert(
             "artifactRoot".to_string(),
             stdout_doc["artifactRoot"].clone(),
@@ -697,6 +708,7 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         for test in artifact_doc["tests"].as_array_mut().unwrap() {
             test.as_object_mut().unwrap().remove("steps").unwrap();
             for action in test["actions"].as_array_mut().unwrap() {
+                action.as_object_mut().unwrap().remove("coverage");
                 for stream in ["stdout", "stderr"] {
                     action[stream]
                         .as_object_mut()
@@ -862,6 +874,24 @@ fn every_fixture_test_projects_an_evidence_graph_over_its_own_records() {
                 let id = action["id"].as_str().unwrap();
                 for evidence in ["stdout", "stderr", "exit"] {
                     assert!(ids.contains(&format!("{id}/{evidence}")), "{id}/{evidence}");
+                }
+                // Coverage is reached only through its action and is never compared by an expectation.
+                for file in action
+                    .get("coverage")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    let node = format!("coverage:{}", file["artifactRef"].as_str().unwrap());
+                    let incoming: Vec<_> = graph["edges"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .filter(|e| e["to"] == node.as_str() || e["from"] == node.as_str())
+                        .collect();
+                    assert_eq!(incoming.len(), 1, "{node}: {incoming:?}");
+                    assert_eq!(incoming[0]["from"], id);
+                    assert_eq!(incoming[0]["relation"], "recorded_coverage");
                 }
             }
             for assertion in case["assertions"].as_array().unwrap() {
