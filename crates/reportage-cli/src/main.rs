@@ -472,8 +472,10 @@ fn run_with_config(
     let config_source = match std::fs::read_to_string(&config_path) {
         Ok(s) => s,
         Err(e) => {
+            // A config that cannot be read is input that cannot be used, like an unreadable script: exit 2.
+            // See docs/reference/exit-codes.md.
             eprintln!("error: cannot read config '{}': {e}", config_path.display());
-            std::process::exit(3);
+            std::process::exit(2);
         }
     };
 
@@ -481,7 +483,7 @@ fn run_with_config(
         Ok(c) => c,
         Err(e) => {
             eprintln!("error: {e}");
-            std::process::exit(3);
+            std::process::exit(2);
         }
     };
 
@@ -494,7 +496,7 @@ fn run_with_config(
         Ok(registry) => registry,
         Err(e) => {
             eprintln!("error: {e}");
-            std::process::exit(3);
+            std::process::exit(e.exit_code());
         }
     };
 
@@ -520,10 +522,40 @@ fn run_with_config(
 /// absolutization ([`std::path::absolute`]): it does not touch the filesystem, so it neither
 /// requires the target executable to already exist nor resolves symlinks in the path. See
 /// docs/reference/configuration.md — Commands.
+/// Why a configured command could not be registered.
+#[derive(Debug)]
+enum CommandRegistryError {
+    /// The configured `exec` target is not a usable executable path (for example, a non-UTF-8 path).
+    /// This is invalid configuration: exit 2.
+    InvalidTarget(String),
+    /// Making the `exec` path absolute failed because the working directory could not be read.
+    /// This is runtime infrastructure: exit 3.
+    Environment(String),
+}
+
+impl CommandRegistryError {
+    fn exit_code(&self) -> i32 {
+        match self {
+            CommandRegistryError::InvalidTarget(_) => 2,
+            CommandRegistryError::Environment(_) => 3,
+        }
+    }
+}
+
+impl std::fmt::Display for CommandRegistryError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CommandRegistryError::InvalidTarget(msg) | CommandRegistryError::Environment(msg) => {
+                f.write_str(msg)
+            }
+        }
+    }
+}
+
 fn resolve_command_registry(
     config: &config::CommandsConfig,
     base_dir: &Path,
-) -> Result<CommandRegistry, String> {
+) -> Result<CommandRegistry, CommandRegistryError> {
     let mut entries = Vec::with_capacity(config.commands.len());
     for command in &config.commands {
         // Command ids are already validated by `config::parse_config`.
@@ -532,14 +564,18 @@ fn resolve_command_registry(
 
         let relative = base_dir.join(&command.exec);
         let absolute = std::path::absolute(&relative).map_err(|e| {
-            format!(
+            CommandRegistryError::Environment(format!(
                 "failed to resolve exec path '{}' for command '{}': {e}",
                 command.exec, command.id
-            )
+            ))
         })?;
 
-        let invocation = ExecutableInvocation::new(absolute, vec![])
-            .map_err(|e| format!("invalid exec target for command '{}': {e}", command.id))?;
+        let invocation = ExecutableInvocation::new(absolute, vec![]).map_err(|e| {
+            CommandRegistryError::InvalidTarget(format!(
+                "invalid exec target for command '{}': {e}",
+                command.id
+            ))
+        })?;
 
         entries.push((name, invocation));
     }
