@@ -1,0 +1,121 @@
+# A config that cannot be used is invalid test input, the same as an unreadable or unparsable script.
+# It exits 2 before any action runs and before any run bundle is written. See docs/reference/exit-codes.md.
+
+case "a missing default reportage.kdl exits 2" {
+  $ reportage
+
+  assert {
+    exit 2
+    stderr contains "error: cannot read config 'reportage.kdl'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "a --config path that does not exist exits 2" {
+  $ reportage --config missing.kdl
+
+  assert {
+    exit 2
+    stderr contains "error: cannot read config 'missing.kdl'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "a config that is not valid KDL exits 2 without running any test" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ echo must-not-run
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+    ```
+
+  $ reportage
+
+  assert {
+    exit 2
+    stderr contains "error: config parse error:"
+    not {
+      stdout contains "must-not-run"
+    }
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "an unsupported config version exits 2" {
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 99
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+
+  $ reportage
+
+  assert {
+    exit 2
+    stderr contains "error: unsupported config version 99; this build supports version 1"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "a dot segment in tests.path exits 2" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      tests {
+        path "./inner.repor"
+      }
+    }
+    ```
+
+  $ reportage
+
+  assert {
+    exit 2
+    stderr contains "error: invalid path './inner.repor'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "a command exec target that is not a UTF-8 path exits 2" {
+  # The exec value itself is a KDL string, so the non-UTF-8 part comes from the config's directory.
+  $ d=$(printf 'cfg\377'); mkdir "$d" && printf 'reportage {\n  config {\n    version 1\n  }\n  commands {\n    command "tool" {\n      exec "tool"\n    }\n  }\n  tests {\n    path "inner.repor"\n  }\n}\n' > "$d/reportage.kdl" && reportage --config "$d/reportage.kdl"
+
+  assert {
+    exit 2
+    stderr contains "error: invalid exec target for command 'tool':"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}

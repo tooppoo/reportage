@@ -47,7 +47,7 @@ reportage {
 }
 
 #[test]
-fn config_with_dot_segment_path_exits_nonzero() {
+fn config_with_dot_segment_path_exits_two() {
     let dir = TempDir::new().unwrap();
     write_config(
         &dir,
@@ -62,8 +62,8 @@ reportage {
 }
 "#,
     );
-    // Config validation error → exit 3
-    reportage(&dir).assert().code(3);
+    // Config validation error → exit 2, the same as any other invalid test input.
+    reportage(&dir).assert().code(2);
 }
 
 // The source path attribution this test verified (discovered file names appearing in stdout)

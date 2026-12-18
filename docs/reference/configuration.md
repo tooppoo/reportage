@@ -161,10 +161,13 @@ reportage {
 
 ## Validation errors
 
-Invalid configuration should fail before test execution starts.
+Invalid configuration fails before test execution starts: reportage prints one `error:` line to stderr and exits with code `2`, without running any action or writing a run bundle.
+See [Exit Codes](exit-codes.md).
 
 Typical config errors include:
 
+- a config file that cannot be read (for example, a missing `reportage.kdl` or `--config` path);
+- invalid KDL;
 - missing `reportage.config.version`;
 - unsupported config version;
 - duplicate command id;
@@ -176,4 +179,5 @@ Typical config errors include:
 - `coverage` without a block, more than one `collect` node, a `collect` value that is not a single boolean, or an unknown node inside `coverage`;
 - absolute path-like value;
 - dot segment in a path-like value;
-- `tests.path` pattern that matches no files.
+- `tests.path` pattern that matches no files;
+- a command `exec` target that does not resolve to a usable executable path (for example, a non-UTF-8 path).

@@ -32,7 +32,7 @@ v0 outcome categories:
 | `pass` | `passed` | `0` | All selected cases executed and passed, or the run was a no-op success with `noop: true` and `--fail-on-no-cases` was not given. |
 | `test_failed` | `failed` | `1` | The selected scripts were valid and execution completed, but one or more assertions failed. |
 | `script_error` | `error` | `2` | One or more selected reportage script files could not be used as valid test definitions. Examples include read errors, parse errors, unsupported syntax, and invalid script structure. |
-| `config_error` | `error` | `2` | The configuration itself is invalid, unsupported, or cannot be used for discovery. |
+| `config_error` | `error` | `2` | The configuration itself cannot be read, is invalid or unsupported, or cannot be used for discovery. |
 | `no_cases` | `error` | `2` | `--fail-on-no-cases` was given and the run was a no-op: valid selected input yielded zero concrete cases. The manifest keeps `noop: true`, a zeroed `summary`, and an empty `diagnostics[]`. |
 | `runtime_error` | `error` | `3` | The runner failed due to infrastructure/runtime conditions such as shell spawn failure or required artifact write failure. |
 
@@ -57,10 +57,14 @@ runtime_error > config_error > script_error > test_failed > pass
 
 This means `config_error` is used when discovery/configuration cannot produce a valid selected script set, while `script_error` is used when selected reportage script files themselves cannot be used as valid test definitions.
 
+In v0, a `config_error` is detected before any script is selected, so the run stops before a run bundle exists: reportage prints one `error:` line to stderr, exits `2`, and writes no `result.json`.
+The category therefore has no manifest representation yet; the process exit code and the stderr message are its only report.
+
 ## Notes
 
 - A non-zero exit code from an action (`$ false` exits with `1`) is not itself an error. It is captured as the action's result and evaluated by explicit `assert exit` assertions.
 - Exit code `3` is reserved for infrastructure failures such as the POSIX shell not being found on `PATH`, or required artifact generation failing. It does not mean "the action exited non-zero".
+- A config problem is exit code `2`, not `3`: a config file that cannot be read, a KDL parse error, an invalid structure or version, a forbidden path, and a command `exec` target that is not a usable executable path. The one config-time exception is failing to read the current working directory while making an `exec` path absolute, which is runtime infrastructure and exits `3`.
 - A `write` step's runtime step error (create-only target already exists, a regular file blocking its parent path, or an OS-level I/O failure) is exit code `3`, not `1`. There is no expectation being compared against evidence, so it is never an assertion failure. See [Language semantics](semantics.md) — Write step.
 - Empty and whitespace-only scripts are syntax-valid inputs. At execution time they produce a no-op success with exit code `0`, no command execution, and no assertion evaluation.
 - `--fail-on-no-cases` makes a no-op run exit with code `2` instead. The run is still a no-op (`noop: true` in `result.json`); only its judgement changes, so `status` is `error` and `processExitCode` is `2`. See [ADR: Opt-in failure for zero-case runs](../adr/20261213T181500Z_opt-in-failure-for-zero-case-runs.md).
