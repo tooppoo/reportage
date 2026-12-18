@@ -1,6 +1,6 @@
 # Reject Combining --config with Explicit Script Arguments
 
-- Status: Accepted
+- Status: Superseded by [20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md](20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md)
 - Created: 2026-06-28T00:01:00Z
 
 ## Context
