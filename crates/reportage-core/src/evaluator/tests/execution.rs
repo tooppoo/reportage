@@ -266,6 +266,7 @@ fn an_aborting_case_still_reports_the_evidence_gathered_before_the_abort() {
 #[test]
 fn before_each_file_is_visible_at_initial_checkpoint_and_counted() {
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each_writing("seed.txt", "seed\n")),
         cases: vec![Case {
             name: "sees setup".to_string(),
@@ -288,6 +289,7 @@ fn before_each_replays_into_every_concrete_case_workspace() {
     // state rather than replayed per concrete case, the second case's
     // existence assertion would fail.
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each_writing("seed.txt", "seed\n")),
         cases: vec![
             Case {
@@ -321,6 +323,7 @@ fn before_each_runs_actions_and_assertions_in_source_order() {
     ])
     .unwrap();
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each),
         cases: vec![Case {
             name: "sees the setup result".to_string(),
@@ -367,6 +370,7 @@ fn an_action_record_names_the_phase_and_step_it_ran_from() {
     ])
     .unwrap();
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each),
         cases: vec![Case {
             name: "acts after two writes".to_string(),
@@ -411,6 +415,7 @@ fn the_body_entry_checkpoint_keeps_workspace_state_and_drops_process_evidence() 
     let setup =
         || BeforeEach::new(vec![action("echo setup > from-setup.txt"), assert_exit(0)]).unwrap();
     let workspace_first = Script {
+        sources: ScriptSources::default(),
         before_each: Some(setup()),
         cases: vec![Case {
             name: "observes the setup action's workspace effect".to_string(),
@@ -430,6 +435,7 @@ fn the_body_entry_checkpoint_keeps_workspace_state_and_drops_process_evidence() 
     );
 
     let process_first = Script {
+        sources: ScriptSources::default(),
         before_each: Some(setup()),
         cases: vec![Case {
             name: "cannot reach the setup action's exit code".to_string(),
@@ -470,6 +476,7 @@ fn binding_provenance_numbers_actions_across_the_whole_concrete_case() {
     ])
     .unwrap();
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each),
         cases: vec![Case {
             name: "uses both bindings".to_string(),
@@ -533,6 +540,7 @@ fn a_before_each_assertion_failure_fails_only_its_own_concrete_case() {
     // not stop the second case from being set up and reported.
     let before_each = BeforeEach::new(vec![action("false"), assert_exit(0)]).unwrap();
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each),
         cases: vec![
             Case {
@@ -577,6 +585,7 @@ fn before_each_write_failure_is_attributed_to_the_before_each_phase() {
     ])
     .unwrap();
     let script = Script {
+        sources: ScriptSources::default(),
         before_each: Some(before_each),
         cases: vec![Case {
             name: "never runs its body".to_string(),
@@ -792,5 +801,47 @@ fn write_step_without_a_mode_leaves_the_file_non_executable() {
         matches!(result.cases[0].status, CaseStatus::Fail),
         "expected the executable check to fail: {:?}",
         result.cases[0].status
+    );
+}
+
+#[test]
+fn executed_steps_keep_setup_and_body_origins_until_failure() {
+    let script = crate::parser::parse(
+        r#"before_each {
+  write <"seed"> "hello"
+}
+case "stop" {
+  $ false
+  assert { exit 0 }
+  $ true
+}
+"#,
+    )
+    .unwrap()
+    .into_script();
+    let result = evaluate(
+        &script,
+        &default_env(),
+        Path::new("case.repor"),
+        &default_commands(),
+    );
+    assert_eq!(result.exit_code(), 1);
+    let steps = &result.cases[0].steps;
+    assert_eq!(
+        steps.iter().map(|s| s.origin).collect::<Vec<_>>(),
+        [
+            StepOrigin::new(StepPhase::BeforeEach, 0),
+            StepOrigin::new(StepPhase::Case, 0),
+            StepOrigin::new(StepPhase::Case, 1),
+        ]
+    );
+    assert_eq!(steps[0].source.as_ref().unwrap().start_line, 2);
+    assert_eq!(
+        steps[1].source.as_ref().unwrap().text.as_deref(),
+        Some("$ false")
+    );
+    assert_eq!(
+        steps[2].source.as_ref().unwrap().expectations[0].text,
+        "exit 0"
     );
 }

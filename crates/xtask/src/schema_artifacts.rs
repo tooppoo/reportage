@@ -65,7 +65,10 @@ pub const CONTRACTS: &[SchemaContract] = &[
         name: "run-result",
         internal_path: "spec/artifacts/run-result/schema.internal.json",
         public_path: "spec/artifacts/run-result/schema.json",
-        annotation_locations: &["/$defs/Tool/properties/version/x-reportage-snapshot"],
+        annotation_locations: &[
+            "/$defs/Tool/properties/version/x-reportage-snapshot",
+            "/$defs/ExecutionStep/properties/durationMs/x-reportage-snapshot",
+        ],
     },
 ];
 

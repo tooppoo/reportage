@@ -155,6 +155,38 @@ struct TestEntry {
     status: TestStatus,
     actions: Vec<Action>,
     assertions: Vec<Assertion>,
+    steps: Vec<ExecutionStep>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct SourceRange {
+    start_line: usize,
+    end_line: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ExpectationSource {
+    source_range: SourceRange,
+    source: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ExecutionStep {
+    step: StepOrigin,
+    kind: String,
+    status: String,
+    source_range: Option<SourceRange>,
+    source: Option<String>,
+    expectation_sources: Option<Vec<ExpectationSource>>,
+    action_ref: Option<String>,
+    duration_ms: Option<u64>,
+    diagnostic_ref: Option<String>,
+    path: Option<String>,
+    name: Option<String>,
+    stream: Option<String>,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]

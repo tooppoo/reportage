@@ -1,7 +1,7 @@
 # Snapshot Normalization
 
 JSON snapshot suites compare producer output against a committed file.
-Some of that output is intentionally volatile — the tool version, the artifact root — so it must be stabilized before comparison or every snapshot would break on every release.
+Some of that output is intentionally volatile — the tool version, the artifact root, action duration in manifest steps — so it must be stabilized before comparison or every snapshot would break on every release.
 
 Snapshot normalization is that stabilization.
 The policy lives in the contract schemas as `x-reportage-snapshot` annotations beside the fields they apply to, and the harness compiles those annotations into a plan it applies to each document.

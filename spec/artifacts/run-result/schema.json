@@ -18,7 +18,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2,
+      "const": 3,
       "description": "Version of this canonical artifact result contract. Distinct from the `--format=json` stdout contract's own schemaVersion and from the reportage CLI/crate version (see `tool.version`)."
     },
     "tool": {
@@ -252,7 +252,8 @@
         "path",
         "status",
         "actions",
-        "assertions"
+        "assertions",
+        "steps"
       ],
       "properties": {
         "id": {
@@ -286,6 +287,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Assertion"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExecutionStep"
           }
         }
       }
@@ -1338,6 +1345,198 @@
           "description": "Present only when this composition itself failed. Never present on a child expectation inside `children`."
         }
       }
+    },
+    "SourceRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startLine",
+        "endLine"
+      ],
+      "properties": {
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ExpectationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceRange",
+        "source"
+      ],
+      "properties": {
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "ExecutionStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "kind",
+        "status"
+      ],
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "source": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        },
+        "actionRef": {
+          "type": "string"
+        },
+        "diagnosticRef": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectationSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExpectationSource"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "action"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "error"
+              ]
+            }
+          },
+          "required": [
+            "durationMs"
+          ]
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "write"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "error"
+              ]
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "binding"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "error"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "stream",
+            "actionRef"
+          ]
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "assertion"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "passed",
+                "failed",
+                "error"
+              ]
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "error"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "diagnosticRef"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "action"
+              },
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actionRef"
+            ]
+          }
+        }
+      ]
     }
   }
 }

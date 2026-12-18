@@ -554,9 +554,34 @@ pub struct ActionRecord {
     pub result: ActionResult,
 }
 
+/// One attempted step, including a step that ended the case with an error.
+#[derive(Debug)]
+pub struct StepRecord {
+    pub origin: StepOrigin,
+    pub source: Option<crate::model::StepSource>,
+    pub kind: RecordedStep,
+}
+
+#[derive(Debug)]
+pub enum RecordedStep {
+    Write {
+        path: String,
+    },
+    Binding {
+        name: String,
+        action_index: usize,
+        stream: crate::model::OutputSource,
+    },
+    Action {
+        duration: std::time::Duration,
+    },
+    Assertion,
+}
+
 /// The full result of one concrete case.
 #[derive(Debug)]
 pub struct CaseResult {
+    pub steps: Vec<StepRecord>,
     pub name: String,
     /// Source file this case was loaded from. Set by the caller after evaluation.
     pub source_path: Option<PathBuf>,

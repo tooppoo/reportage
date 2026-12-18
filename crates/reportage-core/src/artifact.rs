@@ -1,3 +1,4 @@
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -122,7 +123,7 @@ impl ArtifactWriter {
         &self.run_dir
     }
 
-    /// Writes the artifact bundle for `result`: the canonical `result.json` manifest plus the captured-output evidence files it references.
+    /// Writes the artifact bundle for `result`: the canonical `result.json` manifest plus captured output and derived timelines.
     /// See [`crate::run_result::build_run_result_document`] and `spec/artifacts/run-result/schema.json`.
     pub fn write(&self, result: &ExecutionReport) -> std::io::Result<()> {
         self.write_with_manifest(result).map(drop)
@@ -139,6 +140,20 @@ impl ArtifactWriter {
             .expect("result JSON serialization should not fail");
         std::fs::write(self.run_dir.join("result.json"), json)?;
         self.write_captured_output(result)?;
+        for test in value["tests"].as_array().unwrap() {
+            let dir = self.run_dir.join(test["id"].as_str().unwrap());
+            std::fs::create_dir_all(&dir)?;
+            let timeline = project_timeline(test).ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "inconsistent timeline records",
+                )
+            })?;
+            std::fs::write(
+                dir.join("timeline.json"),
+                serde_json::to_vec_pretty(&timeline)?,
+            )?;
+        }
         Ok(value)
     }
 
@@ -161,6 +176,81 @@ impl ArtifactWriter {
         }
         Ok(())
     }
+}
+
+/// Derive the display view solely from one canonical v3 manifest test.
+/// No workspace, original file, clock or in-memory execution state is needed.
+/// Returns None for missing record collections or an unresolved result.
+/// Callers reading untrusted documents should validate the manifest schema first.
+pub fn project_timeline(test: &Value) -> Option<Value> {
+    let mut actions = test["actions"].as_array()?.iter();
+    let mut assertions = test["assertions"].as_array()?.iter().peekable();
+    let mut timeline = test["steps"].clone();
+    for event in timeline.as_array_mut()? {
+        if event["status"] == "error" {
+            continue;
+        }
+        if event["kind"] == "action" {
+            let action = actions
+                .next()
+                .filter(|a| a["id"] == event["actionRef"] && a["step"] == event["step"])?;
+            event["exitCode"] = action["exitCode"].clone();
+            event["stdoutPath"] = action["stdout"]["artifactRef"].clone();
+            event["stderrPath"] = action["stderr"]["artifactRef"].clone();
+            if let Some(warnings) = action.get("shimEventParseWarnings") {
+                event["shimEventParseWarnings"] = warnings.clone();
+            }
+        } else if event["kind"] == "assertion" {
+            let sources = event.as_object_mut()?.remove("expectationSources");
+            let mut sources = sources
+                .as_ref()
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten();
+            let mut expectations = Vec::new();
+            while let Some(assertion) = assertions.next_if(|a| a["step"] == event["step"]) {
+                event["checkpoint"] = assertion["checkpoint"].clone();
+                let mut item = project_expectation(&assertion["expectation"], &mut sources);
+                item["assertionRef"] = assertion["id"].clone();
+                expectations.push(item);
+            }
+            if expectations.is_empty() {
+                return None;
+            }
+            event["expectations"] = Value::Array(expectations);
+        }
+    }
+    Some(json!({
+        "schemaVersion": 1,
+        "caseId": test["id"],
+        "name": test["name"],
+        "path": test["path"],
+        "status": test["status"],
+        "timeline": timeline,
+    }))
+}
+
+fn project_expectation<'a>(node: &Value, sources: &mut impl Iterator<Item = &'a Value>) -> Value {
+    let mut item = sources.next().cloned().unwrap_or_else(|| json!({}));
+    for key in [
+        "kind",
+        "operator",
+        "status",
+        "actualRef",
+        "diagnosticRef",
+        "path",
+    ] {
+        if let Some(value) = node.get(key) {
+            item[key] = value.clone();
+        }
+    }
+    if let Some(children) = node["children"].as_array() {
+        item["children"] = children
+            .iter()
+            .map(|child| project_expectation(child, sources))
+            .collect();
+    }
+    item
 }
 
 /// The document-local id for the case at `case_index` (0-based) within an `ExecutionReport`.
@@ -282,6 +372,7 @@ mod tests {
                 },
             }],
             assertion_blocks: vec![],
+            steps: vec![],
             side_effects_executed: 0,
         };
         writer

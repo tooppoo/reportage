@@ -227,7 +227,7 @@ fn feature_cases(base: Value, contract_specific: Vec<FeatureCase>) -> Vec<Featur
         FeatureCase::new(
             Feature::Const,
             "a different schemaVersion is rejected",
-            set(&base, "/schemaVersion", json!(3)),
+            set(&base, "/schemaVersion", json!(99)),
             false,
         ),
         FeatureCase::new(
@@ -943,7 +943,7 @@ fn mismatch() -> Value {
 /// produces every shape.
 fn run_result_document() -> Value {
     json!({
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "tool": { "name": "reportage", "version": "0.0.0" },
         "status": "failed",
         "processExitCode": 1,
@@ -984,6 +984,13 @@ fn run_result_document() -> Value {
                 "name": "feature",
                 "path": "feature.repor",
                 "status": "failed",
+                "steps": [{
+                    "step": {"phase":"case","index":0}, "kind":"action", "status":"completed",
+                    "sourceRange":{"startLine":1,"endLine":1}, "durationMs":0, "actionRef":"action-1"
+                },{
+                    "step":{"phase":"case","index":1}, "kind":"assertion", "status":"passed",
+                    "expectationSources":[{"sourceRange":{"startLine":2,"endLine":2},"source":"exit 0"}]
+                }],
                 "actions": [
                     {
                         "id": "action-1",
@@ -1229,6 +1236,11 @@ fn run_result_document() -> Value {
 /// that compares how the two contracts treat the same shape.
 fn json_report_document() -> Value {
     let mut document = run_result_document();
+    document["schemaVersion"] = json!(2);
+    document["tests"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("steps");
     let object = document
         .as_object_mut()
         .expect("the base document is an object");

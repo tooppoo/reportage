@@ -19,7 +19,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 1,
@@ -79,7 +79,45 @@
       "id": "test-1",
       "name": "greets wrong",
       "path": "assertion_failure.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ echo hello",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout contains \"world\"",
+              "sourceRange": {
+                "endLine": 4,
+                "startLine": 4
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 5,
+            "startLine": 3
+          },
+          "status": "failed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

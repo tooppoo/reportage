@@ -74,12 +74,51 @@ A run layout:
     <run-id>/
       result.json
       test-1/
+        timeline.json
         action-1/
           stdout.bin
           stderr.bin
 ```
 
 `test-<n>/action-<m>/` segments use the same document-local ids as `result.json`'s `tests[].id` / `tests[].actions[].id`, so an `artifactRef` and the file it names always agree. This correspondence is enforced by the evidence-integrity test and e2e coverage listed in the boundary section above.
+
+## Case timeline
+
+Every concrete case gets `<test-id>/timeline.json` under the run directory, including cases without actions. A zero-case run has no timeline. The [decision](../adr/20261218T011500Z_case-timeline-projection.md) makes this file a disposable view. Rebuild it with `reportage_core::artifact::project_timeline` on the corresponding v3 `result.json` test. A write failure follows the usual artifact error policy.
+
+### Execution records in manifest v3
+
+`tests[].steps` contains exactly the attempted steps, in execution order. The array starts with any setup steps and ends at completion, the first failed assertion block or an error. An error before execution leaves the array empty. Each record carries the same zero-based, phase-local `step` as actions, assertions and step diagnostics. Scope that key to the concrete test. Array order determines chronology even when the index restarts.
+
+For parsed input, `sourceRange.startLine` and `endLine` are inclusive, one-based lines in the enclosing test's `path`. An action's `source` includes the original dollar sign. An assertion's `expectationSources` lists each expectation's `source` and `sourceRange` in preorder, visiting a logical parent before its children from left to right. Source metadata can be absent for programmatically constructed scripts. Original text may include secrets and multiline literals. Restrict access before sharing artifacts with people or AI services.
+
+| kind | Recorded evidence | Successful execution |
+| --- | --- | --- |
+| write | workspace-relative `path`, excluding payload | completed |
+| action | monotonic elapsed `durationMs` in whole milliseconds, including executor overhead. `actionRef` identifies the captured result when available | completed, including nonzero exit |
+| binding | `name`, `actionRef` and `stream` identifying the captured input, excluding the captured value | completed |
+| assertion | join `assertions[]` by the same `step` to obtain results and the phase-relative checkpoint | passed or failed |
+
+Any kind can end in `error`. Follow the step’s `diagnosticRef` to the manifest diagnostic. An aborted block retains the source list without claiming outcomes for an incomplete evaluation.
+
+### Timeline v1
+
+The root carries `schemaVersion` (1), `caseId` (the test id), `name`, `path`, `status` and the ordered `timeline` array. Each entry starts with the corresponding step record.
+
+- A completed action adds `exitCode`, `stdoutPath`, `stderrPath` and any `shimEventParseWarnings`. Resolve paths from the run root. The manifest owns stream sizes and digests.
+- An evaluated block replaces `expectationSources` with `checkpoint` and the nested `expectations` tree. Each node combines its original source and range with `kind`, `status` and applicable `operator`, `children`, `actualRef`, `path` and `diagnosticRef`. Top-level nodes include `assertionRef`. Use the block status to locate failures since a failing child may satisfy a negation.
+- Keep future workspace delta, coverage and lint references on the canonical action, case or evidence they describe. Project them only when a producer supplies an explicit association. No paths or dependencies are inferred.
+
+A VS Code view could show the following rows and open the corresponding lines or raw stream on selection.
+
+```text
+1  write config.txt                  completed
+2  $ cat config.txt                  exited 0
+3  assert                            failed
+   stdout contains "ready"           failed → test-1/action-1/stdout.bin
+```
+
+An AI consumer can follow the failed expectation's `actualRef` to the bytes and its checkpoint to the action. Use the source ranges to explain the sequence. The timeline cannot establish which files the command read or reproduce the environment on its own.
 
 ## Run result manifest
 
@@ -91,7 +130,7 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 1,
@@ -164,7 +203,52 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
       "id": "test-1",
       "name": "greets",
       "path": "passed.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ echo hello",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 4,
+                "startLine": 4
+              }
+            },
+            {
+              "source": "stdout contains \"hello\"",
+              "sourceRange": {
+                "endLine": 5,
+                "startLine": 5
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 6,
+            "startLine": 3
+          },
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {
@@ -185,7 +269,7 @@ For an empty, whitespace-only, or otherwise valid zero-case suite, the run manif
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 0,
@@ -255,7 +339,7 @@ A diagnostic omits `step` when it is not attributable to one — a file-level pa
 
 `reportage run --format=json` prints a stdout-safe projection of the canonical run result document, defined by its own contract [`spec/output/json-report/schema.json`](../../spec/output/json-report/schema.json) (#89), which this issue's change did not redesign.
 
-The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, and drops `noop` and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
+The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, keeps schema version 2, and drops `tests[].steps`, `noop` and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
 
 ## Locating the bundle from human-readable output
 

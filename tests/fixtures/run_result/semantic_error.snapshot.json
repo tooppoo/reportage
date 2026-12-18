@@ -19,7 +19,7 @@
   ],
   "noop": false,
   "processExitCode": 2,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "error",
   "summary": {
     "actions": 0,
@@ -36,7 +36,31 @@
       "id": "test-1",
       "name": "checks stdout before any action ran",
       "path": "semantic_error.repor",
-      "status": "error"
+      "status": "error",
+      "steps": [
+        {
+          "diagnosticRef": "diagnostic-1",
+          "expectationSources": [
+            {
+              "source": "stdout contains \"x\"",
+              "sourceRange": {
+                "endLine": 3,
+                "startLine": 3
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 4,
+            "startLine": 2
+          },
+          "status": "error",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {

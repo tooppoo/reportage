@@ -91,3 +91,120 @@ fn whitespace_only_script_is_noop_success() {
     assert_eq!(json["summary"]["actions"], 0);
     assert_eq!(json["summary"]["assertions"], 0);
 }
+
+#[test]
+fn timeline_projects_the_persisted_case_through_the_first_failure() {
+    let dir = TempDir::new().unwrap();
+    let script = write_script(
+        &dir,
+        "trace.repor",
+        r#"before_each {
+  write <"seed"> "private fixture"
+  $ printf 'one'
+  let value <- stdout_line
+}
+case "stop" {
+  assert { file <"seed"> exists }
+  $ printf 'two'; exit 7
+  assert {
+    exit 7
+    any {
+      stdout contains "missing"
+      stderr contains "missing"
+    }
+  }
+  $ true
+}
+"#,
+    );
+    reportage(&dir)
+        .arg(script)
+        .arg("--format=json")
+        .assert()
+        .code(1);
+    let (manifest, root) = read_single_result_json(&dir);
+    assert_eq!(manifest["schemaVersion"], 3);
+    let test = &manifest["tests"][0];
+    let timeline: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("test-1/timeline.json")).unwrap()).unwrap();
+    assert_eq!(timeline["caseId"], test["id"]);
+    let events = timeline["timeline"].as_array().unwrap();
+    assert_eq!(
+        events
+            .iter()
+            .map(|e| e["kind"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "write",
+            "action",
+            "binding",
+            "assertion",
+            "action",
+            "assertion"
+        ]
+    );
+    assert_eq!(events[0]["path"], "seed");
+    assert!(!timeline.to_string().contains("private fixture"));
+    assert_eq!(events[2]["actionRef"], "action-1");
+    assert_eq!(events[2]["stream"], "stdout");
+    assert_eq!(events[3]["checkpoint"], "initial");
+    assert_eq!(events[4]["exitCode"], 7);
+    assert_eq!(events[4]["source"], "$ printf 'two'; exit 7");
+    assert!(events[4]["durationMs"].is_u64());
+    assert_eq!(
+        std::fs::read(root.join(events[4]["stdoutPath"].as_str().unwrap())).unwrap(),
+        b"two"
+    );
+    assert_eq!(events[5]["status"], "failed");
+    assert_eq!(events[5]["checkpoint"], "action-2");
+    let expectations = &events[5]["expectations"];
+    assert_eq!(expectations[0]["status"], "passed");
+    assert_eq!(expectations[1]["sourceRange"]["endLine"], 14);
+    let child = &expectations[1]["children"][0];
+    assert_eq!(child["source"], r#"stdout contains "missing""#);
+    assert_eq!(child["sourceRange"]["startLine"], 12);
+    assert_eq!(child["actualRef"], events[4]["stdoutPath"]);
+    assert_eq!(child["status"], "failed");
+    assert_eq!(
+        reportage_core::artifact::project_timeline(test).unwrap(),
+        timeline
+    );
+}
+
+#[test]
+fn actionless_cases_keep_their_own_steps_and_error_diagnostics() {
+    let dir = TempDir::new().unwrap();
+    let script = write_script(
+        &dir,
+        "writes.repor",
+        r#"before_each {
+  write <"seed"> "hello"
+}
+case "first" {
+  assert { file <"seed"> exists }
+}
+case "second" {
+  write <"seed"> "another"
+  assert { file <"seed"> exists }
+}
+"#,
+    );
+    reportage(&dir).arg(script).assert().code(3);
+    let (manifest, root) = read_single_result_json(&dir);
+    let read = |n| -> serde_json::Value {
+        serde_json::from_slice(
+            &std::fs::read(root.join(format!("test-{n}/timeline.json"))).unwrap(),
+        )
+        .unwrap()
+    };
+    let first = read(1);
+    let second = read(2);
+    assert_eq!(first["status"], "passed");
+    assert_eq!(first["timeline"][1]["sourceRange"]["startLine"], 5);
+    assert_eq!(first["timeline"][0], second["timeline"][0]);
+    assert_eq!(second["timeline"].as_array().unwrap().len(), 2);
+    let failed = &second["timeline"][1];
+    assert_eq!(failed["sourceRange"]["startLine"], 8);
+    assert_eq!(failed["status"], "error");
+    assert_eq!(failed["diagnosticRef"], manifest["diagnostics"][0]["id"]);
+}

@@ -23,6 +23,7 @@ fn default_commands() -> CommandRegistry {
 
 fn make_script(cases: Vec<Case>) -> Script {
     Script {
+        sources: ScriptSources::default(),
         before_each: None,
         cases,
     }

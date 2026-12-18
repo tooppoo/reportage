@@ -16,7 +16,7 @@ case "manifest records a passing run with verifiable evidence references" {
   assert {
     exit 0
     file <".reportage/runs/run-result-pass/result.json"> exists
-    file <".reportage/runs/run-result-pass/result.json"> contains "\"schemaVersion\": 2"
+    file <".reportage/runs/run-result-pass/result.json"> contains "\"schemaVersion\": 3"
     file <".reportage/runs/run-result-pass/result.json"> contains "\"status\": \"passed\""
     file <".reportage/runs/run-result-pass/result.json"> contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
     # SHA-256 of the captured "hello\n": the manifest must reference evidence by digest, never inline the bytes.

@@ -13,7 +13,7 @@ use crate::model::{
 };
 use crate::result::{
     ActionRecord, AssertionBlockResult, CaseResult, CaseStatus, ExecutionReport, ExpectationResult,
-    NoCasesPolicy, RuntimeError, ScriptError, StepOrigin, StepPhase,
+    NoCasesPolicy, RecordedStep, RuntimeError, ScriptError, StepOrigin, StepPhase, StepRecord,
 };
 use crate::shim::CommandRegistry;
 use crate::text_value::{ResolveTextValue, TextResolutionContext};
@@ -56,8 +56,9 @@ pub(super) fn evaluate_with(
         cases: script
             .cases
             .iter()
-            .map(|c| {
-                evaluate_case(
+            .enumerate()
+            .map(|(index, c)| {
+                let mut case = evaluate_case(
                     c,
                     script.before_each.as_ref(),
                     env,
@@ -65,7 +66,17 @@ pub(super) fn evaluate_with(
                     commands,
                     create_workspace,
                     build_environment,
-                )
+                );
+                for record in &mut case.steps {
+                    let sources = match record.origin.phase {
+                        StepPhase::BeforeEach => Some(&script.sources.before_each),
+                        StepPhase::Case => script.sources.cases.get(index),
+                    };
+                    record.source = sources
+                        .and_then(|steps| steps.get(record.origin.step_index))
+                        .cloned();
+                }
+                case
             })
             .collect(),
         file_errors: vec![],
@@ -84,6 +95,7 @@ struct CaseExecution {
     /// The evidence context the next assertion block verifies: the initial
     /// checkpoint until a `$` action replaces it.
     checkpoint: Checkpoint,
+    steps: Vec<StepRecord>,
     actions: Vec<ActionRecord>,
     bindings: HashMap<String, Binding>,
     assertion_blocks: Vec<AssertionBlockResult>,
@@ -96,6 +108,7 @@ impl CaseExecution {
     fn new(checkpoint: Checkpoint) -> Self {
         Self {
             checkpoint,
+            steps: vec![],
             actions: Vec::new(),
             bindings: HashMap::new(),
             assertion_blocks: Vec::new(),
@@ -109,6 +122,7 @@ impl CaseExecution {
             name: case_name.to_string(),
             source_path: Some(source_path.to_path_buf()),
             status,
+            steps: self.steps,
             actions: self.actions,
             assertion_blocks: self.assertion_blocks,
             side_effects_executed: self.side_effects_executed,
@@ -182,6 +196,7 @@ fn abort_before_execution(case_name: &str, source_path: &Path, status: CaseStatu
         name: case_name.to_string(),
         source_path: Some(source_path.to_path_buf()),
         status,
+        steps: vec![],
         actions: vec![],
         assertion_blocks: vec![],
         side_effects_executed: 0,
@@ -351,31 +366,44 @@ fn execute_steps(
     let phase = ctx.phase_prefix();
 
     for (step_idx, step) in steps.iter().enumerate() {
+        let origin = StepOrigin::new(ctx.phase, step_idx);
+        let mut record = |kind| {
+            execution.steps.push(StepRecord {
+                origin,
+                kind,
+                source: None,
+            })
+        };
         match step {
             Step::Action(action) => {
-                match execute_action(&action.command, ctx.env, ctx.workspace.root()) {
+                let start = std::time::Instant::now();
+                let outcome = execute_action(&action.command, ctx.env, ctx.workspace.root());
+                record(RecordedStep::Action {
+                    duration: start.elapsed(),
+                });
+                match outcome {
                     Ok(result) => {
                         execution.checkpoint = Checkpoint::after_action(
                             result.clone(),
                             ctx.workspace.root().to_path_buf(),
                             ctx.repor_dir.to_path_buf(),
                         );
-                        execution.actions.push(ActionRecord {
-                            origin: StepOrigin::new(ctx.phase, step_idx),
-                            result,
-                        });
+                        execution.actions.push(ActionRecord { origin, result });
                     }
                     Err(e) => {
                         return Err(StepAbort::Runtime(RuntimeError {
                             message: e.message,
                             diagnostic_code: None,
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 }
             }
 
             Step::SideEffect(SideEffectingStep::WriteFile(write_step)) => {
+                record(RecordedStep::Write {
+                    path: write_step.path.as_str().to_owned(),
+                });
                 // The same resolver every text matcher uses: a raw literal, a
                 // direct binding reference, and an interpolated literal all
                 // reach `write_file` as one resolved `TextValue`.
@@ -394,7 +422,7 @@ fn execute_steps(
                                 error.message,
                             ),
                             diagnostic_code: Some(error.diagnostic_code),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 };
@@ -412,7 +440,7 @@ fn execute_steps(
                                 step_idx + 1,
                             ),
                             diagnostic_code: Some(e.code()),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 }
@@ -429,6 +457,11 @@ fn execute_steps(
                     .last_action
                     .as_ref()
                     .expect("binding capture is validated to follow an action");
+                record(RecordedStep::Binding {
+                    name: declaration.name.clone(),
+                    action_index: execution.actions.len() - 1,
+                    stream: declaration.source.stream(),
+                });
                 let bytes = match declaration.source.stream() {
                     crate::model::OutputSource::Stdout => &action.stdout,
                     crate::model::OutputSource::Stderr => &action.stderr,
@@ -445,7 +478,7 @@ fn execute_steps(
                                 step_idx + 1,
                             ),
                             diagnostic_code: Some(diagnostic_code),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 };
@@ -473,6 +506,7 @@ fn execute_steps(
             }
 
             Step::AssertionBlock(block) => {
+                record(RecordedStep::Assertion);
                 // Check that all expectations have the evidence they require.
                 for expectation in block.expectations() {
                     if expectation.required_evidence().needs_action_result()
@@ -490,7 +524,7 @@ fn execute_steps(
                             diagnostic_code: Some(
                                 DiagnosticCode::SemanticExpectationRequiresAction,
                             ),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
 
@@ -514,7 +548,7 @@ fn execute_steps(
                                 step_idx + 1,
                             ),
                             diagnostic_code: Some(semantic_err.code()),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 }
@@ -549,13 +583,13 @@ fn execute_steps(
                                 err.message,
                             ),
                             diagnostic_code: Some(err.diagnostic_code),
-                            origin: Some(StepOrigin::new(ctx.phase, step_idx)),
+                            origin: Some(origin),
                         }));
                     }
                 };
 
                 let block_result = AssertionBlockResult {
-                    origin: StepOrigin::new(ctx.phase, step_idx),
+                    origin,
                     expectations: expectation_results,
                     // Derived from the checkpoint this block actually evaluated
                     // against, not from how many actions the concrete case has

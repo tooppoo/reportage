@@ -8,7 +8,10 @@ mod text_expression;
 
 pub use error::ParseError;
 
+use crate::model::{ExpectationSource, ScriptSources, StepSource};
 use pest::Parser;
+use pest::iterators::Pair;
+
 use pest_derive::Parser;
 
 use self::document::{parse_document_case_block, parse_document_file_block};
@@ -55,6 +58,7 @@ pub fn parse(source: &str) -> Result<SourceFile, ParseError> {
     // A parsed `document case` block waiting for its target case, with the
     // block's start line for the orphan diagnostic.
     let mut pending_case_documentation: Option<(CaseDocumentation, usize)> = None;
+    let mut sources = ScriptSources::default();
     let mut cases: Vec<SourceCase> = Vec::new();
     for pair in script_pair.into_inner() {
         match pair.as_rule() {
@@ -106,6 +110,7 @@ pub fn parse(source: &str) -> Result<SourceFile, ParseError> {
                 }
                 let pair_span = pair.as_span();
                 let span = SourceSpan::new(pair_span.start(), pair_span.end());
+                sources.before_each = step_sources(pair.clone());
                 before_each = Some(SourceBeforeEach::new(parse_before_each_block(pair)?, span));
             }
             Rule::case_block => {
@@ -117,6 +122,7 @@ pub fn parse(source: &str) -> Result<SourceFile, ParseError> {
                 // Every case body starts from the same scope: whatever
                 // `before_each` left declared. `before_each` is required to
                 // precede the first case, so it is fully parsed by now.
+                sources.cases.push(step_sources(pair.clone()));
                 let case = parse_case_block(
                     pair,
                     &BindingScope::after(before_each.as_ref().map(SourceBeforeEach::before_each)),
@@ -137,5 +143,46 @@ pub fn parse(source: &str) -> Result<SourceFile, ParseError> {
         file_documentation,
         before_each,
         cases,
+        sources,
     ))
+}
+
+fn step_sources(block: Pair<Rule>) -> Vec<StepSource> {
+    block
+        .into_inner()
+        .filter(|p| {
+            matches!(
+                p.as_rule(),
+                Rule::action_step
+                    | Rule::assertion_block
+                    | Rule::binding_step
+                    | Rule::write_step_string
+                    | Rule::write_step_heredoc
+            )
+        })
+        .map(|p| {
+            let start_line = p.line_col().0;
+            let end_line = start_line + p.as_str().lines().count() - 1;
+            let text = (p.as_rule() == Rule::action_step).then(|| p.as_str().to_owned());
+            let expectations = p
+                .into_inner()
+                .flatten()
+                .filter(|e| matches!(e.as_rule(), Rule::expectation | Rule::heredoc_expectation))
+                .map(|e| {
+                    let start_line = e.line_col().0;
+                    ExpectationSource {
+                        start_line,
+                        end_line: start_line + e.as_str().lines().count() - 1,
+                        text: e.as_str().to_owned(),
+                    }
+                })
+                .collect();
+            StepSource {
+                start_line,
+                end_line,
+                text,
+                expectations,
+            }
+        })
+        .collect()
 }

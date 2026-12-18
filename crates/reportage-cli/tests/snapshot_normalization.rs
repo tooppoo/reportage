@@ -1333,7 +1333,13 @@ fn the_maintained_contract_schemas_prepare_to_the_annotations_they_carry() {
                 ("/tool/version", "<VERSION>"),
             ],
         ),
-        (&*RUN_RESULT, vec![("/tool/version", "<VERSION>")]),
+        (
+            &*RUN_RESULT,
+            vec![
+                ("/tests/*/steps/*/durationMs", "<DURATION_MS>"),
+                ("/tool/version", "<VERSION>"),
+            ],
+        ),
     ];
 
     for (contract, expected) in contracts {

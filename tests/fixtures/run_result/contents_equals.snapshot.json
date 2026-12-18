@@ -35,7 +35,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 3,
@@ -116,7 +116,78 @@
       "id": "test-1",
       "name": "contents_equals matches a workspace expected file",
       "path": "contents_equals.repor",
-      "status": "passed"
+      "status": "passed",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "expected.txt",
+          "sourceRange": {
+            "endLine": 4,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "kind": "write",
+          "path": "actual.txt",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 5
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ cat actual.txt",
+          "sourceRange": {
+            "endLine": 8,
+            "startLine": 8
+          },
+          "status": "completed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+              "sourceRange": {
+                "endLine": 10,
+                "startLine": 10
+              }
+            },
+            {
+              "source": "stdout contents_equals <\"expected.txt\">",
+              "sourceRange": {
+                "endLine": 11,
+                "startLine": 11
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 12,
+            "startLine": 9
+          },
+          "status": "passed",
+          "step": {
+            "index": 3,
+            "phase": "case"
+          }
+        }
+      ]
     },
     {
       "actions": [
@@ -174,7 +245,58 @@
       "id": "test-2",
       "name": "contents_equals records a bounded mismatch",
       "path": "contents_equals.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "expected.txt",
+          "sourceRange": {
+            "endLine": 18,
+            "startLine": 16
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'hellp\\n'",
+          "sourceRange": {
+            "endLine": 19,
+            "startLine": 19
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "stdout contents_equals <\"expected.txt\">",
+              "sourceRange": {
+                "endLine": 21,
+                "startLine": 21
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 22,
+            "startLine": 20
+          },
+          "status": "failed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ]
     },
     {
       "actions": [
@@ -224,7 +346,58 @@
       "id": "test-3",
       "name": "contents_equals records an unread actual side",
       "path": "contents_equals.repor",
-      "status": "failed"
+      "status": "failed",
+      "steps": [
+        {
+          "kind": "write",
+          "path": "expected.txt",
+          "sourceRange": {
+            "endLine": 28,
+            "startLine": 26
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ true",
+          "sourceRange": {
+            "endLine": 29,
+            "startLine": 29
+          },
+          "status": "completed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "file <\"missing.txt\"> contents_equals <\"expected.txt\">",
+              "sourceRange": {
+                "endLine": 31,
+                "startLine": 31
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 32,
+            "startLine": 30
+          },
+          "status": "failed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ]
     }
   ],
   "tool": {
