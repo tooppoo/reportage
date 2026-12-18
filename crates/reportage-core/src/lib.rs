@@ -4,6 +4,7 @@ pub mod contents_diagnostic;
 pub mod diagnostic;
 pub mod docs;
 pub mod evaluator;
+pub mod evidence_graph;
 pub mod executor;
 pub mod fixture;
 pub mod model;

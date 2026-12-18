@@ -94,7 +94,7 @@ For parsed input, `sourceRange.startLine` and `endLine` are inclusive, one-based
 
 | kind | Recorded evidence | Successful execution |
 | --- | --- | --- |
-| write | workspace-relative `path`, excluding payload | completed |
+| write | workspace-relative `path`, excluding payload. `bindingRefs` names the bindings the content substituted, in source order, when there are any | completed |
 | action | monotonic elapsed `durationMs` in whole milliseconds, including executor overhead. `actionRef` identifies the captured result when available | completed, including nonzero exit |
 | binding | `name`, `actionRef` and `stream` identifying the captured input, excluding the captured value | completed |
 | assertion | join `assertions[]` by the same `step` to obtain results and the phase-relative checkpoint | passed or failed |
@@ -119,6 +119,74 @@ A VS Code view could show the following rows and open the corresponding lines or
 ```
 
 An AI consumer can follow the failed expectation's `actualRef` to the bytes and its checkpoint to the action. Use the source ranges to explain the sequence. The timeline cannot establish which files the command read or reproduce the environment on its own.
+
+## Evidence dependency map
+
+The timeline answers *in what order* a case ran. The evidence dependency map answers *what each verification relied on*: which writes and actions produced which evidence, which bindings carried it forward, and which expectations read it. It is designed for AI and post-processing tools. Human-readable views belong to later tools such as the VS Code extension.
+
+The map is not a stored artifact. The [decision](../adr/20261218T060000Z_evidence-dependency-map-projection.md) keeps every relation in `result.json` as ids and references. `reportage_core::evidence_graph::project_evidence_graph` converts one manifest test into nodes and edges on demand. It returns `None` when a record names something absent from that test. A future command such as `reportage evidence graph <run>` would expose the same conversion. No such command exists yet.
+
+### Relations already in the manifest
+
+| Relation | Manifest source |
+| --- | --- |
+| action → stdout / stderr / exit status | `actions[].stdout.artifactRef`, `stderr.artifactRef`, `exitCode` |
+| assertion → checkpoint action | `assertions[].checkpoint` |
+| expectation → actual evidence | `actualRef`; `exit` through the checkpoint; file and dir kinds through `path` |
+| expected value → binding, fixture or workspace file | `expectedSource` (`binding`, `interpolated` references, `fixture`, `workspace`) |
+| binding → captured stream | binding step `actionRef` and `stream` |
+| write → binding | write step `bindingRefs` (added for this map) |
+| step / expectation → diagnostic | `diagnosticRef` |
+
+Binding names identify bindings because a concrete case cannot redeclare or shadow a name. Every other node reuses a manifest identity.
+
+### Graph v1
+
+The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `nodes` and `edges`. Each edge is `{from, relation, to}`. Nodes and edges follow step order.
+
+| Node `kind` | `id` | Attributes |
+| --- | --- | --- |
+| `write`, `binding`, `assertion`, errored `action` | `step:<phase>:<index>` | step record fields; `assertion` adds `checkpoint` |
+| `action` (completed) | `actions[].id` | `command`, `exitCode`, step fields |
+| `stdout`, `stderr`, `exitCode` | `<action-id>/stdout`, `/stderr`, `/exit` | `artifactRef` or `value` |
+| `expectation` | the assertion id; children append `/<index>` | `expectationKind`, `status`, source text and range, `operator`, `path`, `diagnosticRef` |
+| `workspacePath` | `workspace:<path>` | `path` |
+| `fixture` | `fixture:<path>` | `path` |
+
+| `relation` | Meaning |
+| --- | --- |
+| `wrote` | a completed write created the path |
+| `available_to` | Reportage created the file before it attempted the action. This does not mean the command read it |
+| `produced` | the action yielded the stream or exit status |
+| `captured_as` | a binding read the stream |
+| `used_as_content` | a write substituted the binding |
+| `used_as_expected` | an expected value came from the binding, fixture or workspace file |
+| `asserted_by` | an expectation compared the evidence. A workspace path is observed at the block's `checkpoint` |
+| `has_expectation`, `has_child` | an assertion block contains a top-level expectation, and a logical composition contains a child |
+
+A `workspacePath` node identifies a path, not file contents. The path written and the path later asserted share one node. A command may have changed the file between those steps. Read `status` on a node for its outcome; a failing child may satisfy a negation, so use the block status to locate failures.
+
+[`write_bindings.evidence-graph.json`](../../tests/fixtures/run_result/write_bindings.evidence-graph.json) is the graph of [`write_bindings.repor`](../../tests/fixtures/run_result/write_bindings.repor), pinned by `run_result_fixtures.rs`. Its central path reads:
+
+```text
+action-1/stdout ─captured_as→ step:case:2 (let revision)
+step:case:2 ─used_as_content→ step:case:3 ─wrote→ workspace:direct.txt ─asserted_by→ assertion-3
+step:case:2 ─used_as_expected→ assertion-3
+```
+
+### Analysis without inference
+
+A consumer can answer the following questions from edges alone:
+
+- Inputs: writes and the actions they were `available_to`.
+- Execution: the action nodes.
+- Observations: the evidence nodes `produced` by each action.
+- Verification: the `asserted_by` and `used_as_expected` edges with their expectation `status`.
+- Unasserted evidence: evidence nodes without an `asserted_by` edge. `action-1/stdout` above was only `captured_as`.
+
+These are inputs to a future unasserted evidence warning and evidence-oriented lint, not conclusions about test quality. Coverage, workspace delta and lint producers should reference an existing case, action, step or evidence id. The map projects those references only when a producer records the association explicitly. Absence of an edge never means a file was unused.
+
+The map does not record files a command read, application configuration, databases or network resources, process trees, syscalls, runtime calls, source-code dependencies, or meaning inferred from command text. An adapter may supply such metadata in its own artifact. Core never infers it.
 
 ## Run result manifest
 
@@ -380,3 +448,4 @@ Since artifacts are generated by default, inability to create the artifact direc
 - [ADR: Artifact Run Result as Canonical Manifest](../adr/20260708T130500Z_artifact-run-result-canonical-manifest.md)
 - [ADR: JSON stdout and Captured Output Artifact Contract](../adr/20260707T050000Z_json-stdout-and-captured-output-artifact-contract.md)
 - [ADR: Separate Execution Report from Output Rendering](../adr/20260706T001018Z_separate-execution-report-from-output-rendering.md)
+- [ADR: Derive the Evidence Dependency Map from the Canonical Manifest](../adr/20261218T060000Z_evidence-dependency-map-projection.md)

@@ -809,3 +809,150 @@ fn timelines_follow_manifest_order_and_stop_at_the_first_failure() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Evidence dependency map (issue #50)
+//
+// The graph is never persisted: it is derived on demand from one manifest test. These suites
+// check that every fixture's manifest carries enough references for that derivation, and pin
+// one derived graph so the docs example and reviewers see the actual relations.
+// ---------------------------------------------------------------------------
+
+fn evidence_graph_snapshot_path() -> PathBuf {
+    fixture_dir().join("write_bindings.evidence-graph.json")
+}
+
+#[test]
+fn every_fixture_test_projects_an_evidence_graph_over_its_own_records() {
+    use std::collections::{BTreeMap, HashSet};
+
+    for path in fixture_paths() {
+        let (root, _, _, _dir) = run_fixture(&path, false);
+        let doc = read_result_json(&root);
+        for case in doc["tests"].as_array().unwrap() {
+            let graph = reportage_core::evidence_graph::project_evidence_graph(case)
+                .unwrap_or_else(|| panic!("{}: {} yields no graph", path.display(), case["id"]));
+            assert_eq!(graph["caseId"], case["id"]);
+
+            let mut ids = HashSet::new();
+            for node in graph["nodes"].as_array().unwrap() {
+                assert!(
+                    ids.insert(node["id"].as_str().unwrap().to_owned()),
+                    "duplicate node {node}"
+                );
+            }
+            let mut relations = BTreeMap::<(&str, &str), usize>::new();
+            for edge in graph["edges"].as_array().unwrap() {
+                for end in ["from", "to"] {
+                    assert!(
+                        ids.contains(edge[end].as_str().unwrap()),
+                        "dangling edge {edge}"
+                    );
+                }
+                *relations
+                    .entry((
+                        edge["to"].as_str().unwrap(),
+                        edge["relation"].as_str().unwrap(),
+                    ))
+                    .or_default() += 1;
+            }
+
+            // Every manifest record that has an identity appears in the graph under that identity.
+            for action in case["actions"].as_array().unwrap() {
+                let id = action["id"].as_str().unwrap();
+                for evidence in ["stdout", "stderr", "exit"] {
+                    assert!(ids.contains(&format!("{id}/{evidence}")), "{id}/{evidence}");
+                }
+            }
+            for assertion in case["assertions"].as_array().unwrap() {
+                assert!(ids.contains(assertion["id"].as_str().unwrap()));
+                let checkpoint = assertion["checkpoint"].as_str().unwrap();
+                if assertion["expectation"]["kind"] == "exit" && checkpoint != "initial" {
+                    let id = assertion["id"].as_str().unwrap();
+                    assert_eq!(relations.get(&(id, "asserted_by")), Some(&1), "{id}");
+                }
+            }
+            // A write is fed by exactly the bindings it names, and nothing else.
+            for step in case["steps"].as_array().unwrap() {
+                if step["kind"] == "write" {
+                    let id = format!(
+                        "step:{}:{}",
+                        step["step"]["phase"].as_str().unwrap(),
+                        step["step"]["index"]
+                    );
+                    let named = step
+                        .get("bindingRefs")
+                        .map_or(0, |refs| refs.as_array().unwrap().len());
+                    assert_eq!(
+                        relations
+                            .get(&(id.as_str(), "used_as_content"))
+                            .copied()
+                            .unwrap_or(0),
+                        named,
+                        "{id}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn evidence_graph_snapshot_follows_a_binding_from_stdout_through_a_write_to_an_assertion() {
+    let fixture = fixture_dir().join("write_bindings.repor");
+    let (root, _, _, _dir) = run_fixture(&fixture, false);
+    let doc = read_result_json(&root);
+    let graph = reportage_core::evidence_graph::project_evidence_graph(&doc["tests"][0]).unwrap();
+
+    // The chain the issue asks to be traceable without inference, stated from the fixture source.
+    let edges: Vec<(String, String, String)> = graph["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e["from"].as_str().unwrap().to_owned(),
+                e["relation"].as_str().unwrap().to_owned(),
+                e["to"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    for (from, relation, to) in [
+        ("step:case:0", "wrote", "workspace:input.txt"),
+        ("step:case:0", "available_to", "action-1"),
+        ("action-1", "produced", "action-1/stdout"),
+        ("action-1/stdout", "captured_as", "step:case:2"),
+        ("step:case:2", "used_as_content", "step:case:3"),
+        ("step:case:2", "used_as_content", "step:case:4"),
+        ("step:case:3", "wrote", "workspace:direct.txt"),
+        ("workspace:direct.txt", "asserted_by", "assertion-3"),
+        ("step:case:2", "used_as_expected", "assertion-2"),
+        ("step:case:2", "used_as_expected", "assertion-3"),
+        ("action-2/stdout", "asserted_by", "assertion-2"),
+        ("action-2/exit", "asserted_by", "assertion-1"),
+    ] {
+        assert!(
+            edges.contains(&(from.to_owned(), relation.to_owned(), to.to_owned())),
+            "missing {from} -{relation}-> {to}"
+        );
+    }
+    // The first action's output was captured but never asserted directly.
+    assert!(
+        !edges
+            .iter()
+            .any(|(from, relation, _)| from == "action-1/stdout" && relation == "asserted_by")
+    );
+
+    let actual = format_snapshot(&graph);
+    let snapshot = evidence_graph_snapshot_path();
+    if update_snapshots_enabled() {
+        std::fs::write(&snapshot, actual).unwrap();
+        return;
+    }
+    assert_eq!(
+        std::fs::read_to_string(&snapshot).unwrap(),
+        actual,
+        "{} is stale; run `UPDATE_RUN_RESULT_SNAPSHOTS=1 cargo test -p reportage-cli --test run_result_fixtures evidence_graph` and review the diff",
+        snapshot.display()
+    );
+}
