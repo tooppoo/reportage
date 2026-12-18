@@ -90,6 +90,21 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
                         json!({"kind": "exitCode", "value": action["exitCode"]}),
                     )?;
                     graph.edge(&id, &exit, "produced");
+                    // Execution reach, kept out of `scope.streams`: no expectation can read it, so it never gains `asserted_by`.
+                    for file in action
+                        .get("coverage")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                    {
+                        let artifact_ref = file["artifactRef"].as_str()?;
+                        let coverage = format!("coverage:{artifact_ref}");
+                        graph.node(
+                            &coverage,
+                            json!({"kind": "coverage", "artifactRef": artifact_ref}),
+                        )?;
+                        graph.edge(&id, &coverage, "recorded_coverage");
+                    }
                     id
                 } else {
                     graph.node(&step_id, node)?;

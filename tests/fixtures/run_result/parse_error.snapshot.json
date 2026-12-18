@@ -1,4 +1,7 @@
 {
+  "coverage": {
+    "collect": true
+  },
   "diagnostics": [
     {
       "category": "parse",

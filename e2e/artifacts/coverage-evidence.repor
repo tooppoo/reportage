@@ -1,0 +1,201 @@
+# Every action gets a fresh REPORTAGE_COVERAGE_DIR. Files a coverage adapter writes there are kept in the run bundle under <test-id>/<action-id>/coverage/ and referenced from result.json.
+# Each case asserts on the inner `reportage` process's exit code; the inner target command's exit code is recorded inside the manifest.
+# A coverage file records which code an action executed. It never says what an assertion verified.
+
+case "a file written to the coverage directory is kept and referenced from the action that wrote it" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ printf 'raw' > "$REPORTAGE_COVERAGE_DIR/run.profraw"
+      $ echo "writes no coverage"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id coverage-on inner.repor
+
+  assert {
+    exit 0
+    file <".reportage/runs/coverage-on/result.json"> contains "\"collect\": true"
+    file <".reportage/runs/coverage-on/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+    # SHA-256 of the three bytes "raw".
+    file <".reportage/runs/coverage-on/result.json"> contains "\"sha256\": \"d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde\""
+    file <".reportage/runs/coverage-on/test-1/action-1/coverage/run.profraw"> text_equals "raw"
+    not {
+      dir <".reportage/runs/coverage-on/test-1/action-2/coverage"> exists
+    }
+  }
+}
+
+case "coverage is kept when the target command fails and the inner assertion fails" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ printf 'raw' > "$REPORTAGE_COVERAGE_DIR/run.profraw"; exit 3
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id coverage-failing inner.repor
+
+  assert {
+    exit 1
+    file <".reportage/runs/coverage-failing/result.json"> contains "\"exitCode\": 3"
+    file <".reportage/runs/coverage-failing/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+    file <".reportage/runs/coverage-failing/test-1/action-1/coverage/run.profraw"> exists
+  }
+}
+
+case "coverage { collect #false } gives actions no coverage directory, even one inherited from an enclosing run" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ test -z "${REPORTAGE_COVERAGE_DIR+set}"
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      coverage {
+        collect #false
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+
+  # This outer action itself runs with a REPORTAGE_COVERAGE_DIR, which the inner reportage process inherits.
+  $ reportage --debug-run-id coverage-config-off
+
+  assert {
+    exit 0
+    file <".reportage/runs/coverage-config-off/result.json"> contains "\"collect\": false"
+    not {
+      dir <".reportage/runs/coverage-config-off/test-1/action-1/coverage"> exists
+    }
+  }
+}
+
+case "--no-coverage turns collection off even when the config enables it" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ test -z "${REPORTAGE_COVERAGE_DIR+set}"
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      coverage {
+        collect #true
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+
+  $ reportage --no-coverage --debug-run-id coverage-flag-off
+
+  assert {
+    exit 0
+    file <".reportage/runs/coverage-flag-off/result.json"> contains "\"collect\": false"
+  }
+}
+
+case "--no-coverage also applies to explicit script mode" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ test -z "${REPORTAGE_COVERAGE_DIR+set}"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --no-coverage --debug-run-id coverage-scripts-off inner.repor
+
+  assert {
+    exit 0
+    file <".reportage/runs/coverage-scripts-off/result.json"> contains "\"collect\": false"
+  }
+}
+
+case "--format=json keeps coverage references in result.json only" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ printf 'raw' > "$REPORTAGE_COVERAGE_DIR/run.profraw"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --format json --debug-run-id coverage-json inner.repor
+
+  assert {
+    exit 0
+    stdout contains "\"schemaVersion\": 2"
+    not {
+      stdout contains "coverage/run.profraw"
+    }
+    file <".reportage/runs/coverage-json/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+  }
+}
+
+case "a malformed coverage setting is a config error, not a silent default" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      coverage {
+        collect "no"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+
+  $ reportage
+
+  assert {
+    not {
+      exit 0
+    }
+    stderr contains "'collect' in 'coverage' must have exactly one boolean argument"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "--help lists --no-coverage with what it turns off" {
+  $ reportage --help
+
+  assert {
+    exit 0
+    stdout contains "--no-coverage"
+    stdout contains "Do not give actions a REPORTAGE_COVERAGE_DIR and do not record coverage files."
+  }
+}

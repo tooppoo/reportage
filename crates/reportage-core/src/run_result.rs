@@ -13,15 +13,16 @@
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::artifact::{action_id, test_id};
+use crate::artifact::{action_id, coverage_artifact_ref, test_id};
 use crate::contents_diagnostic::mismatch_context;
 use crate::diagnostic::{DiagnosticCode, DiagnosticLocation};
 use crate::model::{CaptureMode, InterpolatedTextForm, OutputSource};
 use crate::result::{
     ActionRecord, CaseResult, CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource,
-    ContentsEqualsObservation, ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation,
-    ExecutionReport, ExpectationKind, ExpectationResult, FileContentObservation, FileErrorKind,
-    FileExistsObservation, StepOrigin, StepPhase, TextValueProvenance,
+    ContentsEqualsObservation, ContentsEqualsOutcome, CoverageCollection, DirContainsObservation,
+    DirExistsObservation, ExecutionReport, ExpectationKind, ExpectationResult,
+    FileContentObservation, FileErrorKind, FileExistsObservation, StepOrigin, StepPhase,
+    TextValueProvenance,
 };
 
 /// Version of the canonical artifact result contract (`spec/artifacts/run-result/schema.json`).
@@ -182,6 +183,9 @@ pub fn build_run_result_document(report: &ExecutionReport) -> Value {
         "status": top_level_status(report),
         "processExitCode": report.exit_code(),
         "noop": report.summary().noop,
+        "coverage": {
+            "collect": report.coverage == CoverageCollection::Enabled,
+        },
         "summary": summary_json(report),
         "diagnostics": diagnostics.entries,
         "tests": tests,
@@ -449,6 +453,15 @@ fn action_json(test_id: &str, action_index: usize, action: &ActionRecord) -> Val
     if !result.shim_event_parse_warnings.is_empty() {
         value["shimEventParseWarnings"] = json!(result.shim_event_parse_warnings);
     }
+    if !result.coverage.is_empty() {
+        value["coverage"] = result
+            .coverage
+            .iter()
+            .map(|file| {
+                evidence_ref_json(coverage_artifact_ref(test_id, &id, &file.path), &file.bytes)
+            })
+            .collect();
+    }
 
     value
 }
@@ -456,8 +469,13 @@ fn action_json(test_id: &str, action_index: usize, action: &ActionRecord) -> Val
 /// The evidence reference for one action's captured stdout or stderr: a path relative to the directory containing `result.json` (`<test_id>/<action_id>/<stream>.bin`), the byte size, and the SHA-256 digest of the referenced bytes — never the raw bytes themselves.
 /// The digest is computed from the same in-memory bytes `ArtifactWriter` writes to the referenced file, so a consumer can verify the bundle's evidence file matches this manifest.
 fn stream_artifact_json(test_id: &str, action_id: &str, stream: &str, bytes: &[u8]) -> Value {
+    evidence_ref_json(format!("{test_id}/{action_id}/{stream}.bin"), bytes)
+}
+
+/// `{ artifactRef, sizeBytes, sha256 }` for bytes the artifact writer stores at `artifact_ref`.
+fn evidence_ref_json(artifact_ref: String, bytes: &[u8]) -> Value {
     json!({
-        "artifactRef": format!("{test_id}/{action_id}/{stream}.bin"),
+        "artifactRef": artifact_ref,
         "sizeBytes": bytes.len(),
         "sha256": sha256_hex(bytes),
     })

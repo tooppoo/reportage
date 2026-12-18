@@ -11,6 +11,7 @@
     "status",
     "processExitCode",
     "noop",
+    "coverage",
     "summary",
     "diagnostics",
     "tests"
@@ -40,6 +41,9 @@
     "noop": {
       "type": "boolean",
       "description": "True when the run was a no-op: the selected input was valid but produced zero concrete cases, so nothing was executed and `tests` is empty. A no-op is a success unless `--fail-on-no-cases` was given, in which case `status` is `error` and `processExitCode` is 2. See docs/reference/execution-model.md \u2014 Empty and zero-case scripts."
+    },
+    "coverage": {
+      "$ref": "#/$defs/CoverageSetting"
     },
     "summary": {
       "$ref": "#/$defs/Summary"
@@ -75,6 +79,19 @@
             "operation": "replace",
             "value": "<VERSION>"
           }
+        }
+      }
+    },
+    "CoverageSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collect"
+      ],
+      "properties": {
+        "collect": {
+          "type": "boolean",
+          "description": "Whether every action was given a fresh `REPORTAGE_COVERAGE_DIR` whose files are recorded in `tests[].actions[].coverage`. False when `coverage { collect #false }` or `--no-coverage` turned collection off; then no action carries `coverage`, and its absence says nothing about which code ran. See docs/adr/20261218T120000Z_case-addressable-coverage-evidence.md."
         }
       }
     },
@@ -324,7 +341,7 @@
           "description": "Lowercase hex SHA-256 digest of the referenced evidence file's bytes. Required so a consumer can verify that the bundle's evidence file is the one this manifest describes."
         }
       },
-      "description": "Reference to one action's captured stdout or stderr, stored as a raw byte evidence file inside the artifact bundle."
+      "description": "Reference to one raw byte evidence file stored inside the artifact bundle: an action's captured stdout or stderr, or one collected coverage file."
     },
     "ShimInvocation": {
       "description": "One recorded shim invocation event. `additionalProperties` is intentionally not `false` here: this shape is emitted by the shim runtime rather than the JSON renderer itself and may grow new fields as shim tooling evolves, independently of this document's own schemaVersion.",
@@ -435,6 +452,13 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "coverage": {
+          "type": "array",
+          "description": "Raw files a coverage adapter wrote into this action's `REPORTAGE_COVERAGE_DIR`, sorted by path and stored under `<test-id>/<action-id>/coverage/`. Absent when collection was off or nothing was written; never empty. The core does not interpret the files: they show which code the action's processes executed, not what any assertion verified.",
+          "items": {
+            "$ref": "#/$defs/StreamArtifact"
           }
         }
       }

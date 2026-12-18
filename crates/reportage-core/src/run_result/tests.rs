@@ -15,6 +15,7 @@ fn passing_action() -> ActionRecord {
             stderr: vec![],
             shim_invocations: vec![],
             shim_event_parse_warnings: vec![],
+            coverage: vec![],
         },
     }
 }
@@ -24,6 +25,7 @@ fn report_with_cases(cases: Vec<CaseResult>) -> ExecutionReport {
         cases,
         file_errors: vec![],
         no_cases: NoCasesPolicy::default(),
+        coverage: CoverageCollection::default(),
     }
 }
 

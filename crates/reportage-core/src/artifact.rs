@@ -172,6 +172,17 @@ impl ArtifactWriter {
                 std::fs::create_dir_all(&dir)?;
                 std::fs::write(dir.join("stdout.bin"), &action.result.stdout)?;
                 std::fs::write(dir.join("stderr.bin"), &action.result.stderr)?;
+                for file in &action.result.coverage {
+                    let target = self.run_dir.join(coverage_artifact_ref(
+                        &test_id(case_index),
+                        &action_id(action_index),
+                        &file.path,
+                    ));
+                    if let Some(parent) = target.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    std::fs::write(target, &file.bytes)?;
+                }
             }
         }
         Ok(())
@@ -268,11 +279,18 @@ pub fn action_id(action_index: usize) -> String {
     format!("action-{}", action_index + 1)
 }
 
+/// The run-relative location of one collected coverage file, shared by the writer and the manifest's `artifactRef`.
+/// `path` is relative to the action's coverage directory, which the executor guarantees contains no `..` segment.
+pub fn coverage_artifact_ref(test_id: &str, action_id: &str, path: &str) -> String {
+    format!("{test_id}/{action_id}/coverage/{path}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::result::{
-        ActionRecord, ActionResult, CaseResult, CaseStatus, NoCasesPolicy, StepOrigin, StepPhase,
+        ActionRecord, ActionResult, CaseResult, CaseStatus, CoverageCollection, NoCasesPolicy,
+        StepOrigin, StepPhase,
     };
     use tempfile::TempDir;
 
@@ -281,6 +299,7 @@ mod tests {
             cases: vec![],
             file_errors: vec![],
             no_cases: NoCasesPolicy::default(),
+            coverage: CoverageCollection::default(),
         }
     }
 
@@ -369,6 +388,7 @@ mod tests {
                     stderr: b"".to_vec(),
                     shim_invocations: vec![],
                     shim_event_parse_warnings: vec![],
+                    coverage: vec![],
                 },
             }],
             assertion_blocks: vec![],
@@ -380,6 +400,7 @@ mod tests {
                 cases: vec![case],
                 file_errors: vec![],
                 no_cases: NoCasesPolicy::default(),
+                coverage: CoverageCollection::default(),
             })
             .unwrap();
 

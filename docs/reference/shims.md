@@ -96,6 +96,8 @@ The runner or adapter may provide a `myapp` shim that delegates to the intended 
 
 PATH overlay shims and coverage collection are related but distinct. Shims decide which executable invocation runs. Runtime-specific coverage setup remains adapter responsibility.
 
+An adapter makes its coverage case-addressable by writing its raw output into `$REPORTAGE_COVERAGE_DIR`, the fresh directory the runner gives every action. The runner then records each file against the action and case that produced it (see [Execution model — Coverage directory](execution-model.md#coverage-directory)). The variable is unset when collection is turned off, so an adapter should fall back to its own directory in that case.
+
 A target may be runnable even when coverage is unavailable.
 
 `reportage shim scaffold` (see [Shim scaffold](shim-scaffold.md)) generates a starting-point adapter script from a static template, but the generated file is then a project-owned artifact: reportage takes no further role in it once it is written.
@@ -131,6 +133,7 @@ The shim decides how to run the actual system under test. reportage does not nee
 
 ```text
 Rust adapter:
+  export LLVM_PROFILE_FILE="$REPORTAGE_COVERAGE_DIR/%p-%m.profraw"
   exec /path/to/coverage-instrumented/rellog "$@"
 
 Node adapter:

@@ -1,4 +1,7 @@
 {
+  "coverage": {
+    "collect": true
+  },
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,

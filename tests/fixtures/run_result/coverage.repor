@@ -1,0 +1,9 @@
+# Stands in for a coverage adapter: the action writes into the directory the runner provides.
+case "records the raw coverage files an action wrote" {
+  $ mkdir "$REPORTAGE_COVERAGE_DIR/nested" && printf 'raw' > "$REPORTAGE_COVERAGE_DIR/run.profraw" && printf 'x' > "$REPORTAGE_COVERAGE_DIR/nested/part.out" && ln -s run.profraw "$REPORTAGE_COVERAGE_DIR/link.profraw"
+  $ echo "a later action starts with an empty directory"
+
+  assert {
+    exit 0
+  }
+}

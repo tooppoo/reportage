@@ -81,6 +81,7 @@ pub(super) fn evaluate_with(
             .collect(),
         file_errors: vec![],
         no_cases: NoCasesPolicy::default(),
+        coverage: env.coverage,
     }
 }
 
@@ -670,9 +671,10 @@ pub(super) fn build_case_execution_environment(
     workspace_root: &Path,
 ) -> std::io::Result<ExecutionEnvironment> {
     if commands.is_empty() {
-        return Ok(ExecutionEnvironment::with_path_prefixes(
-            env.path_prefixes.clone(),
-        ));
+        return Ok(ExecutionEnvironment {
+            path_prefixes: env.path_prefixes.clone(),
+            coverage: env.coverage,
+        });
     }
 
     let bin_dir = workspace_root.join("bin");
@@ -683,5 +685,8 @@ pub(super) fn build_case_execution_environment(
 
     let mut path_prefixes = vec![bin_dir];
     path_prefixes.extend(env.path_prefixes.iter().cloned());
-    Ok(ExecutionEnvironment::with_path_prefixes(path_prefixes))
+    Ok(ExecutionEnvironment {
+        path_prefixes,
+        coverage: env.coverage,
+    })
 }

@@ -55,9 +55,17 @@ struct RunResultDocument {
     status: TopStatus,
     process_exit_code: i32,
     noop: bool,
+    coverage: CoverageSetting,
     summary: Summary,
     diagnostics: Vec<Diagnostic>,
     tests: Vec<TestEntry>,
+}
+
+/// Whether actions were given a coverage directory during this run.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CoverageSetting {
+    collect: bool,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -229,6 +237,9 @@ struct Action {
     shim_invocations: Vec<Value>,
     #[serde(default)]
     shim_event_parse_warnings: Vec<String>,
+    /// Raw coverage files an adapter wrote during this action; absent when none were collected.
+    #[serde(default)]
+    coverage: Vec<EvidenceReference>,
 }
 
 /// The `{ artifactRef, sizeBytes, sha256 }` evidence reference triple.
