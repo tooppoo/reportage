@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use clap::{Parser, Subcommand};
 use reportage_cli::references;
 use reportage_core::{
-    artifact::{ArtifactWriter, RunId},
+    artifact::{ArtifactWriter, RunId, RunIdError},
     config, docs, evaluator,
     executor::ExecutionEnvironment,
     result::{CoverageCollection, ExecutionReport, NoCasesPolicy},
@@ -77,8 +77,9 @@ struct Cli {
     ///
     /// Not a public stable interface: hidden from `--help`, and not documented as a normal CLI feature.
     /// See docs/planning/TBD.md — "Self-test run ID control".
-    #[arg(long = "debug-run-id", hide = true)]
-    debug_run_id: Option<String>,
+    // An unusable id is a CLI usage error (exit 4), rejected by clap before any script is read or run.
+    #[arg(long = "debug-run-id", hide = true, value_parser = parse_debug_run_id)]
+    debug_run_id: Option<RunId>,
 }
 
 #[derive(Subcommand)]
@@ -379,22 +380,13 @@ fn main() {
     }
 
     let writer = match &cli.debug_run_id {
-        Some(raw_id) => {
-            let run_id = match RunId::new(raw_id.clone()) {
-                Ok(id) => id,
-                Err(e) => {
-                    eprintln!("error: invalid --debug-run-id: {e}");
-                    std::process::exit(3);
-                }
-            };
-            match ArtifactWriter::for_fixed_run(Path::new(".reportage"), &run_id) {
-                Ok(writer) => writer,
-                Err(e) => {
-                    eprintln!("error: {e}");
-                    std::process::exit(3);
-                }
+        Some(run_id) => match ArtifactWriter::for_fixed_run(Path::new(".reportage"), run_id) {
+            Ok(writer) => writer,
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(3);
             }
-        }
+        },
         None => ArtifactWriter::for_run(Path::new(".reportage")),
     };
     let manifest = writer.write_with_manifest(&result).unwrap_or_else(|e| {
@@ -413,6 +405,10 @@ fn main() {
     }
 
     std::process::exit(result.exit_code());
+}
+
+fn parse_debug_run_id(raw: &str) -> Result<RunId, RunIdError> {
+    RunId::new(raw)
 }
 
 fn determine_mode(cli: &Cli) -> InvocationMode {

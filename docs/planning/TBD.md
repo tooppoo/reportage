@@ -66,7 +66,7 @@ Artifacts should be generated from the beginning, but the exact schema should re
 
 ### Self-test run ID control
 
-`--debug-run-id <id>` was implemented in #24 as the hidden, internal-only option anticipated below, so that reportage's own file-assertion self-test could assert a deterministic artifact path (`.reportage/runs/<id>/result.json`). It is not a public stable interface: it is hidden from `--help`, and the runner refuses to silently overwrite an existing run directory for a fixed id.
+`--debug-run-id <id>` was implemented in #24 as the hidden, internal-only option anticipated below, so that reportage's own file-assertion self-test could assert a deterministic artifact path (`.reportage/runs/<id>/result.json`). It is not a public stable interface: it is hidden from `--help`, and the runner refuses to silently overwrite an existing run directory for a fixed id. An id that is not a single safe path component (empty, `.`/`..`, a path separator, or a control character) is a CLI usage error: clap rejects it with exit code `4` before any script is read or run.
 
 The public contract for run ID control remains TBD. Future options may include a built-in strategy such as UUID / counter / fixed value, or a run ID provider command that emits an ID for the runner to validate and use.
 
