@@ -145,6 +145,13 @@ Detecting unexpected evidence changes needs an approved baseline to compare agai
 
 A debug command that compares two explicitly chosen run artifact directories is a separate possibility. It would not be a test result.
 
+### Snapshot normalization policy gaps
+
+[The normalization policy](../design/testing/snapshot-normalization.md#policy) leaves two points undecided:
+
+- whether the snapshot suites should keep raw output for investigating a mismatch. They currently discard it;
+- whether a contract field, as opposed to a volatile value, may be replaced in a snapshot when another test verifies its concrete value. No annotation does this today.
+
 ### AI documentation discovery beyond `reportage references`
 
 `reportage references` is the implemented way to find version-matched documentation. These additional paths are undecided:

@@ -24,8 +24,10 @@ It is also not a general JSON Schema implementation, it never processes user-sup
 
 - Values are preserved unless an annotation says otherwise. Normalization removes execution-environment noise; it must not hide a contract change.
 - Status, diagnostic kind, code, severity and message, assertion outcomes, evidence structure, encodings, and locations should not be normalized.
-- A contract field may be replaced in a snapshot only when that case is not responsible for its value and another test verifies it.
-- The normalized snapshot must not be the only output available when raw output is needed to investigate a failure.
+
+A snapshot mismatch shows only normalized text; the suites do not keep the raw output.
+To see the observed values, run the fixture script with `reportage`.
+Whether the suites should keep raw output is [undecided](../../planning/TBD.md#snapshot-normalization-policy-gaps).
 
 ## Model
 
