@@ -21,7 +21,7 @@ use crate::diagnostic::DiagnosticCode;
 use std::fmt;
 
 /// The broad classification of a semantic rule. `runner-lifecycle`, `artifact`, and `diagnostic`
-/// concerns are owned elsewhere (see the ADR) and are deliberately not represented here.
+/// concerns are owned elsewhere (see spec/language/semantics/README.md) and are deliberately not represented here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuleCategory {
     Assertion,

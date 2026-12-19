@@ -80,7 +80,7 @@ A finalization hook should be considered after the base artifact model and comma
 
 ### Case-addressable coverage follow-ups
 
-[Issue #42](https://github.com/tooppoo/reportage/issues/42)'s first unit records raw coverage files per action (see [ADR](../adr/20261218T120000Z_case-addressable-coverage-evidence.md)) and proves it with Rust. Deferred:
+[Issue #42](https://github.com/tooppoo/reportage/issues/42)'s first unit records raw coverage files per action (see [Artifacts](../reference/artifacts.md#coverage-artifacts)) and proves it with Rust. Deferred:
 
 - `golang` and `typescript-c8-tsx` templates and examples writing into `REPORTAGE_COVERAGE_DIR`. Go's `GOCOVERDIR` fits directly. c8's report-oriented flow needs more thought;
 - a `reportage` command that builds `case -> executed lines` and `line -> executing cases` indexes. The Rust example recipe shows the computation with LLVM's own tools;
@@ -138,6 +138,26 @@ $ rellog init {
 Rejected for v0. The fundamental problems are shell syntax ambiguity, need for standalone assertion blocks at the initial checkpoint, and added syntactic exceptions. They are better addressed after v0 establishes a stable baseline.
 
 ## Later
+
+### Evidence baselines and approval
+
+Detecting unexpected evidence changes needs an approved baseline to compare against. How a baseline is stored, reviewed, approved, and refreshed is undecided; see [issue #48](https://github.com/tooppoo/reportage/issues/48).
+
+A debug command that compares two explicitly chosen run artifact directories is a separate possibility. It would not be a test result.
+
+### Snapshot normalization policy gaps
+
+[The normalization policy](../design/testing/snapshot-normalization.md#policy) leaves two points undecided:
+
+- whether the snapshot suites should keep raw output for investigating a mismatch. They currently discard it;
+- whether a contract field, as opposed to a volatile value, may be replaced in a snapshot when another test verifies its concrete value. No annotation does this today.
+
+### AI documentation discovery beyond `reportage references`
+
+`reportage references` is the implemented way to find version-matched documentation. These additional paths are undecided:
+
+- documentation URLs in JSON output or diagnostics ([issue #148](https://github.com/tooppoo/reportage/issues/148));
+- `llms.txt`, an MCP server, GitHub Pages, and LSP integration.
 
 ### Browser automation integration
 

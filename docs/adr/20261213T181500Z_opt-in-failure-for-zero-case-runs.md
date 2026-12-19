@@ -1,6 +1,5 @@
 # Opt-in failure for zero-case runs
 
-- Status: Accepted
 - Created: 2026-12-13T18:15:00Z
 
 ## Context

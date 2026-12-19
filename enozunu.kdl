@@ -39,6 +39,12 @@ enozunu config-version=1 {
         }
       }
 
+      skill "adr" {
+        local {
+          path "ai/skills/adr"
+        }
+      }
+
       skill "git-kura" {
         git {
           url "https://github.com/tooppoo/git-kura"
@@ -147,6 +153,10 @@ enozunu config-version=1 {
 
       use-skills "git-kura" {
         when "reviewing or changing files in a git-kura-managed repository"
+      }
+
+      use-skills "adr" {
+        when "about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them)"
       }
 
       use-skills "cli-design" {

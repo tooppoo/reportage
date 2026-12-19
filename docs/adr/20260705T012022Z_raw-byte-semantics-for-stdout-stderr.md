@@ -1,6 +1,5 @@
 # Adopt Raw Byte Semantics for stdout/stderr
 
-- Status: Accepted
 - Created: 2026-07-05T01:20:22Z
 
 ## Context

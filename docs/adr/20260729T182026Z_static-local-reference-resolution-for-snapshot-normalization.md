@@ -1,6 +1,5 @@
 # Static Local Reference Resolution for Snapshot Normalization
 
-- Status: Accepted
 - Created: 2026-07-29T18:20:26Z
 
 ## Context

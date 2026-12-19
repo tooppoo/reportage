@@ -1,6 +1,5 @@
 # Config-Driven Command Registration and Exec Path Resolution
 
-- Status: Accepted
 - Created: 2026-07-07T17:38:09Z
 
 ## Context

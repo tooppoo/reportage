@@ -1,6 +1,5 @@
 # Workspace Path Literal Syntax
 
-- Status: Accepted
 - Created: 2026-07-06T16:00:00Z
 
 ## Context

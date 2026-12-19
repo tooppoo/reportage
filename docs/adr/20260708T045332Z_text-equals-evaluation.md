@@ -1,7 +1,6 @@
 
 # `text_equals` Evaluation
 
-- Status: Accepted
 - Created: 2026-07-08T04:53:32Z
 
 ## Context

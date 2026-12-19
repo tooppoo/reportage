@@ -1,6 +1,5 @@
 # Use POSIX Shell Execution and PATH Shims in v0
 
-- Status: Accepted
 - Created: 2026-06-27T10:05:00Z
 
 ## Context

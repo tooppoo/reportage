@@ -1,6 +1,5 @@
 # Phase-Aware Step Origin in the JSON Contracts
 
-- Status: Accepted
 - Created: 2026-08-08T14:00:00Z
 
 Follows [ADR: `before_each` Is a Case-Local Setup Phase](20260806T090000Z_before-each-case-local-setup-phase.md), which decided that results carry a phase-aware step origin, and revises two consequences of [ADR: Canonical Artifact Run Result Manifest](20260708T130500Z_artifact-run-result-canonical-manifest.md).

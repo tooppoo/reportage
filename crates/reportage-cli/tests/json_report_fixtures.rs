@@ -598,8 +598,7 @@ fn snapshots_for_json_report_fixtures_are_current() {
 // ---------------------------------------------------------------------------
 // Human/JSON semantic parity
 //
-// Per docs/adr/20260707T050100Z_json-output-schema-and-validation-policy.md, this compares
-// against the semantic information inventory (status, diagnostic code), not display wording.
+// This compares against the semantic information inventory (status, diagnostic code), not display wording.
 // ---------------------------------------------------------------------------
 
 #[test]

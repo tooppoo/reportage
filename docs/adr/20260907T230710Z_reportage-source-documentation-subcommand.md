@@ -1,7 +1,8 @@
 # Reportage-Source Documentation Is Its Own Subcommand
 
-- Status: Proposed
 - Created: 2026-09-07T23:07:10Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#258](https://github.com/tooppoo/reportage/pull/258), which implemented it for issue [#257](https://github.com/tooppoo/reportage/issues/257).
 
 ## Context
 
@@ -35,8 +36,6 @@ Options that are independent of the projection — `--format`, `--layout`, `--ti
 The migration is staged: `docs-reportage` is introduced first with the existing generation behind it, while `docs` keeps producing the same document until the product-facing generation replaces it.
 During that interval the two subcommands generate identical output.
 This is a transitional state, not a supported equivalence: nothing may be built on `docs` and `docs-reportage` agreeing.
-
-> **Update (2026-09-14, issue [#257](https://github.com/tooppoo/reportage/issues/257)):** the staged migration is complete. `docs` now generates the product-facing projection described in [ADR: Product Document Serialization](20260914T161520Z_product-document-serialization.md), so the two subcommands no longer produce identical output.
 
 ## Alternatives Considered
 
@@ -81,3 +80,7 @@ Rejected: the two have different audiences and different output destinations, an
 - [ADR: Markdown Documentation Format](20260723T143711Z_markdown-documentation-format.md)
 - [ADR: Product Documentation Projection](20260908T131134Z_product-documentation-projection.md)
 - [Documentation generation reference](../reference/docs-generation.md)
+
+## Subsequent Decisions
+
+- [Product Document Serialization](20260914T161520Z_product-document-serialization.md) completes the staged migration: `docs` generates the product-facing projection, so the two subcommands no longer produce identical output.

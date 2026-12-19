@@ -34,6 +34,17 @@
       "target_path": ".claude/skills/git-kura"
     },
     {
+      "source_name": "adr",
+      "kind": "skill",
+      "source": {
+        "type": "local",
+        "path": "ai/skills/adr",
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/298/ai/skills/adr"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/adr"
+    },
+    {
       "source_name": "cli-design",
       "kind": "skill",
       "source": {
@@ -272,6 +283,17 @@
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/git-kura"
+    },
+    {
+      "source_name": "adr",
+      "kind": "skill",
+      "source": {
+        "type": "local",
+        "path": "ai/skills/adr",
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/298/ai/skills/adr"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/adr"
     },
     {
       "source_name": "cli-design",

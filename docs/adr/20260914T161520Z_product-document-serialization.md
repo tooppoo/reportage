@@ -1,7 +1,8 @@
 # Product Document Serialization
 
-- Status: Proposed
 - Created: 2026-09-14T16:15:20Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#261](https://github.com/tooppoo/reportage/pull/261), which implemented it for issue [#257](https://github.com/tooppoo/reportage/issues/257).
 
 ## Context
 

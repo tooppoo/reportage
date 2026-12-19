@@ -1,6 +1,5 @@
 # Action and Assertion Separation
 
-- Status: Superseded by [20260627T120200Z use-assertion-blocks-and-checkpoint-based-assertion-model](20260627T120200Z_use-assertion-blocks-and-checkpoint-based-assertion-model.md)
 - Created: 2026-06-27T12:01:00Z
 
 ## Context
@@ -93,3 +92,7 @@ Phased execution — running all actions first and then evaluating all assertion
 ### Neutral Consequences
 
 - This separation is visible to users: forgetting `assert exit` is a detected error, not a silent pass.
+
+## Subsequent Decisions
+
+- [Use Assertion Blocks and Checkpoint-Based Assertion Model](20260627T120200Z_use-assertion-blocks-and-checkpoint-based-assertion-model.md) replaces the assertion syntax and model.

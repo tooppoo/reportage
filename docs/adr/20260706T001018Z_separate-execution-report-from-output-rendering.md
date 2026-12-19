@@ -1,6 +1,5 @@
 # Separate ExecutionReport from Output Rendering
 
-- Status: Accepted
 - Created: 2026-07-06T00:10:18Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Preserve source_path in Case Results and Artifacts
 
-- Status: Accepted
 - Created: 2026-06-28T00:02:00Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Introduce Stable Diagnostic Codes for Parser and Validator Errors
 
-- Status: Accepted
 - Created: 2026-07-01T06:00:00Z
 
 ## Context

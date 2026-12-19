@@ -8,7 +8,7 @@ Rust unit and focused tests verify reportage's internal models directly, without
 
 ## What belongs here
 
-- **Parser.** Grammar acceptance/rejection for inline script fragments, in [`crates/reportage-core/src/parser.rs`](../../../crates/reportage-core/src/parser.rs).
+- **Parser.** Grammar acceptance/rejection for inline script fragments, in [`crates/reportage-core/src/parser/mod.rs`](../../../crates/reportage-core/src/parser/mod.rs).
 - **AST / model.** Structural shape of parsed constructs (`Case`, `Step`, `Expectation`, matchers, literals) as produced by the parser, also in `parser.rs` and [`crates/reportage-core/src/model.rs`](../../../crates/reportage-core/src/model.rs).
 - **Semantic evaluator.** Evaluation of expectations and logical composition (`all`/`any`/`not`) against a workspace/process state, in [`crates/reportage-core/src/semantic.rs`](../../../crates/reportage-core/src/semantic.rs) and [`crates/reportage-core/src/evaluator/mod.rs`](../../../crates/reportage-core/src/evaluator/mod.rs).
 - **Expectation evaluator.** Checkpoint-based evaluation of individual expectations (exit, stdout/stderr, file/dir, contents-equals), in [`crates/reportage-core/src/evaluator/expectation.rs`](../../../crates/reportage-core/src/evaluator/expectation.rs) and [`crates/reportage-core/src/contents_diagnostic.rs`](../../../crates/reportage-core/src/contents_diagnostic.rs).

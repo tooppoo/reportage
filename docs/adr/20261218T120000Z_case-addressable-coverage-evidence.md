@@ -1,6 +1,5 @@
 # Record raw coverage files against the action that produced them
 
-- Status: Accepted
 - Created: 2026-12-18T12:00:00Z
 
 ## Context

@@ -2,13 +2,13 @@
 
 This section is for maintainers of reportage. It preserves the knowledge the implementation cannot express: why the project exists, what constraints its architecture must keep, which technical directions were accepted, and how the project tests itself.
 
-For the exact behavior contracts these decisions produced, see [the reference section](../reference/README.md). For the rationale behind individual decisions, see the ADRs under [`adr/`](../adr/README.md).
+For the exact behavior contracts these decisions produced, see [the reference section](../reference/README.md). The constraints that apply today are stated in this section. [ADRs](../adr/README.md) are historical records for investigating a past decision; they add no constraints of their own.
 
 ## Documents
 
 - [Philosophy](philosophy.md): the design principles behind the v0 direction — what reportage is, what it deliberately is not, and the reasoning that shapes the DSL and runtime. Read this first when judging whether a proposed feature fits.
-- [Design principles](design-principles.md): the structural cost constraints — thin core, transparent shims, opt-in adapters, post-processing analysis. Read this before adding a capability to the core runner.
-- [v0 technical selection](v0-technical-selection.md): the accepted v0 technical direction at a glance, with links to the detailed specifications.
+- [Design principles](design-principles.md): the structural cost constraints — thin core, transparent shims, opt-in adapters, post-processing analysis — and the internal layer boundaries. Read this before adding a capability to the core runner or moving responsibility between modules.
+- [v0 technical selection](v0-technical-selection.md): the current v0 technical direction at a glance, with links to the detailed specifications, and the release units.
 
 ## Testing strategy
 

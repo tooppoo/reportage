@@ -1,7 +1,6 @@
 
 # Line and Inline Comments
 
-- Status: Superseded by [20260705T184047Z_use-hash-comment-marker.md](20260705T184047Z_use-hash-comment-marker.md)
 - Created: 2026-07-02T03:24:58Z
 
 ## Context
@@ -78,3 +77,7 @@ Rejected. Action lines are opaque shell command text (`sh -c`); a legitimate com
 ### Neutral Consequences
 
 - This ADR does not add comment preservation for formatting tools, nor does it change how `docs/syntax.md` presents the grammar beyond the new rules themselves (regenerated via `just lang-docs-gen`).
+
+## Subsequent Decisions
+
+- [Use `#` as the Comment Marker](20260705T184047Z_use-hash-comment-marker.md) changes the comment marker and the start-of-comment rule.

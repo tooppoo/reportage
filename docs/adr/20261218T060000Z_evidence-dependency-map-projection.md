@@ -1,6 +1,5 @@
 # Derive the evidence dependency map from the canonical manifest
 
-- Status: Accepted
 - Created: 2026-12-18T06:00:00Z
 
 ## Context

@@ -1,6 +1,5 @@
 # JSON Schema-Driven Snapshot Normalization Foundation
 
-- Status: Accepted
 - Created: 2026-07-23T16:01:17Z
 
 ## Context

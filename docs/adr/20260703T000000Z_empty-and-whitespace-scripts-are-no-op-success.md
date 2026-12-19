@@ -1,6 +1,5 @@
 # Treat empty and whitespace-only scripts as no-op success
 
-- Status: Accepted
 - Created: 2026-07-03T00:00:00Z
 
 ## Context

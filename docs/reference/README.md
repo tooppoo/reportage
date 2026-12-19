@@ -31,6 +31,6 @@ Documents here are either generated from an executable source, mechanically chec
 - [Parse diagnostics](diagnostics.md): the stable `parse.*` diagnostic code system and its compatibility policy.
 - [Semantic and assertion diagnostics](semantic-diagnostics.md): the `semantic.*`, `assertion.*`, and `step.*` namespaces, severity, locations, and details stability. This is a specification; parts may not yet be applied to CLI rendering.
 
-## Decision rationale
+## Background
 
-The reference documents state what holds; the reason a contract was chosen lives in the ADRs under [`adr/`](../adr/README.md), linked from each document where relevant.
+The documents in this section and the contracts under [`spec/`](../../spec/) are complete without the ADRs some of them link to. Those links are background: they record why a contract was chosen at the time, and do not add to or override what is stated here. See [the ADR guide](../adr/README.md).

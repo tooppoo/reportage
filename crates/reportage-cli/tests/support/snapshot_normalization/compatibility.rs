@@ -137,9 +137,9 @@ fn dynamic_reference(node: &ReachedNode<'_>) -> Result<(), PreparationError> {
 ///
 /// The traversal treats `items` as describing every element of the array. With `prefixItems`
 /// present, Draft 2020-12 applies `items` only to elements after the tuple prefix, so an annotation
-/// below `items` would be collected for positions it does not describe. Required by
-/// docs/adr/20260723T160117Z_json-schema-driven-snapshot-normalization-foundation.md, which also
-/// asks that supporting tuples later be this rule's removal plus a dedicated collector.
+/// below `items` would be collected for positions it does not describe. Supporting
+/// tuples later means removing this rule and adding a dedicated collector; see
+/// docs/design/testing/snapshot-normalization.md.
 fn tuple_items(node: &ReachedNode<'_>) -> Result<(), PreparationError> {
     let Some(prefix_items) = node.members.get(PREFIX_ITEMS_KEYWORD) else {
         return Ok(());

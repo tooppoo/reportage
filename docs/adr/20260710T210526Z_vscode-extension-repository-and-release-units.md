@@ -1,6 +1,5 @@
 # VS Code Extension Repository and Release Units
 
-- Status: Accepted
 - Created: 2026-07-10T21:05:26Z
 
 ## Context

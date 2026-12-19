@@ -29,7 +29,7 @@ Everything else is shared. The projection is implemented as a document transform
 
 `schema.internal.json` is the only file to edit. `schema.json` is generated from it by `just schema-artifacts-gen` and must never be hand-edited; `just schema-artifacts-check`, which `just check` runs, fails when the committed file drifts from what the internal source generates.
 
-The two documents are identical apart from the `x-reportage-snapshot` snapshot normalization metadata, which the internal source carries and the generated public schema does not. `schema.internal.json` is repository tooling input rather than an external compatibility contract: its annotations and its path may change whenever the repository's own tooling needs change. See [`docs/adr/20260727T151234Z_json-schema-artifact-generation.md`](../../../docs/adr/20260727T151234Z_json-schema-artifact-generation.md).
+The two documents are identical apart from the `x-reportage-snapshot` snapshot normalization metadata, which the internal source carries and the generated public schema does not. `schema.internal.json` is repository tooling input rather than an external compatibility contract: its annotations and its path may change whenever the repository's own tooling needs change.
 
 ### Validation
 
@@ -37,7 +37,7 @@ CI validates each representative fixture run's `result.json` against this schema
 
 Two further suites check properties the schema does not state: [`crates/reportage-cli/tests/run_result_fixtures.rs`](../../../crates/reportage-cli/tests/run_result_fixtures.rs) deserialises the manifest into the typed Rust structs of [`crates/reportage-cli/tests/run_result_fixtures/typed_consumer_model.rs`](../../../crates/reportage-cli/tests/run_result_fixtures/typed_consumer_model.rs) as a consumer compatibility test, and checks evidence integrity, document-local invariants, and projection parity. [`crates/reportage-cli/tests/json_contract_schemas.rs`](../../../crates/reportage-cli/tests/json_contract_schemas.rs) validates the schema documents themselves and exercises each JSON Schema keyword the contract relies on against hand-built valid and invalid instances.
 
-Because `result.json` is the canonical manifest, the typed consumer structs model the full stable contract this schema defines — every expectation kind, observation enum, and diagnostic shape — not only the shapes the representative fixtures happen to exercise. That is a requirement on the Rust consumer model; contract coverage itself comes from the schema validator. See [`docs/adr/20260728T092956Z_json-contract-validation-policy.md`](../../../docs/adr/20260728T092956Z_json-contract-validation-policy.md) for what CI does and does not guarantee.
+Because `result.json` is the canonical manifest, the typed consumer structs model the full stable contract this schema defines — every expectation kind, observation enum, and diagnostic shape — not only the shapes the representative fixtures happen to exercise. That is a requirement on the Rust consumer model; contract coverage itself comes from the schema validator. [What CI guarantees](../../output/json-report/README.md#what-ci-guarantees) is the same for both contracts.
 
 ## Representative fixtures
 
@@ -62,11 +62,16 @@ The scenarios `tests/fixtures/json_report/` also requires are a subset of these,
 
 ## Compatibility
 
-The pre-#102 artifact `result.json` (snake_case, inline base64 stream envelopes, `result: pass|fail|script_error`) was an early v0 experimental contract. Issue #102 replaced it with this canonical schema as a deliberate breaking change; see [`docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md`](../../../docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md). The schema remains v0-experimental until the stabilization milestones in [`docs/reference/artifacts.md`](../../../docs/reference/artifacts.md).
+The pre-#102 artifact `result.json` (snake_case, inline base64 stream envelopes, `result: pass|fail|script_error`) was an early v0 experimental contract. Issue #102 replaced it with this canonical schema as a deliberate breaking change. The schema remains v0-experimental until the stabilization milestones in [`docs/reference/artifacts.md`](../../../docs/reference/artifacts.md).
 
-## Decision records
+`schemaVersion` follows [the bump rule shared by both contracts](../../output/json-report/README.md#versioning). Document-local ids are not stable across runs.
+
+## Background
+
+These records explain how the contract came about. They are not part of it.
 
 - [`docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md`](../../../docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md) — artifact bundle as canonical record; `result.json` as canonical manifest; `--format=json` as stdout-safe projection; evidence reference policy.
+- [`docs/adr/20260727T151234Z_json-schema-artifact-generation.md`](../../../docs/adr/20260727T151234Z_json-schema-artifact-generation.md) — why the public schema is generated from an internal one.
 - [`docs/adr/20260728T092956Z_json-contract-validation-policy.md`](../../../docs/adr/20260728T092956Z_json-contract-validation-policy.md) — how this contract is validated in CI, and the boundary between schema validation, consumer compatibility, and domain invariants.
 - [`docs/adr/20260707T045900Z_json-output-as-structured-execution-report.md`](../../../docs/adr/20260707T045900Z_json-output-as-structured-execution-report.md) — the diagnostic/failure model both contracts share.
 - [`docs/adr/20260707T050000Z_json-stdout-and-captured-output-artifact-contract.md`](../../../docs/adr/20260707T050000Z_json-stdout-and-captured-output-artifact-contract.md) — CLI stdout vs. captured stdout/stderr; artifact reference policy.

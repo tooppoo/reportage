@@ -1,6 +1,5 @@
 # `before_each` Is Write-Only Case-Local Setup
 
-- Status: Superseded by [20260806T090000Z_before-each-case-local-setup-phase.md](20260806T090000Z_before-each-case-local-setup-phase.md)
 - Created: 2026-07-23T12:00:00Z
 
 ## Context
@@ -88,3 +87,7 @@ Rejected: precondition assertions at the top of a case body could then not obser
 
 - `before_each` failure is a runtime step error for the concrete case being set up, attributed to the module-level block by message (with no case body step index).
 - `before_all`, `after_each`, `after_all`, module-scope parameters, and variant-binding access from `before_each` remain out of scope, unchanged by this decision.
+
+## Subsequent Decisions
+
+- [`before_each` Is a Case-Local Setup Phase](20260806T090000Z_before-each-case-local-setup-phase.md) replaces this decision: `before_each` accepts actions and assertions.

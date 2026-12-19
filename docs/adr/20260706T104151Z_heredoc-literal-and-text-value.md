@@ -1,7 +1,6 @@
 
 # Heredoc Literal Naming, and `text_literal` / `TextValue`
 
-- Status: Accepted
 - Created: 2026-07-06T10:41:51Z
 
 ## Context

@@ -39,6 +39,7 @@
 
 - When requirements or consequential design decisions need clarification or stress-testing, always use the `grilling` skill.
 - When reviewing or changing files in a git-kura-managed repository, always use the `git-kura` skill.
+- When about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them), always use the `adr` skill.
 - When designing, modifying, or reviewing CLI interfaces, always use the `cli-design` skill.
 - When encountering noteworthy behavior while using designated CLI tools, always use the `cli-feedback` skill.
 - When verifying behavior governed by invariants, general properties, or stateful operation sequences, always use the `property-based-testing` skill.

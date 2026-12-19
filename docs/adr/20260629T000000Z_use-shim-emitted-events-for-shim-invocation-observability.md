@@ -1,6 +1,5 @@
 # Use shim-emitted events for shim invocation observability
 
-- Status: Accepted
 - Created: 2026-06-29T00:00:00Z
 
 ## Context

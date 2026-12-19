@@ -1,6 +1,5 @@
 # Shim Scaffold Command
 
-- Status: Accepted
 - Created: 2026-07-08T06:21:46Z
 
 ## Context

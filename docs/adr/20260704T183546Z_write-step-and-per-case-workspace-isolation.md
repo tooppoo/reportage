@@ -1,6 +1,5 @@
 # Adopt `write` Step, Fenced Raw Text Block, and Real Per-Case Workspace Isolation
 
-- Status: Accepted
 - Created: 2026-07-04T18:35:46Z
 
 ## Context
@@ -159,3 +158,7 @@ Considered and rejected during implementation. It would make `write`'s create-on
 - Variable expansion / template blocks remain unresolved and are explicitly deferred to #71; `write`'s raw text block ships without prejudging that decision.
 - `before_each` still does not exist in v0; this ADR only makes `write` usable inside a `case` body, not inside a not-yet-implemented `before_each` block.
 - Binary fixtures, file mode / executable bit, symlink creation via `write`, append mode, and bulk repository fixture import remain out of scope, unchanged from the issue's stated non-goals.
+
+## Subsequent Decisions
+
+- [Give `write` an Optional POSIX File Mode](20260824T140000Z_write-step-posix-file-mode.md) adds file modes, which this record lists as out of scope.

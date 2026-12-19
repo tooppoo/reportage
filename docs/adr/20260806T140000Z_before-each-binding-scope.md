@@ -1,6 +1,5 @@
 # Runtime Evidence Binding Scope Across `before_each` and the Case Body
 
-- Status: Accepted
 - Created: 2026-08-06T14:00:00Z
 
 Follows [ADR: `before_each` Is a Case-Local Setup Phase](20260806T090000Z_before-each-case-local-setup-phase.md), which deferred this decision.

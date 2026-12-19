@@ -21,6 +21,7 @@ Apply it to changes that affect any of the following:
 
 For a repository change, start with [the generated AI reading order](../../../docs/ai/reading-order.generated.md) and read the local documents it lists.
 The checked-out files describe the current repository revision, including unreleased changes.
+ADRs under `docs/adr/` are historical records, not references for this work; do not read them unless the reason for a past decision is itself in question.
 
 For an installed reportage version, run `reportage references --format=json` and read the returned `documents[].urls.ai` entries in order.
 Do not use `reportage docs` for reference discovery: that command generates documentation from `.repor` sources.

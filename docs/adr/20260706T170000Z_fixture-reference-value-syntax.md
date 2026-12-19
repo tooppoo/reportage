@@ -1,6 +1,5 @@
 # Fixture Reference Value Syntax
 
-- Status: Accepted
 - Created: 2026-07-06T17:00:00Z
 
 ## Context

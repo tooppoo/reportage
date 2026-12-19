@@ -15,7 +15,6 @@ Reportage's semantics are split across several documents by responsibility, rath
 | Language semantic rules — value literals, expectations, assertion evaluation, logical composition | This document (below), and the generated semantic rule catalog at [`semantic-rules.md`](semantic-rules.md). |
 | Artifact / result JSON semantics | [Artifacts](artifacts.md) and [the JSON execution report contract](../../spec/output/json-report/README.md) |
 | Diagnostics | [Parse diagnostics](diagnostics.md) and [Semantic and assertion diagnostics](semantic-diagnostics.md) |
-| Rationale for individual decisions | [`adr/`](../adr/README.md) |
 | Deferred / undecided items | [Deferred topics](../planning/TBD.md) |
 
 The sections below cover language semantic rules that have not yet moved to the generated catalog: parameter bindings, assertion blocks, value literals, text literals, the `write` step, expectations, logical composition, evidence requirements, file/directory assertions, and `jq` assertions.

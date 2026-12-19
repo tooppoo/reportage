@@ -2,7 +2,7 @@
 
 ## How this tree is organized
 
-Documents are separated by audience and by role, so each substantive fact has exactly one home:
+Documents are separated by audience and by role, so each substantive fact has exactly one home. Current behavior is defined by [`spec/`](../spec/) and `reference/`, and current design constraints by `design/`:
 
 | Section | Audience | Contains |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Documents are separated by audience and by role, so each substantive fact has ex
 | [`design/`](design/README.md) | Maintainers | Philosophy, design principles, technical selection, and testing strategy — the why behind the contracts. |
 | [`planning/`](planning/TBD.md) | Maintainers | Intentionally deferred features and undecided topics. Nothing here is implemented behavior. |
 | [`ai/`](ai/README.md) | AI agents | A thin navigation layer: reading order, authoring constraints, and validation steps. Not a specification. |
-| [`adr/`](adr/README.md) | Maintainers | Architecture decision records: the context, alternatives, and trade-offs behind durable decisions. |
+| [`adr/`](adr/README.md) | Anyone investigating a past decision | Historical records: the context, alternatives, and trade-offs at the time a decision was made. Not current policy, and not part of any reading path below. |
 
 ## Generated documents
 
@@ -27,5 +27,7 @@ edit their sources and regenerate, never the files themselves.
 
 - New to reportage: start at [the user guide index](guide/README.md).
 - Need the exact behavior of a construct or command: start at [the reference index](reference/README.md).
-- Changing reportage itself: start at [the design index](design/README.md), then the ADRs under [`adr/`](adr/README.md).
+- Changing reportage itself: start at [the design index](design/README.md) for constraints, and [the reference index](reference/README.md) for the contracts to preserve.
 - An AI agent writing `.repor` files: start at [the AI guide](ai/README.md).
+
+None of these paths needs an ADR. Read one only for a specific reason, such as finding out why a decision was made or which alternatives were rejected; [the ADR guide](adr/README.md) gives the rules.

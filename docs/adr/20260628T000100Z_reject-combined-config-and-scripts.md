@@ -1,6 +1,5 @@
 # Reject Combining --config with Explicit Script Arguments
 
-- Status: Superseded by [20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md](20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md)
 - Created: 2026-06-28T00:01:00Z
 
 ## Context
@@ -35,3 +34,7 @@ Allowing combined mode would let users add extra scripts to a configured suite. 
 ### Neutral Consequences
 
 - The restriction may be lifted in a future version once real use cases justify it.
+
+## Subsequent Decisions
+
+- [Reject Combined Config and Scripts as a CLI Usage Error](20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md) changes how the rejection is classified: a CLI usage error with exit code `4`.

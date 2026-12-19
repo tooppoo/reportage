@@ -1,6 +1,5 @@
 # Semantics Documentation Strategy and Semantic Rule Coverage
 
-- Status: Accepted
 - Created: 2026-07-08T06:15:00Z
 
 ## Context

@@ -1,13 +1,9 @@
 
 # Tag-Based GitHub URLs and `reportage docs` as the v0 AI Documentation Discovery Path
 
-- Status: Proposed
 - Created: 2026-07-08T18:00:00Z
 
-> **Update (2026-07-11, issue #166):**
-> [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md) updates two spellings in this ADR:
-> the discovery command is now `reportage references` (with `docs` reserved for a future documentation generation command), and version tags carry no `v` prefix (`version = 0.1.0` → `tag = 0.1.0`, so `tool.tag == tool.version`).
-> Every other decision recorded here — tag-based URLs, the human URL / AI-readable URL distinction, side-effect-free discovery, no `latest`/`main` URLs, `--format=json`, and the short `--help` pointer — remains in force.
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#149](https://github.com/tooppoo/reportage/pull/149) for issues [#136](https://github.com/tooppoo/reportage/issues/136) and [#137](https://github.com/tooppoo/reportage/issues/137). The PR description says the marker was carried over from the draft in the issue comments.
 
 ## Context
 
@@ -110,3 +106,7 @@ Rejected. `reportage docs` is already the discovery command, and a second flag s
 - [#136](https://github.com/tooppoo/reportage/issues/136)
 - [#137](https://github.com/tooppoo/reportage/issues/137)
 - [#142](https://github.com/tooppoo/reportage/issues/142)
+
+## Subsequent Decisions
+
+- [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md) renames the discovery command called `reportage docs` here to `reportage references`, and drops the `v` prefix from version tags.

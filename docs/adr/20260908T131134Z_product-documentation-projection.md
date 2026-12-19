@@ -1,7 +1,8 @@
 # Product Documentation Projection
 
-- Status: Proposed
 - Created: 2026-09-08T13:11:34Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#259](https://github.com/tooppoo/reportage/pull/259), which implemented it for issue [#257](https://github.com/tooppoo/reportage/issues/257).
 
 ## Context
 

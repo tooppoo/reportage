@@ -1,6 +1,5 @@
 # Separate Filesystem Observation from Expectation Comparison
 
-- Status: Accepted
 - Created: 2026-07-25T01:51:00Z
 
 ## Context

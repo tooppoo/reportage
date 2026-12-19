@@ -1,7 +1,8 @@
 # Snapshot Normalization Policy
 
-- Status: Proposed
 - Created: 2026-07-08T12:59:40Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#139](https://github.com/tooppoo/reportage/pull/139) for issue [#113](https://github.com/tooppoo/reportage/issues/113). How baselines are approved was left to issue [#48](https://github.com/tooppoo/reportage/issues/48), which is still open.
 
 ## Context
 
@@ -166,3 +167,7 @@ The specification must keep those risks distinguishable.
 - JSON output normalization can be the first implementation target.
 - The general policy remains applicable to non-JSON evidence later.
 - Approval mode remains a separate workflow concern handled by #48.
+
+## Subsequent Decisions
+
+- [JSON Schema-Driven Snapshot Normalization Foundation](20260723T160117Z_json-schema-driven-snapshot-normalization-foundation.md) leaves requiredness to contract validation, so normalization has no required or optional targets.

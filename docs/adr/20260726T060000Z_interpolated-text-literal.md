@@ -1,6 +1,5 @@
 # Interpolated text literals
 
-- Status: Accepted
 - Created: 2026-07-26T06:00:00Z
 
 ## Context

@@ -1,6 +1,5 @@
 # No Native Windows Execution in v0
 
-- Status: Accepted
 - Created: 2026-06-27T12:00:00Z
 
 ## Context

@@ -1,7 +1,6 @@
 
 # String Literal Escape Sequences and Raw Newline Rejection
 
-- Status: Accepted
 - Created: 2026-07-01T21:46:58Z
 
 ## Context

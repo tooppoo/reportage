@@ -1,6 +1,5 @@
 # JSON Contract Validation Policy
 
-- Status: Accepted
 - Created: 2026-07-28T09:29:56Z
 
 ## Context

@@ -1,18 +1,19 @@
 
 # Title
 
-- Status: Proposed
 - Created: YYYY-MM-DDTHH:MM:SSZ
 
 ## Context
 
 Describe the problem, constraints, requirements, and relevant background.
 
-Explain why this decision needs to be recorded as an ADR rather than only discussed in an issue or pull request.
+State the assumptions the decision rests on, and the background that the current specification, design documents, and code cannot show.
 
 ## Decision
 
 State the decision clearly.
+
+Link to the documents under `spec/`, `docs/reference/`, or `docs/design/` that state the resulting contract or constraint. If the decision changes an earlier one, link to it and state how far the change reaches.
 
 Use examples where they make the decision concrete.
 

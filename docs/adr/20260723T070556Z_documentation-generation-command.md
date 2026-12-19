@@ -1,8 +1,9 @@
 
 # Documentation Generation Command
 
-- Status: Proposed
 - Created: 2026-07-23T07:05:56Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#189](https://github.com/tooppoo/reportage/pull/189), which implemented it for issue [#170](https://github.com/tooppoo/reportage/issues/170).
 
 ## Context
 
@@ -151,3 +152,7 @@ Rejected: the repository's exit code policy requires distinguishable categories,
 - [ADR: Parser Returns Source-Level Model](20260712T090000Z_parser-returns-source-level-model.md)
 - [Documentation generation reference](../reference/docs-generation.md)
 - [Exit codes reference](../reference/exit-codes.md)
+
+## Subsequent Decisions
+
+- [Reportage-Source Documentation Is Its Own Subcommand](20260907T230710Z_reportage-source-documentation-subcommand.md) moves the source-oriented generation described here to `reportage docs-reportage`.

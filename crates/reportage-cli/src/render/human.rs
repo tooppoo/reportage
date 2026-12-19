@@ -105,7 +105,7 @@ fn print_results(result: &ExecutionReport) {
         }
 
         // For failing cases, show observed shim invocations so the resolved shim path and target invocation are visible in diagnostics.
-        // See ADR 20260628T210000Z_shim-invocation-event-side-channel.
+        // See docs/reference/shim-event-protocol.md.
         if matches!(&case.status, CaseStatus::Fail | CaseStatus::RuntimeError(_)) {
             for action in &case.actions {
                 for ev in &action.result.shim_invocations {

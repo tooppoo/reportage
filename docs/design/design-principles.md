@@ -75,6 +75,16 @@ The default execution path must not implicitly perform work proportional to:
 
 Any operation with those costs must be explicit and isolated behind an adapter, evaluator, reporter, or other opt-in extension point.
 
+## Internal layer boundaries
+
+These dependency directions keep each responsibility in one place. New code must preserve them.
+
+- **Execution does not render.** The runner produces one `ExecutionReport` and knows nothing about output formats. Each renderer reads that report, so adding or changing an output format does not change how a run executes, and no format can state something the report does not.
+- **Observation does not know expectations.** Filesystem observation in the evaluator takes only the workspace root and the subject path, and returns what it found: a missing path, the wrong type, an unreadable subject, or the raw content. Decoding, comparison, pass/fail decisions, and result construction belong to the expectation layer. The dependency goes from expectation to observation, never back.
+- **Repository tooling stays out of the product.** Maintenance tasks such as schema artifact generation live in the unpublished `xtask` crate, so they add no dependency, binary, or public API to the shipped crates.
+
+The boundary between the source-level model and the execution model is described in [the execution model reference](../reference/execution-model.md).
+
 ## Shims: transparent PATH proxies
 
 A shim exists to route command execution without changing the user's scenario syntax. It should behave as a transparent PATH proxy.

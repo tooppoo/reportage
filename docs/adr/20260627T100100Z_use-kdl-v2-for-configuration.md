@@ -1,6 +1,5 @@
 # Use KDL v2 for Configuration
 
-- Status: Accepted
 - Created: 2026-06-27T10:01:00Z
 
 ## Context

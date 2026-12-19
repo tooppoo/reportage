@@ -1,7 +1,8 @@
 # Add command invocation contracts to the E2E assertion DSL
 
-- Status: Rejected
 - Created: 2026-07-01T04:18:11Z
+
+The title names the option that was considered. It was not adopted.
 
 ## Context
 
