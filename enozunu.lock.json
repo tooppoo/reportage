@@ -7,7 +7,7 @@
         "type": "branch",
         "value": "main"
       },
-      "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+      "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
     },
     {
       "url": "https://github.com/mattpocock/skills",
@@ -15,7 +15,7 @@
         "type": "branch",
         "value": "main"
       },
-      "resolved_revision": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
+      "resolved_revision": "349eb107553f051004ac8fb48323ba4e0e804193"
     },
     {
       "url": "https://github.com/tooppoo/catalog-agent-tools",
@@ -31,7 +31,7 @@
         "type": "branch",
         "value": "main"
       },
-      "resolved_revision": "f52f9f4d6fb3c3e3ca31550634ab5011bbb56fe0"
+      "resolved_revision": "f0258c3258ba6f79eed6d78fc1ad266445feff79"
     }
   ]
 }
