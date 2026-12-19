@@ -12,7 +12,7 @@
           "value": "main"
         },
         "path": "skills/productivity/grilling",
-        "resolved_revision": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
+        "resolved_revision": "349eb107553f051004ac8fb48323ba4e0e804193"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/grilling"
@@ -28,7 +28,7 @@
           "value": "main"
         },
         "path": "tools/skills/claude",
-        "resolved_revision": "f52f9f4d6fb3c3e3ca31550634ab5011bbb56fe0"
+        "resolved_revision": "f0258c3258ba6f79eed6d78fc1ad266445feff79"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/git-kura"
@@ -39,7 +39,7 @@
       "source": {
         "type": "local",
         "path": "ai/skills/adr",
-        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/298/ai/skills/adr"
+        "resolved_path": "/home/agent/workspace/repo/ai/skills/adr"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/adr"
@@ -119,7 +119,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-laziness-protocol",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-laziness-protocol"
@@ -135,7 +135,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-subtract-before-you-add",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-subtract-before-you-add"
@@ -151,7 +151,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-encode-lessons-in-structure",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-encode-lessons-in-structure"
@@ -167,7 +167,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-test-behavior-not-implementation",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-test-behavior-not-implementation"
@@ -183,7 +183,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-sequence-verifiable-units",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-sequence-verifiable-units"
@@ -199,7 +199,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-prove-it-works",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-prove-it-works"
@@ -215,7 +215,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-model-the-domain",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-model-the-domain"
@@ -231,7 +231,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-type-system-discipline",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/principle-type-system-discipline"
@@ -263,7 +263,7 @@
           "value": "main"
         },
         "path": "skills/productivity/grilling",
-        "resolved_revision": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3"
+        "resolved_revision": "349eb107553f051004ac8fb48323ba4e0e804193"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/grilling"
@@ -279,7 +279,7 @@
           "value": "main"
         },
         "path": "tools/skills/claude",
-        "resolved_revision": "f52f9f4d6fb3c3e3ca31550634ab5011bbb56fe0"
+        "resolved_revision": "f0258c3258ba6f79eed6d78fc1ad266445feff79"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/git-kura"
@@ -290,7 +290,7 @@
       "source": {
         "type": "local",
         "path": "ai/skills/adr",
-        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/298/ai/skills/adr"
+        "resolved_path": "/home/agent/workspace/repo/ai/skills/adr"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/adr"
@@ -370,7 +370,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-laziness-protocol",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-laziness-protocol"
@@ -386,7 +386,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-subtract-before-you-add",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-subtract-before-you-add"
@@ -402,7 +402,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-encode-lessons-in-structure",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-encode-lessons-in-structure"
@@ -418,7 +418,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-test-behavior-not-implementation",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-test-behavior-not-implementation"
@@ -434,7 +434,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-sequence-verifiable-units",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-sequence-verifiable-units"
@@ -450,7 +450,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-prove-it-works",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-prove-it-works"
@@ -466,7 +466,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-model-the-domain",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-model-the-domain"
@@ -482,7 +482,7 @@
           "value": "main"
         },
         "path": "pstack/skills/principle-type-system-discipline",
-        "resolved_revision": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
+        "resolved_revision": "37a77f767cd0a409a746e00bff005f6a9166d218"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/principle-type-system-discipline"
