@@ -70,29 +70,70 @@ case "never runs its body" {
 #[test]
 fn debug_run_id_does_not_silently_overwrite_existing_run_directory() {
     let dir = TempDir::new().unwrap();
-    let script = write_script(&dir, "test.repor", PASSING_CASE);
+    let marker = dir.path().join("ran");
+    let script = write_script(
+        &dir,
+        "test.repor",
+        &format!(
+            "case \"c\" {{\n  $ touch '{}'\n  assert {{\n    exit 0\n  }}\n}}\n",
+            marker.display()
+        ),
+    );
     reportage(&dir)
         .args(["--debug-run-id", "fixed-id"])
         .arg(&script)
         .assert()
         .code(0);
+    let manifest = dir.path().join(".reportage/runs/fixed-id/result.json");
+    let first_run = std::fs::read(&manifest).unwrap();
+    std::fs::remove_file(&marker).expect("the first run must execute the action");
 
-    // Same run id again: must fail rather than silently overwrite.
+    // Same run id again: a usage error before any action runs, leaving the first run untouched.
+    reportage(&dir)
+        .args(["--debug-run-id", "fixed-id"])
+        .arg(&script)
+        .assert()
+        .code(4)
+        .stderr(predicates::str::contains(
+            "invalid value 'fixed-id' for '--debug-run-id <DEBUG_RUN_ID>'",
+        ))
+        .stderr(predicates::str::contains("already exists"));
+    assert!(!marker.exists());
+    assert_eq!(std::fs::read(&manifest).unwrap(), first_run);
+}
+
+#[test]
+fn debug_run_id_directory_appearing_during_the_run_is_a_runtime_error() {
+    let dir = TempDir::new().unwrap();
+    let run_dir = dir.path().join(".reportage/runs/fixed-id");
+    let script = write_script(
+        &dir,
+        "test.repor",
+        &format!(
+            "case \"c\" {{\n  $ mkdir -p '{}'\n  assert {{\n    exit 0\n  }}\n}}\n",
+            run_dir.display()
+        ),
+    );
     reportage(&dir)
         .args(["--debug-run-id", "fixed-id"])
         .arg(&script)
         .assert()
         .code(3)
         .stderr(predicates::str::contains("already exists"));
+    assert!(!run_dir.join("result.json").exists());
 }
 
 #[test]
 fn debug_run_id_rejects_unsafe_values_as_usage_error_before_running() {
     let dir = TempDir::new().unwrap();
+    let marker = dir.path().join("ran");
     let script = write_script(
         &dir,
         "test.repor",
-        "case \"c\" {\n  $ touch ran\n  assert {\n    exit 0\n  }\n}\n",
+        &format!(
+            "case \"c\" {{\n  $ touch '{}'\n  assert {{\n    exit 0\n  }}\n}}\n",
+            marker.display()
+        ),
     );
     reportage(&dir)
         .args(["--debug-run-id", "../escape"])
@@ -103,7 +144,7 @@ fn debug_run_id_rejects_unsafe_values_as_usage_error_before_running() {
             "invalid value '../escape' for '--debug-run-id <DEBUG_RUN_ID>'",
         ));
     // Rejected before any action runs and before any run bundle is written.
-    assert!(!dir.path().join("ran").exists());
+    assert!(!marker.exists());
     assert!(!dir.path().join(".reportage").exists());
 }
 

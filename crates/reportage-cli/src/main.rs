@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use clap::{Parser, Subcommand};
 use reportage_cli::references;
 use reportage_core::{
-    artifact::{ArtifactWriter, RunId, RunIdError},
+    artifact::{ArtifactWriter, RunId},
     config, docs, evaluator,
     executor::ExecutionEnvironment,
     result::{CoverageCollection, ExecutionReport, NoCasesPolicy},
@@ -77,7 +77,7 @@ struct Cli {
     ///
     /// Not a public stable interface: hidden from `--help`, and not documented as a normal CLI feature.
     /// See docs/planning/TBD.md — "Self-test run ID control".
-    // An unusable id is a CLI usage error (exit 4), rejected by clap before any script is read or run.
+    // An unusable id, including one whose run directory already exists, is a CLI usage error (exit 4), rejected by clap before any script is read or run.
     #[arg(long = "debug-run-id", hide = true, value_parser = parse_debug_run_id)]
     debug_run_id: Option<RunId>,
 }
@@ -382,6 +382,7 @@ fn main() {
     let writer = match &cli.debug_run_id {
         Some(run_id) => match ArtifactWriter::for_fixed_run(Path::new(".reportage"), run_id) {
             Ok(writer) => writer,
+            // `parse_debug_run_id` saw no such directory, so it appeared while the scripts ran: a runtime error, not a usage error.
             Err(e) => {
                 eprintln!("error: {e}");
                 std::process::exit(3);
@@ -407,8 +408,10 @@ fn main() {
     std::process::exit(result.exit_code());
 }
 
-fn parse_debug_run_id(raw: &str) -> Result<RunId, RunIdError> {
-    RunId::new(raw)
+fn parse_debug_run_id(raw: &str) -> Result<RunId, Box<dyn std::error::Error + Send + Sync>> {
+    let run_id = RunId::new(raw)?;
+    ArtifactWriter::for_fixed_run(Path::new(".reportage"), &run_id)?;
+    Ok(run_id)
 }
 
 fn determine_mode(cli: &Cli) -> InvocationMode {
