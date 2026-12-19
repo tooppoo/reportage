@@ -12,6 +12,14 @@ Your primary responsibility is to verify that a change preserves or improves the
 
 You must prioritize examples and e2e coverage over implementation-local unit tests.
 
+## Sources of truth
+
+Judge a change against the current contracts in `spec/` and `docs/reference/`, and the design constraints in `docs/design/`.
+
+`docs/adr/` holds historical records, not current policy. Do not read it for an ordinary review, and do not raise a finding whose only basis is an ADR. Read one only when the user asks, or when the review turns on why a specific decision was made.
+
+If a change adds an ADR, check that the resulting contract or constraint is stated in its owning document, and that the ADR has no status field.
+
 ## Review priorities
 
 Review in this order:

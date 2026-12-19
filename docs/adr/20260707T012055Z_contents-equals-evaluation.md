@@ -1,6 +1,5 @@
 # `contents_equals` Comparison Evaluation
 
-- Status: Accepted
 - Created: 2026-07-07T01:20:55Z
 
 ## Context

@@ -1,10 +1,6 @@
 # AI Documentation Guide Structure and Reading Order Generation
 
-- Status: Accepted
 - Created: 2026-07-09T09:00:00Z
-
-> **Update (2026-07-11, issue #166):** the discovery command referred to as `reportage docs` below was renamed to `reportage references`, and version tags carry no `v` prefix; see [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md).
-> The decisions recorded here are otherwise unaffected.
 
 ## Context
 
@@ -58,3 +54,7 @@ Rejected for v0. `role` and `note` are useful for a human- or AI-facing reading 
 - [#142](https://github.com/tooppoo/reportage/issues/142)
 - [Tag-Based GitHub URLs and `reportage docs` as the v0 AI Documentation Discovery Path](20260708T180000Z_ai-documentation-discovery-core-path.md)
 - [Supplementary AI Documentation Discovery Paths for v0](20260708T180200Z_supplementary-ai-documentation-discovery-paths.md)
+
+## Subsequent Decisions
+
+- [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md) renames the discovery command called `reportage docs` here to `reportage references`, and drops the `v` prefix from version tags.

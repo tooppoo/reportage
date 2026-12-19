@@ -1,6 +1,5 @@
 # Case-local immutable runtime evidence bindings
 
-- Status: Accepted
 - Created: 2026-07-25T18:00:00Z
 
 ## Context

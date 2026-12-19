@@ -1,6 +1,5 @@
 # JSON Schema Artifact Generation
 
-- Status: Accepted
 - Created: 2026-07-27T15:12:34Z
 
 ## Context

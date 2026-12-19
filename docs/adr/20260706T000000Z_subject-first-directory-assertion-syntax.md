@@ -1,7 +1,6 @@
 
 # Adopt Subject-First Directory Assertion Syntax
 
-- Status: Accepted
 - Created: 2026-07-06T00:00:00Z
 
 ## Context

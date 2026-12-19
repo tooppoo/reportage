@@ -1,6 +1,5 @@
 # Use PATH Overlay Shims for Command Resolution
 
-- Status: Accepted
 - Created: 2026-06-28T06:15:00Z
 
 ## Context

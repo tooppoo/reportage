@@ -1,6 +1,5 @@
 # Use Block-Form Logical Composition (`not` / `all` / `any`) for Expectations
 
-- Status: Accepted
 - Created: 2026-07-04T15:00:00Z
 
 ## Context

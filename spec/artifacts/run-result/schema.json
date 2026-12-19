@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tooppoo/reportage/spec/artifacts/run-result/schema.json",
   "title": "Reportage Artifact Run Result (result.json)",
-  "description": "Canonical contract for the artifact `result.json` written to `.reportage/runs/<run-id>/` by `reportage run`. The artifact bundle (this manifest plus the evidence files it references) is the canonical record of a run; the `--format=json` CLI stdout document (spec/output/json-report/schema.json) is a stdout-safe projection derived from this document. Raw byte evidence (captured stdout/stderr) is never inlined here: it is stored as separate files inside the bundle and referenced via `artifactRef` / `sizeBytes` / `sha256`. See docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md and docs/reference/artifacts.md.",
+  "description": "Canonical contract for the artifact `result.json` written to `.reportage/runs/<run-id>/` by `reportage run`. The artifact bundle (this manifest plus the evidence files it references) is the canonical record of a run; the `--format=json` CLI stdout document (spec/output/json-report/schema.json) is a stdout-safe projection derived from this document. Raw byte evidence (captured stdout/stderr) is never inlined here: it is stored as separate files inside the bundle and referenced via `artifactRef` / `sizeBytes` / `sha256`. See docs/reference/artifacts.md and docs/reference/artifacts.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -87,7 +87,7 @@
       "properties": {
         "collect": {
           "type": "boolean",
-          "description": "Whether every action was given a fresh `REPORTAGE_COVERAGE_DIR` whose files are recorded in `tests[].actions[].coverage`. False when `coverage { collect #false }` or `--no-coverage` turned collection off; then no action carries `coverage`, and its absence says nothing about which code ran. See docs/adr/20261218T120000Z_case-addressable-coverage-evidence.md."
+          "description": "Whether every action was given a fresh `REPORTAGE_COVERAGE_DIR` whose files are recorded in `tests[].actions[].coverage`. False when `coverage { collect #false }` or `--no-coverage` turned collection off; then no action carries `coverage`, and its absence says nothing about which code ran. See docs/reference/artifacts.md."
         }
       }
     },
@@ -180,7 +180,7 @@
       ]
     },
     "Location": {
-      "description": "Source line/column of a diagnostic. Only populated for parse-domain diagnostics (category 'parse') in v0; every other category currently reports `location: null` and relies on `origin` instead, because source ranges are not yet tracked on the evaluator side (see the non-goals in issue #89 and docs/adr/20260707T050100Z_json-output-schema-and-validation-policy.md).",
+      "description": "Source line/column of a diagnostic. Only populated for parse-domain diagnostics (category 'parse') in v0; every other category currently reports `location: null` and relies on `origin` instead, because source ranges are not yet tracked on the evaluator side.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -325,7 +325,7 @@
       "properties": {
         "artifactRef": {
           "type": "string",
-          "description": "Path of the evidence file, relative to the directory containing this `result.json` (the run directory). Captured stdout/stderr bytes are never inlined; see docs/adr/20260708T130500Z_artifact-run-result-canonical-manifest.md."
+          "description": "Path of the evidence file, relative to the directory containing this `result.json` (the run directory). Captured stdout/stderr bytes are never inlined; see docs/reference/artifacts.md."
         },
         "sizeBytes": {
           "type": "integer",

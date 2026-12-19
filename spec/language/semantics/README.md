@@ -10,7 +10,9 @@ Two different things are each a source of truth here, for different questions:
 - **Semantic spec JSON** (this directory) is the source of truth for each rule's normative fields and conformance cases.
 - **The generated semantic rule catalog** ([`docs/reference/semantic-rules.md`](../../../docs/reference/semantic-rules.md)) is read-only documentation generated from the semantic spec JSON; it assumes the registry and the specs already agree.
 
-`just semantic-rule-coverage-check` verifies that the registry and this directory agree: every rule the registry marks `spec_required=true` must have a spec file here, and every spec file here must have a corresponding registry entry. See [`docs/adr/20260708T065700Z_semantic-rule-coverage-registry.md`](../../../docs/adr/20260708T065700Z_semantic-rule-coverage-registry.md) for the full rationale.
+`just semantic-rule-coverage-check` verifies that the registry and this directory agree: every rule the registry marks `spec_required=true` must have a spec file here, and every spec file here must have a corresponding registry entry. The background is recorded in [`docs/adr/20260708T065700Z_semantic-rule-coverage-registry.md`](../../../docs/adr/20260708T065700Z_semantic-rule-coverage-registry.md).
+
+Runner lifecycle, artifact and result JSON, and the diagnostic model are not semantic rules and must not be added here. They belong to [the execution model](../../../docs/reference/execution-model.md), [the artifact](../../artifacts/run-result/README.md) and [`--format=json`](../../output/json-report/README.md) contracts, and [the diagnostics reference](../../../docs/reference/semantic-diagnostics.md).
 
 ## Semantic spec ID format
 

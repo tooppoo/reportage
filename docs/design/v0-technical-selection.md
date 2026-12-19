@@ -9,9 +9,7 @@ Detailed specifications are split into:
 - [Artifacts](../reference/artifacts.md)
 - [Deferred Topics](../planning/TBD.md)
 
-Architecture decisions are recorded under [ADR](../adr/README.md).
-
-Current accepted direction:
+Current direction:
 
 - Rust implementation
 - KDL v2 configuration
@@ -21,3 +19,13 @@ Current accepted direction:
 - default artifact generation
 - timeout deferred toward v0.1.x
 - `--jobs` deferred toward v0.2.x
+
+## Release units
+
+The reportage CLI and the VS Code extension live in one repository but are released separately.
+
+- A project tag (`X.Y.Z`) releases the CLI. It must not publish the extension.
+- An extension tag (`vscode-X.Y.Z`) publishes the extension. It must not release the CLI.
+- The `version` in [`editors/vscode/package.json`](../../editors/vscode/package.json) is the extension's own version, not the CLI's.
+
+CI packages the extension on ordinary changes, so a syntax or example change that breaks it is caught without publishing it.

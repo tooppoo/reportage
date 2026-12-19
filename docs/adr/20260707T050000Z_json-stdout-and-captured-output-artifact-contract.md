@@ -1,6 +1,5 @@
 # JSON Stdout Contract and Captured Output Artifact Policy
 
-- Status: Accepted
 - Created: 2026-07-07T05:00:00Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Give `write` an Optional POSIX File Mode
 
-- Status: Accepted
 - Created: 2026-08-24T14:00:00Z
 
 ## Context

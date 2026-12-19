@@ -653,7 +653,7 @@ fn a_sibling_is_reported_as_a_sibling_rather_than_as_the_keyword_it_is() {
 fn a_tuple_prefixed_array_is_rejected() {
     // `items` is traversed as describing every element. With `prefixItems` present it describes
     // only the elements after the prefix, so an annotation below it would be collected for
-    // positions it does not describe. Required by the normalization foundation ADR.
+    // positions it does not describe. See docs/design/testing/snapshot-normalization.md.
     let schema = json!({
         "type": "object",
         "properties": {

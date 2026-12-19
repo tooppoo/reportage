@@ -1,6 +1,5 @@
 # Case Documentation via an Adjacent `document case` Block
 
-- Status: Accepted
 - Created: 2026-07-13T12:00:00Z
 
 ## Context

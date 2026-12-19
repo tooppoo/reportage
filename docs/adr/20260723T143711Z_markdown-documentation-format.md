@@ -1,6 +1,5 @@
 # Markdown Documentation Format
 
-- Status: Accepted
 - Created: 2026-07-23T14:37:11Z
 
 ## Context

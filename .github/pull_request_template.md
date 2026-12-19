@@ -17,7 +17,7 @@ resolve #<issue-number>
 ## 実装時に補った判断
 
 <!--
-Issue、Issue コメント、既存 docs / ADR から直接導けない判断がある場合のみ記載する。
+Issue、Issue コメント、現行の spec / docs から直接導けない判断がある場合のみ記載する。
 -->
 
 ## 非スコープ

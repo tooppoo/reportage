@@ -81,7 +81,7 @@ pub fn execute_action(
     workspace_root: &Path,
 ) -> Result<ActionResult, ExecutionError> {
     // Create a fresh, action-scoped event directory so shim events from this action are isolated from events produced by any other action.
-    // See ADR 20260628T210000Z_shim-invocation-event-side-channel.
+    // See docs/reference/shim-event-protocol.md.
     let event_dir = tempfile::TempDir::new().map_err(|e| ExecutionError {
         message: format!("failed to create shim event directory for action '{command}': {e}"),
     })?;

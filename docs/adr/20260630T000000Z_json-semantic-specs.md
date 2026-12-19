@@ -1,6 +1,5 @@
 # Use JSON for Machine-Readable Semantic Specifications
 
-- Status: Accepted
 - Created: 2026-06-30T00:00:00Z
 
 ## Context

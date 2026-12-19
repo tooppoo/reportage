@@ -1,6 +1,5 @@
 # `before_each` Is a Case-Local Setup Phase
 
-- Status: Accepted
 - Created: 2026-08-06T09:00:00Z
 
 Supersedes [ADR: `before_each` Is Write-Only Case-Local Setup](20260723T120000Z_before-each-case-local-setup.md).

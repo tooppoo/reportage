@@ -1,7 +1,6 @@
 
 # Use `#` as the Comment Marker
 
-- Status: Accepted
 - Created: 2026-07-05T18:40:47Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Generate Artifacts by Default
 
-- Status: Accepted
 - Created: 2026-06-27T10:04:00Z
 
 ## Context

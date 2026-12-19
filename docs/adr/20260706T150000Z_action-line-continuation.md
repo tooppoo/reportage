@@ -1,7 +1,6 @@
 
 # Support `\` Line Continuation In Action Steps
 
-- Status: Accepted
 - Created: 2026-07-06T15:00:00Z
 
 ## Context

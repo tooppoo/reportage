@@ -1,6 +1,5 @@
 # Semantic Rule Coverage Registry as Source of Truth
 
-- Status: Accepted
 - Created: 2026-07-08T06:57:00Z
 - Updated: 2026-07-09 (#146: typed semantic rule identity and verified cross-references)
 

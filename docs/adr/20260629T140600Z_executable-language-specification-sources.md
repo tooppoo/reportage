@@ -1,6 +1,5 @@
 # Use Executable and Machine-Readable Sources for Language Specification
 
-- Status: Accepted
 - Created: 2026-06-29T14:06:00Z
 
 ## Context

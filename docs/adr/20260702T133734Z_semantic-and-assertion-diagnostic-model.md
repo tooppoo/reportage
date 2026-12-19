@@ -1,6 +1,5 @@
 # Define the Semantic and Assertion Failure Diagnostic Model and Code System
 
-- Status: Accepted
 - Created: 2026-07-02T13:37:34Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Artifact Run Result as Canonical Manifest
 
-- Status: Accepted
 - Created: 2026-07-08T13:05:00Z
 
 ## Context
@@ -52,8 +51,6 @@ The canonical contract is defined by a JSON Schema at [`spec/artifacts/run-resul
 CI validation is typed Rust deserialization with `#[serde(deny_unknown_fields)]` (`crates/reportage-cli/tests/run_result_fixtures.rs`), following [`20260707T050100Z_json-output-schema-and-validation-policy.md`](20260707T050100Z_json-output-schema-and-validation-policy.md); no external JSON Schema validator is required.
 
 Unlike the #89 typed structs (deliberately a fixture-exercised subset of that schema), the artifact result structs model the full stable contract the schema defines — every expectation kind, observation enum, and diagnostic shape — because the manifest is canonical: a schema/validation gap on a rarely-exercised shape must be visible in review even when no fixture happens to produce it.
-
-> The validation policy this section follows was later replaced by [`20260728T092956Z_json-contract-validation-policy.md`](20260728T092956Z_json-contract-validation-policy.md). The manifest is now validated against its schema with the `jsonschema` crate, and the typed structs above are retained as a consumer compatibility test. Everything else this section decides is unchanged.
 
 Representative fixtures live in `tests/fixtures/run_result/` (passed, assertion_failure, parse_error, semantic_error, runtime_error, partial_execution_after_runtime_error, expectation_kinds, noop), each with a normalized snapshot refreshed via `UPDATE_RUN_RESULT_SNAPSHOTS=1`. Evidence integrity (referenced file exists, sizeBytes and sha256 match) is verified per fixture run.
 
@@ -119,3 +116,8 @@ Rejected for the canonical manifest: issue #102 requires the typed structs to co
 - `reportage-core` gains a `sha2` dependency.
 - Step indices and per-step counts of the old shape are no longer recorded in the manifest; failure positions are carried by diagnostics instead. Revised by [ADR: Phase-Aware Step Origin in the JSON Contracts](20260808T140000Z_phase-aware-step-origin-in-json-contracts.md).
 - The two `schemaVersion` fields currently share the value `1` but version independently. Revised by [ADR: Phase-Aware Step Origin in the JSON Contracts](20260808T140000Z_phase-aware-step-origin-in-json-contracts.md).
+
+## Subsequent Decisions
+
+- [JSON Contract Validation Policy](20260728T092956Z_json-contract-validation-policy.md) replaces the validation policy: the manifest is validated with the `jsonschema` crate, and the typed structs remain as a consumer compatibility test.
+- [Phase-Aware Step Origin in the JSON Contracts](20260808T140000Z_phase-aware-step-origin-in-json-contracts.md) adds a phase-aware step origin and redefines `checkpoint: "initial"`.

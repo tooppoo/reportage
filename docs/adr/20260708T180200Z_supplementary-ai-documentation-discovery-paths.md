@@ -1,11 +1,9 @@
 
 # Supplementary AI Documentation Discovery Paths for v0
 
-- Status: Proposed
 - Created: 2026-07-08T18:02:00Z
 
-> **Update (2026-07-11, issue #166):** the discovery command referred to as `reportage docs` below was renamed to `reportage references`, and version tags carry no `v` prefix; see [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md).
-> The decisions recorded here are otherwise unaffected.
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#149](https://github.com/tooppoo/reportage/pull/149) for issue [#136](https://github.com/tooppoo/reportage/issues/136). The PR description says the marker was carried over from the draft in the issue comments. Documentation URLs in JSON output and diagnostics ([#148](https://github.com/tooppoo/reportage/issues/148)) and the lower-priority paths below were not decided by that PR; they are tracked in [the deferred topics document](../planning/TBD.md).
 
 ## Context
 
@@ -78,3 +76,7 @@ Rejected, for the same reason `reportage docs` excludes `latest`: a `documentati
 - [#136](https://github.com/tooppoo/reportage/issues/136)
 - [#147](https://github.com/tooppoo/reportage/issues/147)
 - [#148](https://github.com/tooppoo/reportage/issues/148)
+
+## Subsequent Decisions
+
+- [Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation](20260711T070008Z_rename-docs-command-to-references.md) renames the discovery command called `reportage docs` here to `reportage references`, and drops the `v` prefix from version tags.

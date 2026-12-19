@@ -1,6 +1,5 @@
 # Derive case timelines from the canonical evidence bundle
 
-- Status: Accepted
 - Created: 2026-12-18T01:15:00Z
 
 ## Context

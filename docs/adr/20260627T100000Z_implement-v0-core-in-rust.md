@@ -1,6 +1,5 @@
 # Implement the v0 Core in Rust
 
-- Status: Accepted
 - Created: 2026-06-27T10:00:00Z
 
 ## Context

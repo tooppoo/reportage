@@ -29,6 +29,10 @@ reportage does not primarily inspect internal program state, model business scen
 
 In CLI-first v0, this begins with command execution and process evidence: exit codes, stdout, and stderr. Planned file assertions, jq-based structured output assertions, generated artifact assertions, and future HTTP response assertions extend the same principle rather than introducing a different testing model.
 
+Ordinary assertions check what the system under test produced, not the route it took. The assertion DSL therefore has no command invocation contracts such as "`app` was invoked once" or "`app` was called with `--json`". Those describe internal collaboration, and they would fail a scenario whose observable behavior is still correct. Invocation metadata from shims and adapters remains available as evidence for diagnosis and reproduction.
+
+When evidence is compared between runs, the comparison target must be an explicitly approved, reviewable baseline. Run artifacts under `.reportage/` are ephemeral and normally not committed, so whichever earlier run happens to exist is not a baseline, and drift from it is not a test result. Baselines and their approval are [not designed yet](../planning/TBD.md#evidence-baselines-and-approval).
+
 This is the reason reportage keeps actions and assertions close together. A scenario should make concrete inputs, executable steps, and expected observable evidence reviewable in one place.
 
 ## Shell scripts are the natural substrate for black-box testing

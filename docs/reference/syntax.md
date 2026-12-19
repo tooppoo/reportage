@@ -27,7 +27,7 @@ and assertion evaluation in [`semantics.md`](semantics.md).
 // This file is the normative syntax definition for Reportage scripts.
 // Any syntax not expressible here is not part of v0.
 // See docs/reference/syntax.md for the human-readable generated reference
-// (produced by `just lang-docs-gen`; see docs/adr/ for the ADR).
+// (produced by `just lang-docs-gen`).
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 
@@ -70,8 +70,7 @@ script = { SOI ~ (blank_line | comment_line | document_file_block | document_cas
 // discarded at parse time and never reach any model). v0 supports two
 // scopes: `file`, whose metadata describes the whole source file (#168), and
 // `case`, whose metadata attaches to the immediately following case (#169).
-// See the accompanying ADRs. Any other scope keyword is a plain syntax
-// error.
+// Any other scope keyword is a plain syntax error.
 //
 // Each scope is its own block rule with its own field whitelist: only that
 // scope's field rules are reachable inside its block. Actions, assertions,
@@ -146,7 +145,7 @@ case_block = {
 // `before_each { ... }` declares module-level case-local setup: its steps are
 // replayed inside each concrete case's isolated workspace, after the workspace
 // is created and before the case body's first step. See
-// docs/reference/execution-model.md — `before_each`, and the accompanying ADRs.
+// docs/reference/execution-model.md — `before_each`.
 //
 // The body reuses case_step: `before_each` holds the same steps a case body
 // holds, so a step added to a case body is available here without a second

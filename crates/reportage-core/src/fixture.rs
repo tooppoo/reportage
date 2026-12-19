@@ -101,7 +101,7 @@ impl FixtureResolutionError {
 ///
 /// `repor_dir` must be the directory itself, not the `*.repor` file's own path.
 ///
-/// Order of checks, per docs/adr/20260706T170000Z_fixture-reference-value-syntax.md:
+/// Order of checks:
 /// 1. Join `fixture`'s (already lexically-validated) path onto `repor_dir`.
 /// 2. Canonicalize both `repor_dir` and the candidate path.
 /// 3. Verify the canonicalized candidate lies under the canonicalized `repor_dir`.

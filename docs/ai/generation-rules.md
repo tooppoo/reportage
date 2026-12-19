@@ -12,6 +12,10 @@ For the semantic rules that govern how a construct behaves once parsed (assertio
 
 [The deferred topics document](../planning/TBD.md) records intentionally deferred features and design topics. Nothing listed there is usable syntax, however concrete it reads. Do not generate a script that relies on one of its entries, and do not present a deferred item to a user as if it already worked.
 
+## Never use ADRs as a syntax source
+
+[ADRs](../adr/README.md) describe decisions as they stood when written, and some show syntax that was later changed or never adopted. Writing a `.repor` file does not require them.
+
 ## Never invent future syntax
 
 Do not extrapolate a plausible-looking extension of an existing construct (a new keyword, a new assertion form, a new block type) unless it is already documented. If a script requires behavior that does not exist yet, say so explicitly instead of writing something that merely looks like it would work.

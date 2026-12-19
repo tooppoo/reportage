@@ -1,7 +1,8 @@
 # Rename `reportage docs` to `reportage references` and Reserve `docs` for Documentation Generation
 
-- Status: Proposed
 - Created: 2026-07-11T07:00:08Z
+
+This record was still marked `Proposed` when ADR statuses were removed (issue [#298](https://github.com/tooppoo/reportage/issues/298)). No approval of its text separate from the merged pull request was found. Added in PR [#175](https://github.com/tooppoo/reportage/pull/175), which implemented it for issue [#166](https://github.com/tooppoo/reportage/issues/166).
 
 ## Context
 

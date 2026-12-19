@@ -1,6 +1,5 @@
 # Forbid Dot Segments in Config Path-Like Values
 
-- Status: Accepted
 - Created: 2026-06-27T10:03:00Z
 
 ## Context

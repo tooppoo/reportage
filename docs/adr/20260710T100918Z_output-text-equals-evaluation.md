@@ -1,7 +1,6 @@
 
 # `stdout` / `stderr` `text_equals` Evaluation
 
-- Status: Accepted
 - Created: 2026-07-10T10:09:18Z
 
 ## Context

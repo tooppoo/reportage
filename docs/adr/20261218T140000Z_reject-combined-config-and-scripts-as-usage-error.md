@@ -1,8 +1,8 @@
 # Reject Combined Config and Scripts as a CLI Usage Error
 
-- Status: Accepted
 - Created: 2026-12-18T14:00:00Z
-- Supersedes: [20260628T000100Z_reject-combined-config-and-scripts.md](20260628T000100Z_reject-combined-config-and-scripts.md)
+
+This decision changes an earlier one: [Reject Combining --config with Explicit Script Arguments](20260628T000100Z_reject-combined-config-and-scripts.md).
 
 ## Context
 

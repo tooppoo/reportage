@@ -1,7 +1,6 @@
 
 # Adopt Subject-First File Assertion Syntax
 
-- Status: Accepted
 - Created: 2026-07-04T11:21:55Z
 
 ## Context

@@ -1,8 +1,8 @@
 # Use Assertion Blocks and Checkpoint-Based Assertion Model
 
-- Status: Accepted
 - Created: 2026-06-27T12:02:00Z
-- Supersedes: [20260627T120100Z action-assertion-separation](20260627T120100Z_action-assertion-separation.md)
+
+This decision changes an earlier one: [Action and Assertion Separation](20260627T120100Z_action-assertion-separation.md).
 
 ## Context
 

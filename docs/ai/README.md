@@ -8,6 +8,8 @@ The documents under this directory are guides, not the specification. They exist
 
 They deliberately do not redefine syntax, semantics, diagnostics, or JSON output. Those are owned by the documents linked from [the generated reading order](reading-order.generated.md), primarily [the generated syntax reference](../reference/syntax.md), [the language semantics reference](../reference/semantics.md), [the generated semantic rule catalog](../reference/semantic-rules.md), [the parse diagnostics reference](../reference/diagnostics.md), [the semantic and assertion diagnostics reference](../reference/semantic-diagnostics.md), [the execution model reference](../reference/execution-model.md), and [the artifacts reference](../reference/artifacts.md). If a guide in this directory appears to disagree with one of those, the normative document wins.
 
+The records under [`docs/adr/`](../adr/README.md) are history, not specification. Do not read them to write, edit, or review a `.repor` file, and do not use syntax or behavior found only there.
+
 ## Where to start
 
 Read [the generated reading order](reading-order.generated.md) next. It lists, in recommended order, every document an AI should read before generating or editing a `.repor` file, including this one's siblings ([generation rules](generation-rules.md), [validation flow](validation-flow.md), [common mistakes](common-mistakes.md), [quick reference](quick-reference.md)) and the normative references above.

@@ -7,8 +7,8 @@ Snapshot normalization is that stabilization.
 The policy lives in the contract schemas as `x-reportage-snapshot` annotations beside the fields they apply to, and the harness compiles those annotations into a plan it applies to each document.
 Adding a volatile field to a contract therefore means annotating it beside its definition, rather than editing an instance path into every suite that snapshots it.
 
-The reasoning, the alternatives that were rejected, and the boundaries of the supported profile are in [the normalization foundation ADR](../../adr/20260723T160117Z_json-schema-driven-snapshot-normalization-foundation.md) and [the static local reference ADR](../../adr/20260729T182026Z_static-local-reference-resolution-for-snapshot-normalization.md).
-This document records what the implementation adopted: how the stages fit together, where each failure surfaces, and the decisions that were settled while building it.
+This document states the policy, the supported profile, how the stages fit together, and where each failure surfaces.
+The alternatives considered at the time are recorded in [the normalization foundation ADR](../../adr/20260723T160117Z_json-schema-driven-snapshot-normalization-foundation.md) and [the static local reference ADR](../../adr/20260729T182026Z_static-local-reference-resolution-for-snapshot-normalization.md); neither is needed to use or change normalization.
 
 ## Scope
 
@@ -19,6 +19,13 @@ That is deliberate rather than incidental: normalization replaces the real artif
 A consequence worth knowing before proposing a test for it is that normalization has no CLI surface, so no `.repor` scenario can observe it — there is no process to run and no output to assert against.
 
 It is also not a general JSON Schema implementation, it never processes user-supplied schemas, and its output is not required to satisfy the schema it was normalized against.
+
+## Policy
+
+- Values are preserved unless an annotation says otherwise. Normalization removes execution-environment noise; it must not hide a contract change.
+- Status, diagnostic kind, code, severity and message, assertion outcomes, evidence structure, encodings, and locations should not be normalized.
+- A contract field may be replaced in a snapshot only when that case is not responsible for its value and another test verifies it.
+- The normalized snapshot must not be the only output available when raw output is needed to investigate a failure.
 
 ## Model
 
@@ -61,7 +68,7 @@ The boundary is what the rest of this document is mostly about: it decides where
 
 Contract validation comes first because normalization is not a repair step.
 A snapshot recorded from a document that never satisfied its schema would pin a contract violation as expected output.
-Validation is a separate concern with its own policy; see [the JSON contract validation ADR](../../adr/20260728T092956Z_json-contract-validation-policy.md).
+Validation is a separate concern; see [what CI guarantees](../../../spec/output/json-report/README.md#what-ci-guarantees) for the contracts.
 
 Preparation is separate from processing so a defect in the annotations is found once, against the schema, instead of being rediscovered against whichever fixture happened to reach it.
 It also makes the per-fixture cost the cost of one walk over one document: a plan is prepared once per schema and reused for every fixture of a suite.
@@ -71,7 +78,22 @@ Formatting is separate from normalization so a snapshot diff can be read as a ch
 ## Where the policy lives
 
 The annotated schemas are [the JSON report internal source schema](../../../spec/output/json-report/schema.internal.json) and [the artifact result internal source schema](../../../spec/artifacts/run-result/schema.internal.json).
-The public `schema.json` artifacts are generated from them with the annotations stripped; see [the schema artifact generation ADR](../../adr/20260727T151234Z_json-schema-artifact-generation.md).
+The public `schema.json` artifacts are generated from them with the annotations stripped; see [which file to edit](../../../spec/output/json-report/README.md#which-file-to-edit).
+
+An annotation is an object with exactly two string members:
+
+```json
+{
+  "x-reportage-snapshot": {
+    "operation": "replace",
+    "value": "<reportage:tool.version>"
+  }
+}
+```
+
+`replace` is the only operation, and it targets only a string, number, boolean, or null.
+Replacing an object or array would hide the structure the snapshot protects, so it is an application error.
+An annotation has no `required` flag: an absent optional property is skipped, and a missing required one is contract validation's to report.
 
 Which values each schema normalizes is not restated here, because it is already pinned in two places that both have to move when an annotation does.
 
@@ -85,9 +107,9 @@ Neither substitutes for the other, and the procedure below updates both.
 
 An annotation means something only if preparation reaches the node carrying it, and the walk is deliberately narrow: it follows object `properties`, homogeneous array `items`, and a static local `$ref` into `$defs`, and nothing else.
 
-Every other schema-bearing keyword is a wall.
+Every other schema-bearing keyword — `oneOf`, `allOf`, `anyOf`, `not`, `if` / `then` / `else`, `patternProperties`, schema-form `additionalProperties`, `dependentSchemas`, `propertyNames`, `contains`, `unevaluatedProperties`, `unevaluatedItems`, and the like — is a wall. Their presence is allowed and is not an error.
 An annotation reachable only through one is inert — no rewrite, no diagnostic, and the observed value stays in the snapshot — as is one in a `$defs` entry no supported reference reaches, down to a malformed annotation there never being inspected at all.
-Widening the walk is tracked by [#163](https://github.com/tooppoo/reportage/issues/163), [#164](https://github.com/tooppoo/reportage/issues/164), and [#165](https://github.com/tooppoo/reportage/issues/165); the foundation ADR lists what is currently outside it and argues why leaving those values visible is preferable to guessing at them.
+Widening the walk is tracked by [#163](https://github.com/tooppoo/reportage/issues/163), [#164](https://github.com/tooppoo/reportage/issues/164), and [#165](https://github.com/tooppoo/reportage/issues/165). Until then, leaving those values visible is preferable to guessing at them.
 
 Inertness is a decided behavior for an arbitrary schema, but for the two maintained contract schemas it would be a defect: the annotation would look applied while the volatile value stayed in the snapshot.
 `every_annotation_in_the_maintained_contract_schemas_is_reachable` fails on one.
@@ -95,7 +117,18 @@ Inertness is a decided behavior for an arbitrary schema, but for the two maintai
 Inertness is also the milder failure.
 Some forms are rejected outright when the walk reaches them, because continuing past them would mean guessing — `prefixItems` is the one an unrelated edit is most likely to introduce, since it makes `items` describe only the elements after the tuple prefix rather than all of them.
 A rejection fails preparation for the whole schema, and therefore every suite that normalizes with it, whether or not the offending subtree had anything to do with an annotation.
-The foundation ADR lists the forms this profile refuses.
+
+The walk refuses these forms where it reaches them:
+
+- `prefixItems`;
+- `$id` anywhere below the document root;
+- `$dynamicRef` and `$dynamicAnchor`;
+- a `$ref` with any sibling member, `description` and `x-reportage-snapshot` included; annotate the referenced definition instead;
+- a `$ref` that is not exactly `#/$defs/<token>`: external and remote references, anchors, percent-encoding, and paths deeper than a direct `$defs` entry;
+- a `$ref` whose target does not exist or is neither an object nor a boolean;
+- a reference cycle. Reaching one definition from several places is reuse, not a cycle.
+
+Supporting one of these later means removing its check and adding a collector for it.
 
 ## Failure categories
 
@@ -110,15 +143,13 @@ Two are types; two are the shape of the failure at the point it is raised.
 | Harness internal error | the suite's file I/O | the snapshot path that could not be read or written |
 
 The last two carry no dedicated type.
-The ADR requires the categories to be distinguishable, and each is already identifiable from where it is raised and what it says; a type would add nothing a reader of the failure needs.
+The categories must stay distinguishable, and each is already identifiable from where it is raised and what it says; a type would add nothing a reader of the failure needs.
 
 An application error names two locations because either can be the thing to fix.
 The instance pointer says which position of which document disagreed with the plan; the source schema location says which annotation asked for it.
 With only one of them a reader cannot tell whether the document or the annotation is wrong.
 
-## Decisions the implementation settled
-
-These go beyond what the foundation ADR fixed, and are recorded here rather than as new ADRs because each stays inside the boundaries that ADR already drew.
+## Detailed rules
 
 ### Instructions that reach one location must agree
 
@@ -154,11 +185,16 @@ What the walk actually reached is one position of one document, and is a pointer
 A diagnostic about a document needs the second, because "an element of `/tests` has the wrong shape" does not say which one.
 Both render the instance root the same way, and deliberately not the way a schema location renders the document root, so a message printing both does not give them one name.
 
+### Formatting is deterministic, not canonical JSON
+
+A formatted snapshot sorts object keys recursively by Unicode scalar value, preserves array order, uses two-space indentation and LF, ends with exactly one newline, writes numbers as `serde_json` serializes them, and emits UTF-8 without unnecessary ASCII escapes.
+It is meant to be read in review, so it does not follow RFC 8785.
+
 ### Object key ordering is sorted explicitly
 
 The sort looks redundant, because `serde_json::Map` is a `BTreeMap` in this build and pretty-printing therefore already emits sorted keys.
 It is not: the `preserve_order` feature swaps in an insertion-ordered `IndexMap`, and any normal or dev dependency of the crates built together can enable it, which would otherwise reorder every snapshot in the repository.
-The ADR requires the ordering to be explicit for this reason.
+The ordering must stay explicit for this reason.
 
 ### Each suite holds its own prepared plan
 

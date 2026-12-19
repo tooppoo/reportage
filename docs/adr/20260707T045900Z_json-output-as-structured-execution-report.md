@@ -1,6 +1,5 @@
 # JSON Output as a Structured Execution Report
 
-- Status: Accepted
 - Created: 2026-07-07T04:59:00Z
 
 ## Context

@@ -1,6 +1,5 @@
 # Parser Returns a Source-Level Model Instead of the Execution Script
 
-- Status: Accepted
 - Created: 2026-07-12T09:00:00Z
 
 ## Context

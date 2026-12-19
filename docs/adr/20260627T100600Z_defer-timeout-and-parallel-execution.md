@@ -1,6 +1,5 @@
 # Defer Timeout and Parallel Execution
 
-- Status: Accepted
 - Created: 2026-06-27T10:06:00Z
 
 ## Context

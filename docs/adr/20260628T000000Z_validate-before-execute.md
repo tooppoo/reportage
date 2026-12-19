@@ -1,6 +1,5 @@
 # Validate All Files Before Executing Any Actions
 
-- Status: Accepted
 - Created: 2026-06-28T00:00:00Z
 
 ## Context

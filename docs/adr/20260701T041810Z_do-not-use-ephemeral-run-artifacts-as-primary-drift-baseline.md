@@ -1,7 +1,8 @@
 # Use ephemeral run artifacts as the primary drift baseline
 
-- Status: Rejected
 - Created: 2026-07-01T04:18:10Z
+
+The title names the option that was considered. It was not adopted.
 
 ## Context
 

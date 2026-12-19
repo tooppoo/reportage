@@ -42,8 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/tooppoo/reportage/refs/heads/main/i
 - [Configuration](docs/reference/configuration.md): KDL v2 config shape, commands, tests, and validation rules.
 - [Path Matching](docs/reference/path-matching.md): path-like config value rules and test glob semantics.
 - [Artifacts](docs/reference/artifacts.md): default artifact generation and early result layout.
-- [ADR](docs/adr/README.md): durable architecture and design decisions.
 - [TBD](docs/planning/TBD.md): intentionally deferred features and design topics.
+- [ADR](docs/adr/README.md): historical records of past decisions and rejected alternatives. Not needed to understand current behavior.
 
 ## v0 Direction
 

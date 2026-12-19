@@ -1,9 +1,6 @@
 # JSON Output Schema and Validation Policy
 
-- Status: Superseded by [20260728T092956Z_json-contract-validation-policy.md](20260728T092956Z_json-contract-validation-policy.md)
 - Created: 2026-07-07T05:01:00Z
-
-Only this ADR's validation policy was superseded. The schema's own decisions recorded below — the external contract's independence from `ExecutionReport`, camelCase naming, `schemaVersion`, `additionalProperties`, document-local ids, and the `location` / `origin` fallback — remain current. [The JSON contract validation policy](20260728T092956Z_json-contract-validation-policy.md) replaces the decision that typed Rust deserialization is how this repository enforces the schema, because typed deserialization does not check what the schema states.
 
 ## Context
 
@@ -95,3 +92,8 @@ Rejected. Making ids stable across runs would require either a separate stable-i
 
 - `shimInvocations[]` remains intentionally open (`additionalProperties: true`, with a stated reason) and may evolve independently of `schemaVersion`.
 - Extending `location` to semantic/assertion/runtime diagnostics is deferred to a future issue; this ADR only closes the gap for parse-domain diagnostics.
+
+## Subsequent Decisions
+
+- [JSON Contract Validation Policy](20260728T092956Z_json-contract-validation-policy.md) replaces the validation policy: the schema is enforced by a JSON Schema validator, not by typed Rust deserialization.
+- [Phase-Aware Step Origin in the JSON Contracts](20260808T140000Z_phase-aware-step-origin-in-json-contracts.md) states the `schemaVersion` bump rule this record left implicit.

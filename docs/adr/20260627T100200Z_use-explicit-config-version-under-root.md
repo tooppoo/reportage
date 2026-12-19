@@ -1,6 +1,5 @@
 # Use an Explicit Config Version under the Reportage Root
 
-- Status: Accepted
 - Created: 2026-06-27T10:02:00Z
 
 ## Context
