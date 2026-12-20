@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::*;
 
 /// The manifests checked in as fixture snapshots, with the one placeholder that changes a value's
@@ -79,20 +81,59 @@ fn assert_self_contained(output: &Value, manifest: &Value, context: &str) {
     }
 }
 
-/// Damages every position of every fixture manifest in turn. The command must either refuse the
-/// manifest or print a document that satisfies the published schema and is closed over its ids.
-#[test]
-fn a_damaged_manifest_is_refused_or_still_yields_a_conforming_document() {
-    let schema = serde_json::from_str(include_str!(
-        "../../../../spec/output/evidence-graph/schema.json"
-    ))
-    .unwrap();
-    jsonschema::draft202012::meta::validate(&schema).unwrap();
-    let output_contract = jsonschema::draft202012::new(&schema).unwrap();
+fn inspect(manifest: &Value, case: Option<&str>) -> Result<Value, String> {
+    graph_document(&serde_json::to_vec(manifest).unwrap(), case)
+}
 
+fn compile(schema: &str) -> jsonschema::Validator {
+    let schema = serde_json::from_str(schema).unwrap();
+    jsonschema::draft202012::meta::validate(&schema).unwrap();
+    jsonschema::draft202012::new(&schema).unwrap()
+}
+
+/// Every kind of schema violation that the command is known to let through, as the damage done and
+/// where. None of these members reaches the printed graph.
+const TOLERATED_VIOLATIONS: &[(&str, &str)] = &[
+    // The schema ties the comparison details to `observed` and `outcome`.
+    (
+        "removed",
+        "/tests/*/assertions/*/expectation/actualSizeBytes",
+    ),
+    (
+        "removed",
+        "/tests/*/assertions/*/expectation/expectedSizeBytes",
+    ),
+    ("removed", "/tests/*/assertions/*/expectation/mismatch"),
+    ("removed", "/tests/*/assertions/*/expectation/outcome"),
+    // The schema restricts the text of codes and digests.
+    ("\"unexpected\"", "/diagnostics/*/code"),
+    ("\"unexpected\"", "/tests/*/actions/*/coverage/*/sha256"),
+    ("\"unexpected\"", "/tests/*/actions/*/stderr/sha256"),
+    ("\"unexpected\"", "/tests/*/actions/*/stdout/sha256"),
+];
+
+/// Damages every position of every fixture manifest in turn and judges each result twice, by the
+/// command and by the published schemas.
+///
+/// - Whatever the command accepts yields a document that conforms and is closed over its ids.
+/// - The Rust model never refuses the shape of a manifest that the schema allows.
+/// - The violations the command lets through are exactly [`TOLERATED_VIOLATIONS`], so changing
+///   only the schema or only the model fails here. Only members that a fixture contains are
+///   compared.
+#[test]
+fn damaged_manifests_are_judged_as_the_published_schemas_judge_them() {
+    let manifest_contract = compile(include_str!(
+        "../../../../spec/artifacts/run-result/schema.json"
+    ));
+    let output_contract = compile(include_str!(
+        "../../../../spec/output/evidence-graph/schema.json"
+    ));
+    let replacements = [json!("unexpected"), json!(-1), json!(0), json!(null)];
+
+    let mut tolerated = BTreeSet::new();
     let (mut refused, mut accepted) = (0, 0);
     for (name, manifest) in fixture_manifests() {
-        let intact = graph_document(&manifest, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let intact = inspect(&manifest, None).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_self_contained(&intact, &manifest, &name);
 
         let mut positions = Vec::new();
@@ -100,29 +141,86 @@ fn a_damaged_manifest_is_refused_or_still_yields_a_conforming_document() {
         for pointer in positions {
             let mut removed = manifest.clone();
             remove(&mut removed, &pointer);
-            let mut replaced = manifest.clone();
-            *replaced.pointer_mut(&pointer).unwrap() = json!("unexpected");
+            let mut damages = vec![("removed".to_owned(), removed)];
+            for replacement in &replacements {
+                let mut replaced = manifest.clone();
+                *replaced.pointer_mut(&pointer).unwrap() = replacement.clone();
+                damages.push((replacement.to_string(), replaced));
+            }
 
-            for (damage, damaged) in [("removed", removed), ("replaced", replaced)] {
+            for (damage, damaged) in damages {
                 let context = format!("{name}: {pointer} {damage}");
-                match graph_document(&damaged, None) {
-                    Err(reason) => {
-                        assert!(!reason.is_empty(), "{context}");
-                        refused += 1;
+                let conforms = manifest_contract.is_valid(&damaged);
+                if conforms {
+                    let text = serde_json::to_vec(&damaged).unwrap();
+                    if let Err(reason) = parse_manifest(&text) {
+                        panic!("{context}: the schema allows this, but: {reason}");
                     }
-                    Ok(output) => {
-                        if let Err(e) = output_contract.validate(&output) {
-                            panic!("{context}: {e} at {}", e.instance_path());
-                        }
-                        assert_self_contained(&output, &damaged, &context);
-                        accepted += 1;
-                    }
+                }
+                let Ok(output) = inspect(&damaged, None) else {
+                    refused += 1;
+                    continue;
+                };
+                accepted += 1;
+                if let Err(e) = output_contract.validate(&output) {
+                    panic!("{context}: {e} at {}", e.instance_path());
+                }
+                assert_self_contained(&output, &damaged, &context);
+                if !conforms {
+                    tolerated.insert((damage, without_indexes(&pointer)));
                 }
             }
         }
     }
-    // Both outcomes must be reached, or one half of the property was never checked.
+
+    let declared = TOLERATED_VIOLATIONS
+        .iter()
+        .map(|(damage, at)| (damage.to_string(), at.to_string()))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(tolerated, declared);
+    // Both verdicts must be reached, or part of the above was never checked.
     assert!(refused > 100 && accepted > 100, "{refused}, {accepted}");
+}
+
+fn without_indexes(pointer: &str) -> String {
+    let parts = pointer.split('/').map(|part| match part.parse::<usize>() {
+        Ok(_) => "*",
+        Err(_) => part,
+    });
+    parts.collect::<Vec<_>>().join("/")
+}
+
+/// No fixture holds an action that ended in an error, so the sweep above cannot reach this rule.
+#[test]
+fn a_step_that_ended_in_an_error_must_name_its_diagnostic() {
+    let mut manifest = passed();
+    manifest["diagnostics"] = json!([{
+        "id": "diagnostic-1",
+        "category": "runtime",
+        "severity": "error",
+        "message": "cannot run",
+        "origin": {"kind": "test", "test": "test-1"},
+        "location": null,
+    }]);
+    let test = &mut manifest["tests"][0];
+    test["actions"] = json!([]);
+    test["assertions"] = json!([]);
+    test["steps"] = json!([{
+        "kind": "action",
+        "status": "error",
+        "durationMs": 0,
+        "step": {"phase": "case", "index": 0},
+        "diagnosticRef": "diagnostic-1",
+    }]);
+    let graph = inspect(&manifest, None).unwrap();
+    assert_eq!(
+        graph["graphs"][0]["nodes"][0]["diagnosticRef"],
+        "diagnostic-1"
+    );
+
+    remove(&mut manifest, "/tests/0/steps/0/diagnosticRef");
+    let reason = inspect(&manifest, None).unwrap_err();
+    assert!(reason.contains("without naming a diagnostic"), "{reason}");
 }
 
 fn passed() -> Value {
@@ -143,7 +241,7 @@ fn a_result_that_no_step_accounts_for_is_refused_instead_of_dropped() {
         orphan["step"]["index"] = json!(9);
         list.push(orphan);
 
-        let reason = graph_document(&manifest, None).unwrap_err();
+        let reason = inspect(&manifest, None).unwrap_err();
         assert!(
             reason.contains("\"test-1\" do not agree"),
             "{records}: {reason}"
@@ -157,7 +255,7 @@ fn cases_that_share_an_id_are_refused_because_selection_would_be_ambiguous() {
     let duplicate = manifest["tests"][0].clone();
     manifest["tests"].as_array_mut().unwrap().push(duplicate);
 
-    let reason = graph_document(&manifest, Some("test-1")).unwrap_err();
+    let reason = inspect(&manifest, Some("test-1")).unwrap_err();
     assert!(reason.contains("share the id \"test-1\""), "{reason}");
 }
 
@@ -169,7 +267,7 @@ fn damage_in_an_unselected_case_is_reported() {
     broken["steps"][0]["actionRef"] = json!("action-9");
     manifest["tests"].as_array_mut().unwrap().push(broken);
 
-    let reason = graph_document(&manifest, Some("test-1")).unwrap_err();
+    let reason = inspect(&manifest, Some("test-1")).unwrap_err();
     assert!(reason.contains("\"test-2\""), "{reason}");
 }
 
@@ -177,8 +275,10 @@ fn damage_in_an_unselected_case_is_reported() {
 fn a_contract_violation_is_located_without_repeating_the_recorded_value() {
     let mut manifest = passed();
     manifest["tests"][0]["actions"][0]["exitCode"] = json!("s3cret");
+    let text = serde_json::to_string_pretty(&manifest).unwrap();
+    let line = 1 + text.lines().position(|l| l.contains("s3cret")).unwrap();
 
-    let reason = graph_document(&manifest, None).unwrap_err();
-    assert!(reason.contains("/tests/0/actions/0/exitCode"), "{reason}");
+    let reason = graph_document(text.as_bytes(), None).unwrap_err();
+    assert!(reason.contains(&format!("near line {line},")), "{reason}");
     assert!(!reason.contains("s3cret"), "{reason}");
 }

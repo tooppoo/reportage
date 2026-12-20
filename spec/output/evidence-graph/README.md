@@ -44,10 +44,12 @@ When the command refuses a bundle, stdout stays empty and stderr has one `error:
 The whole manifest is checked before anything is printed, even with `--case`:
 
 - its `schemaVersion` is the one this reportage writes;
-- it satisfies [the run result schema](../../artifacts/run-result/schema.json);
+- its structure follows [the run result contract](../../artifacts/run-result/README.md);
 - case ids are unique;
 - each reference the graph depends on names a record in the same case, and each action and assertion belongs to a recorded step;
 - each `diagnosticRef` in a graph names a diagnostic in the manifest.
+
+These checks cover what a graph is built from. They are not full schema validation: the format of digests and diagnostic codes, and the details of a failed comparison, are not checked. Validate `result.json` against [its schema](../../artifacts/run-result/schema.json) when you need that.
 
 A manifest that fails a check is refused as a whole. The command never prints a partial graph or fills in a missing relation.
 

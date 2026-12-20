@@ -191,7 +191,7 @@ case "evidence graph refuses a manifest it cannot read, parse or support" {
   }
 }
 
-case "evidence graph refuses a manifest whose records disagree" {
+case "evidence graph refuses a manifest that breaks the contract or whose records disagree" {
   write <"inner.repor"> ```
     case "inner" {
       $ true
@@ -204,6 +204,22 @@ case "evidence graph refuses a manifest whose records disagree" {
   $ reportage --debug-run-id graph-damaged inner.repor
   assert {
     exit 0
+  }
+
+  # The offending value may be captured output, so the message gives its position only.
+  $ mkdir misshapen && sed 's/"name": "inner"/"name": 731946/' .reportage/runs/graph-damaged/result.json > misshapen/result.json
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence graph misshapen
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "the run manifest violates the schemaVersion 3 contract near line "
+    not {
+      stderr contains "731946"
+    }
   }
 
   $ mkdir damaged && sed 's/"actionRef": "action-1"/"actionRef": "action-7"/' .reportage/runs/graph-damaged/result.json > damaged/result.json
