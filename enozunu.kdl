@@ -36,11 +36,12 @@ enozunu config-version=1 {
       use-skills "reportage-behavior-change" {
         when "changing behavior of reportage CLI"
       }
-      use-skills "adr"
+      use-skills "adr" {
         when "about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them)"
       }
     }
     codex {
       use-same-skills "claude"
     }
+  }
 }
