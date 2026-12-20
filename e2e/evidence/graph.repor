@@ -1,0 +1,244 @@
+# `reportage evidence graph` inspects the bundle of a finished run without running anything.
+# The outer exit code is the inspection's own result; the inspected run's outcome is in the document.
+# The output contract is spec/output/evidence-graph/.
+
+case "evidence graph prints the recorded relations of a passing run and writes nothing" {
+  write <"inner.repor"> ```
+    case "inner pass" {
+      $ echo hello
+      assert {
+        stdout contains "hello"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id graph-pass inner.repor
+  assert {
+    exit 0
+  }
+
+  # The bundle is inspected from a copy, with the original run directory gone.
+  $ mv .reportage/runs/graph-pass moved && rm -r .reportage
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence graph moved
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"graphs\": ["
+    stdout contains "\"processExitCode\": 0"
+    stdout contains "\"caseId\": \"test-1\""
+    stdout contains "\"relation\": \"asserted_by\""
+    stdout contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
+  }
+
+  $ find . -type f | LC_ALL=C sort
+  assert {
+    exit 0
+    stdout text_equals ```
+      ./inner.repor
+      ./moved/result.json
+      ./moved/test-1/action-1/stderr.bin
+      ./moved/test-1/action-1/stdout.bin
+      ./moved/test-1/timeline.json
+      ```
+  }
+}
+
+case "evidence graph succeeds on a failed run and reports the failure in the document" {
+  write <"inner.repor"> ```
+    case "inner fail" {
+      $ false
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id graph-fail inner.repor
+  assert {
+    exit 1
+  }
+
+  $ reportage evidence graph .reportage/runs/graph-fail
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"status\": \"failed\""
+    stdout contains "\"processExitCode\": 1"
+    stdout contains "\"diagnosticRef\": \"diagnostic-1\""
+  }
+}
+
+case "evidence graph shows what ran before a runtime error stopped the case" {
+  write <"inner.repor"> ```
+    case "inner partial" {
+      $ echo hello
+      assert {
+        exit 0
+      }
+      write <"a.txt"> "first"
+      write <"a.txt"> "second"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id graph-partial inner.repor
+  assert {
+    exit 3
+  }
+
+  $ reportage evidence graph .reportage/runs/graph-partial
+  assert {
+    exit 0
+    stdout contains "\"processExitCode\": 3"
+    stdout contains "\"id\": \"assertion-1\""
+    stdout contains "\"id\": \"step:case:3\""
+    not {
+      stdout contains "\"id\": \"step:case:4\""
+    }
+  }
+}
+
+case "evidence graph prints an empty list for a run without cases" {
+  write <"inner.repor"> "\n"
+
+  $ reportage --debug-run-id graph-noop inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence graph .reportage/runs/graph-noop
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"graphs\": []"
+    stdout contains "\"noop\": true"
+  }
+}
+
+case "evidence graph --case selects one case by its id" {
+  write <"inner.repor"> ```
+    case "first" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    case "second" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id graph-case inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence graph .reportage/runs/graph-case
+  assert {
+    stdout contains "\"caseId\": \"test-1\""
+    stdout contains "\"caseId\": \"test-2\""
+  }
+
+  $ reportage evidence graph .reportage/runs/graph-case --case test-2
+  assert {
+    exit 0
+    stdout contains "\"caseId\": \"test-2\""
+    not {
+      stdout contains "\"caseId\": \"test-1\""
+    }
+  }
+
+  # A case name is not an id.
+  $ reportage evidence graph .reportage/runs/graph-case --case second
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "no case has the id \"second\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
+  }
+}
+
+case "evidence graph refuses a manifest it cannot read, parse or support" {
+  $ reportage evidence graph missing
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "error: missing/result.json: cannot read the run manifest"
+  }
+
+  write <"broken/result.json"> "{"
+  $ reportage evidence graph broken
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "the run manifest is not valid JSON"
+  }
+
+  write <"newer/result.json"> "{\"schemaVersion\": 99}"
+  $ reportage evidence graph newer
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "the run manifest has schemaVersion 99"
+  }
+}
+
+case "evidence graph refuses a manifest whose records disagree" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id graph-damaged inner.repor
+  assert {
+    exit 0
+  }
+
+  $ mkdir damaged && sed 's/"actionRef": "action-1"/"actionRef": "action-7"/' .reportage/runs/graph-damaged/result.json > damaged/result.json
+
+  $ reportage evidence graph damaged
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "the records of case \"test-1\" do not agree with each other"
+  }
+}
+
+case "evidence graph without a run directory is a usage error" {
+  $ reportage evidence graph
+  assert {
+    exit 4
+    stdout empty
+    stderr contains "<RUN_DIRECTORY>"
+  }
+}
+
+case "help leads from the root command to evidence graph" {
+  $ reportage --help
+  assert {
+    exit 0
+    stdout contains "evidence        Inspect the evidence bundle of a finished run"
+  }
+
+  $ reportage evidence graph --help
+  assert {
+    exit 0
+    stdout contains "--case <TEST_ID>"
+    stdout contains "The exit code says whether the bundle could be inspected, not whether the run passed"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}

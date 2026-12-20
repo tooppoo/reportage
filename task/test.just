@@ -47,6 +47,11 @@ json-report-fixtures-check:
 run-result-fixtures-check:
   cargo nextest run --locked -p reportage-cli --test run_result_fixtures
 
+# run the `reportage evidence graph` output contract tests
+[group('check')]
+evidence-graph-check:
+  cargo nextest run --locked -p reportage-cli --test evidence_graph
+
 # run the `reportage references --format=json` schema/repository-consistency conformance tests
 [group('check')]
 references-index-check:

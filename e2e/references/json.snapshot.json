@@ -136,6 +136,15 @@
       }
     },
     {
+      "id": "evidence-graph",
+      "path": "spec/output/evidence-graph/README.md",
+      "title": "Evidence graph output contract",
+      "urls": {
+        "ai": "https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/spec/output/evidence-graph/README.md",
+        "human": "https://github.com/tooppoo/reportage/blob/X.Y.Z/spec/output/evidence-graph/README.md"
+      }
+    },
+    {
       "id": "ai-generation-rules",
       "path": "docs/ai/generation-rules.md",
       "title": "AI generation rules",

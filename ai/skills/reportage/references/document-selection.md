@@ -191,6 +191,7 @@ Also read:
 - `execution-model` when artifact timing or workspace lifecycle matters
 - `json-report` when correlating artifacts with stdout
 - `ai-validation-flow` when artifacts were produced by a validation run
+- `evidence-graph`, when the index lists it, to trace which evidence an expectation relied on
 
 Do not infer artifact layout from a previous version.
 
