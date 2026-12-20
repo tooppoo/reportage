@@ -1,8 +1,8 @@
 use super::*;
 use crate::model::{
     Expectation, FileContentsReference, FileMatcher, FixtureReferenceError, OutputExpectation,
-    OutputMatcher, RequiredLiteralKind, Step, TextLiteral, TextValueExpression, ValueLiteralKind,
-    WorkspacePathError,
+    OutputMatcher, RepresentationExpectation, RepresentedExpectation, RequiredLiteralKind, Step,
+    Subject, TextLiteral, TextOperation, TextValueExpression, ValueLiteralKind, WorkspacePathError,
 };
 
 // ─── Workspace path literal / literal kind mismatch (#93) ──────────────
@@ -327,11 +327,15 @@ fn file_text_equals_accepts_string_literal() {
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
-    let Expectation::File(file_exp) = &block.expectations()[0] else {
-        panic!("expected file expectation");
-    };
-    match &file_exp.matcher {
-        FileMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Quoted(value))) => {
+    match &block.expectations()[0] {
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::File(path),
+            expectation:
+                RepresentationExpectation::Text(TextOperation::Equals(TextValueExpression::Raw(
+                    TextLiteral::Quoted(value),
+                ))),
+        }) => {
+            assert_eq!(path, "out.txt");
             assert_eq!(value, "expected");
         }
         other => panic!("expected quoted text_equals, got {other:?}"),
@@ -378,11 +382,15 @@ fn file_text_equals_accepts_heredoc_literal() {
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
-    let Expectation::File(file_exp) = &block.expectations()[0] else {
-        panic!("expected file expectation");
-    };
-    match &file_exp.matcher {
-        FileMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Heredoc(value))) => {
+    match &block.expectations()[0] {
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::File(path),
+            expectation:
+                RepresentationExpectation::Text(TextOperation::Equals(TextValueExpression::Raw(
+                    TextLiteral::Heredoc(value),
+                ))),
+        }) => {
+            assert_eq!(path, "out.txt");
             assert_eq!(value, "hello\nworld\n");
         }
         other => panic!("expected heredoc text_equals, got {other:?}"),
@@ -410,8 +418,12 @@ fn stdout_text_equals_accepts_string_literal() {
         panic!("expected assertion block");
     };
     match &block.expectations()[0] {
-        Expectation::Stdout(OutputExpectation {
-            matcher: OutputMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Quoted(value))),
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::Stdout,
+            expectation:
+                RepresentationExpectation::Text(TextOperation::Equals(TextValueExpression::Raw(
+                    TextLiteral::Quoted(value),
+                ))),
         }) => assert_eq!(value, "hello\n"),
         other => panic!("expected quoted stdout text_equals, got {other:?}"),
     }
@@ -425,9 +437,12 @@ fn stderr_text_equals_accepts_heredoc_literal() {
         panic!("expected assertion block");
     };
     match &block.expectations()[0] {
-        Expectation::Stderr(OutputExpectation {
-            matcher:
-                OutputMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Heredoc(value))),
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::Stderr,
+            expectation:
+                RepresentationExpectation::Text(TextOperation::Equals(TextValueExpression::Raw(
+                    TextLiteral::Heredoc(value),
+                ))),
         }) => assert_eq!(value, "warn\nline\n"),
         other => panic!("expected heredoc stderr text_equals, got {other:?}"),
     }
@@ -445,8 +460,11 @@ fn stdout_text_equals_heredoc_parses_alongside_other_expectations() {
     assert_eq!(block.expectations().len(), 2);
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(OutputExpectation {
-            matcher: OutputMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Heredoc(_))),
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::Stdout,
+            expectation: RepresentationExpectation::Text(TextOperation::Equals(
+                TextValueExpression::Raw(TextLiteral::Heredoc(_))
+            ))
         })
     ));
     assert!(matches!(&block.expectations()[1], Expectation::Exit(_)));

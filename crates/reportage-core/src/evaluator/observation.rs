@@ -2,7 +2,23 @@ use std::ffi::OsString;
 use std::fs::ReadDir;
 use std::path::Path;
 
+use super::Checkpoint;
+use crate::model::Subject;
 use crate::result::{DirExistsObservation, FileExistsObservation};
+
+/// The raw evidence acquired for a [`Subject`].
+///
+/// A captured stream always exists, possibly empty; only a file can fail to
+/// yield bytes.
+#[derive(Debug)]
+pub(super) enum SubjectObservation<'a> {
+    Stdout(Vec<u8>),
+    Stderr(Vec<u8>),
+    File {
+        path: &'a str,
+        observation: FileObservation,
+    },
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum FileObservation {
@@ -33,6 +49,37 @@ impl Iterator for DirEntries {
             .by_ref()
             .find_map(|entry| entry.ok().map(|entry| entry.file_name()))
     }
+}
+
+/// Acquires a subject's raw evidence without interpreting it.
+pub(super) fn observe_subject<'a>(
+    subject: &'a Subject,
+    checkpoint: &Checkpoint,
+) -> SubjectObservation<'a> {
+    match subject {
+        Subject::Stdout => SubjectObservation::Stdout(observe_stdout(checkpoint)),
+        Subject::Stderr => SubjectObservation::Stderr(observe_stderr(checkpoint)),
+        Subject::File(path) => SubjectObservation::File {
+            path,
+            observation: observe_file(&checkpoint.workspace.root, path),
+        },
+    }
+}
+
+pub(super) fn observe_stdout(checkpoint: &Checkpoint) -> Vec<u8> {
+    checkpoint
+        .last_action
+        .as_ref()
+        .map(|a| a.stdout.clone())
+        .unwrap_or_default()
+}
+
+pub(super) fn observe_stderr(checkpoint: &Checkpoint) -> Vec<u8> {
+    checkpoint
+        .last_action
+        .as_ref()
+        .map(|a| a.stderr.clone())
+        .unwrap_or_default()
 }
 
 pub(super) fn observe_file_exists(workspace_root: &Path, path: &str) -> FileExistsObservation {

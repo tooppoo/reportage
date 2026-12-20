@@ -19,8 +19,12 @@
               "expected": 0
             },
             {
-              "kind": "stdout",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "quoted",

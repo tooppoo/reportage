@@ -46,9 +46,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "patterns.txt",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "patterns.txt"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "quoted",

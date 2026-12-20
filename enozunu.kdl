@@ -7,4 +7,41 @@ enozunu config-version=1 {
       path "enozunu/base.kdl"
     }
   }
+
+  provider {
+    skills {
+      skill "reportage-behavior-change" {
+        local {
+          path "ai/skills/reportage-behavior-change"
+        }
+      }
+      skill "reportage-syntax-change" {
+        local {
+          path "ai/skills/reportage-syntax-change"
+        }
+      }
+      skill "adr" {
+        local {
+          path "ai/skills/adr"
+        }
+      }
+    }
+  }
+
+  consumer {
+    claude {
+      use-skills "reportage-syntax-change" {
+        when "changing reportage syntax, style"
+      }
+      use-skills "reportage-behavior-change" {
+        when "changing behavior of reportage CLI"
+      }
+      use-skills "adr" {
+        when "about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them)"
+      }
+    }
+    codex {
+      use-same-skills "claude"
+    }
+  }
 }

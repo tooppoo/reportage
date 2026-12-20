@@ -5,6 +5,7 @@ use crate::result::ActionResult;
 mod execution;
 mod expectation;
 mod observation;
+mod text;
 
 pub use execution::evaluate;
 pub use expectation::{ExpectedContentsError, evaluate_expectation_at_checkpoint};

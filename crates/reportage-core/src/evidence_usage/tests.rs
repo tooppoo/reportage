@@ -1,0 +1,163 @@
+use serde_json::json;
+
+use super::*;
+
+/// One action that printed 3 bytes to stdout and exited 7, followed by `steps_after`.
+fn case(status: &str, steps_after: Value, assertions: Value) -> Value {
+    let mut steps = vec![json!({
+        "kind": "action", "actionRef": "action-1", "durationMs": 0, "status": "completed",
+        "step": {"phase": "case", "index": 0},
+    })];
+    steps.extend(steps_after.as_array().unwrap().iter().cloned());
+    json!({
+        "id": "test-1",
+        "name": "case",
+        "path": "case.repor",
+        "status": status,
+        "steps": steps,
+        "actions": [{
+            "id": "action-1",
+            "command": "true",
+            "step": {"phase": "case", "index": 0},
+            "exitCode": 7,
+            "stdout": {"artifactRef": "test-1/action-1/stdout.bin", "sizeBytes": 3, "sha256": ""},
+            "stderr": {"artifactRef": "test-1/action-1/stderr.bin", "sizeBytes": 0, "sha256": ""},
+        }],
+        "assertions": assertions,
+    })
+}
+
+fn let_stdout(name: &str, index: u64) -> Value {
+    json!({
+        "kind": "binding", "name": name, "actionRef": "action-1", "stream": "stdout",
+        "status": "completed", "step": {"phase": "case", "index": index},
+    })
+}
+
+fn assert_step(index: u64) -> Value {
+    json!({"kind": "assertion", "status": "passed", "step": {"phase": "case", "index": index}})
+}
+
+fn assertion(index: u64, expectation: Value) -> Value {
+    json!({
+        "id": "assertion-1", "status": "passed", "step": {"phase": "case", "index": index},
+        "checkpoint": "action-1", "expectation": expectation,
+    })
+}
+
+fn usage<'a>(report: &'a CaseEvidenceUsage, id: &str) -> &'a EvidenceUsage {
+    report.evidence.iter().find(|e| e.id == id).unwrap()
+}
+
+#[test]
+fn unasserted_observations_are_structured_findings_that_keep_what_was_observed() {
+    let report = analyze_evidence_usage(&case(
+        "passed",
+        json!([assert_step(1)]),
+        json!([assertion(
+            1,
+            json!({"kind": "stderrEmpty", "actualRef": "test-1/action-1/stderr.bin", "status": "passed"})
+        )]),
+    ))
+    .unwrap();
+
+    assert_eq!(
+        serde_json::to_value(&report).unwrap(),
+        json!({
+            "schemaVersion": 1,
+            "caseId": "test-1",
+            "name": "case",
+            "path": "case.repor",
+            "status": "passed",
+            "evidence": [
+                {"id": "action-1/stdout", "actionRef": "action-1", "kind": "stdout",
+                 "artifactRef": "test-1/action-1/stdout.bin", "sizeBytes": 3,
+                 "assertedBy": [], "usedAsExpectedBy": [], "capturedBy": []},
+                {"id": "action-1/stderr", "actionRef": "action-1", "kind": "stderr",
+                 "artifactRef": "test-1/action-1/stderr.bin", "sizeBytes": 0,
+                 "assertedBy": ["assertion-1"], "usedAsExpectedBy": [], "capturedBy": []},
+                {"id": "action-1/exit", "actionRef": "action-1", "kind": "exitCode", "value": 7,
+                 "assertedBy": [], "usedAsExpectedBy": [], "capturedBy": []},
+            ],
+            "findings": [
+                {"kind": "unasserted_evidence", "evidenceRef": "action-1/stdout"},
+                {"kind": "unasserted_evidence", "evidenceRef": "action-1/exit"},
+            ],
+        })
+    );
+}
+
+#[test]
+fn an_expectation_nested_in_a_composition_asserts_its_evidence_even_when_it_did_not_hold() {
+    let report = analyze_evidence_usage(&case(
+        "passed",
+        json!([assert_step(1)]),
+        json!([assertion(
+            1,
+            json!({"kind": "logical", "operator": "not", "status": "passed", "children": [
+                {"kind": "exit", "expected": 0, "actual": 7, "status": "failed"},
+            ]})
+        )]),
+    ))
+    .unwrap();
+
+    assert_eq!(
+        usage(&report, "action-1/exit").asserted_by,
+        ["assertion-1/0"]
+    );
+}
+
+#[test]
+fn evidence_reaching_an_expectation_only_through_bindings_is_traced_but_still_unasserted() {
+    let report = analyze_evidence_usage(&case(
+        "passed",
+        json!([let_stdout("a", 1), let_stdout("b", 2), let_stdout("unused", 3), assert_step(4)]),
+        json!([assertion(
+            4,
+            json!({
+                "kind": "fileTextEquals", "path": "out.txt", "status": "passed",
+                "expectedSource": {"kind": "interpolated", "references": [{"name": "a"}, {"name": "b"}]},
+            })
+        )]),
+    ))
+    .unwrap();
+
+    let stdout = usage(&report, "action-1/stdout");
+    assert_eq!(stdout.asserted_by, [""; 0]);
+    assert_eq!(stdout.used_as_expected_by, ["assertion-1"]);
+    assert_eq!(
+        stdout.captured_by,
+        ["step:case:1", "step:case:2", "step:case:3"]
+    );
+    assert!(
+        report
+            .findings
+            .unwrap()
+            .contains(&EvidenceFinding::UnassertedEvidence {
+                evidence_ref: "action-1/stdout".to_owned()
+            })
+    );
+}
+
+#[test]
+fn a_case_that_did_not_pass_reports_usage_without_judging_it() {
+    for status in ["failed", "error"] {
+        let report = analyze_evidence_usage(&case(status, json!([]), json!([]))).unwrap();
+        assert_eq!(report.evidence.len(), 3, "{status}");
+        assert_eq!(report.findings, None, "{status}");
+        assert!(
+            serde_json::to_value(&report)
+                .unwrap()
+                .get("findings")
+                .is_none(),
+            "{status}"
+        );
+    }
+}
+
+#[test]
+fn records_that_yield_no_graph_yield_no_usage() {
+    let mut dangling = case("passed", json!([]), json!([]));
+    dangling["actions"] = json!([]);
+    assert_eq!(analyze_evidence_usage(&dangling), None);
+}

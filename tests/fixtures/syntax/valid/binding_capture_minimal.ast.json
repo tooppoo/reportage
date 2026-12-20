@@ -24,9 +24,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "stdout",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "binding",
                   "name": "output"

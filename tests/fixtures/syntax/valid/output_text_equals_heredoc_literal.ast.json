@@ -15,9 +15,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "stdout",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "heredoc",
                   "value": "hello\nworld\n"
@@ -25,9 +29,13 @@
               }
             },
             {
-              "kind": "stderr",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "stderr"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "heredoc",
                   "value": "warn\nline\n"

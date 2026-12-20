@@ -6,8 +6,8 @@ use super::text_expression::{
 };
 use super::{ParseError, Rule};
 use crate::model::{
-    ActionStep, BeforeEach, BeforeEachError, BindingDeclaration, Case, Expectation, FileMatcher,
-    FileMode, LocatedSpan, OutputMatcher, RuntimeEvidenceSource, SideEffectingStep, Step,
+    ActionStep, BeforeEach, BeforeEachError, BindingDeclaration, Case, Expectation, FileMode,
+    LocatedSpan, RepresentationExpectation, RuntimeEvidenceSource, SideEffectingStep, Step,
     TextValueExpression, WorkspacePath, WriteFileStep,
 };
 use std::collections::HashSet;
@@ -184,17 +184,10 @@ fn validate_expectation_bindings(
     all_names: &HashSet<String>,
 ) -> Result<(), ParseError> {
     match expectation {
-        Expectation::Stdout(output) | Expectation::Stderr(output) => match &output.matcher {
-            OutputMatcher::Contains(expression) | OutputMatcher::TextEquals(expression) => {
-                validate_text_value_expression(expression, declared, all_names)
+        Expectation::Represented(represented) => match &represented.expectation {
+            RepresentationExpectation::Text(operation) => {
+                validate_text_value_expression(operation.expected(), declared, all_names)
             }
-            _ => Ok(()),
-        },
-        Expectation::File(file) => match &file.matcher {
-            FileMatcher::Contains(expression) | FileMatcher::TextEquals(expression) => {
-                validate_text_value_expression(expression, declared, all_names)
-            }
-            _ => Ok(()),
         },
         Expectation::Logical(logical) => {
             for child in logical.children() {

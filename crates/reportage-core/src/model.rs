@@ -714,8 +714,11 @@ impl AssertionBlock {
 /// See docs/reference/semantics.md — Expectation and Evidence requirement.
 #[derive(Debug)]
 pub enum Expectation {
+    /// A `subject × representation × operation` expectation.
+    Represented(RepresentedExpectation),
+    // The variants below have no representation: they observe a subject directly.
     Exit(ExitExpectation),
-    // v0 parser produces Exit, Stdout, Stderr, File, Dir, and Logical.
+    // v0 parser produces Represented, Exit, Stdout, Stderr, File, Dir, and Logical.
     // FileCount and Jq (jq expression form) are defined for conceptual completeness; they are not yet parsed or evaluated.
     // See docs/planning/TBD.md for planned additions.
     Stdout(OutputExpectation),
@@ -738,6 +741,11 @@ impl Expectation {
     /// For a logical composition, this is the requirement of whichever (possibly nested) child needs a preceding `$` action — covering `LastActionResult`, `Stdout`, and `Stderr` alike, not just exit code — so a composition wrapping any process expectation is still rejected at the initial checkpoint the same way a bare process expectation is.
     pub fn required_evidence(&self) -> EvidenceRequirement {
         match self {
+            Expectation::Represented(represented) => match represented.subject {
+                Subject::Stdout => EvidenceRequirement::Stdout,
+                Subject::Stderr => EvidenceRequirement::Stderr,
+                Subject::File(_) => EvidenceRequirement::Workspace,
+            },
             Expectation::Exit(_) => EvidenceRequirement::LastActionResult,
             Expectation::Stdout(_) => EvidenceRequirement::Stdout,
             Expectation::Stderr(_) => EvidenceRequirement::Stderr,
@@ -849,6 +857,53 @@ impl EvidenceRequirement {
     }
 }
 
+/// An expectation that interprets a subject's evidence through a representation
+/// and judges the result with one of that representation's operations.
+///
+/// See docs/design/design-principles.md — Expectation model.
+#[derive(Debug)]
+pub struct RepresentedExpectation {
+    pub subject: Subject,
+    pub expectation: RepresentationExpectation,
+}
+
+/// Where the actual evidence of a [`RepresentedExpectation`] is acquired.
+#[derive(Debug)]
+pub enum Subject {
+    Stdout,
+    Stderr,
+    /// A file in the case workspace, by the path as written in the script.
+    File(String),
+}
+
+/// A representation paired with one of its own operations.
+///
+/// Each representation has its own operation type, so a pair that is not
+/// supported cannot be constructed.
+#[derive(Debug)]
+pub enum RepresentationExpectation {
+    Text(TextOperation),
+}
+
+/// An operation on evidence represented as `text`.
+///
+/// Both compare the subject's raw bytes with the expected `TextValue` encoded
+/// as UTF-8, without normalization.
+#[derive(Debug)]
+pub enum TextOperation {
+    Equals(TextValueExpression),
+    Contains(TextValueExpression),
+}
+
+impl TextOperation {
+    /// The expected-side expression, which every text operation takes.
+    pub fn expected(&self) -> &TextValueExpression {
+        match self {
+            Self::Equals(expression) | Self::Contains(expression) => expression,
+        }
+    }
+}
+
 /// Exit status expectation: `exit <code>`.
 #[derive(Debug)]
 pub struct ExitExpectation {
@@ -865,15 +920,12 @@ pub struct OutputExpectation {
 #[derive(Debug)]
 pub enum OutputMatcher {
     Empty,
-    Contains(TextValueExpression),
     NotContains(String),
     Matches(String),
     /// `stdout` / `stderr contents_equals <FileContentsReference>`: byte-for-byte
     /// comparison against a workspace file or fixture file. See
     /// `evaluator/expectation.rs`.
     ContentsEquals(FileContentsReference),
-    /// Byte-for-byte comparison against a literal or binding-backed `TextValue`, encoded as UTF-8 without normalization.
-    TextEquals(TextValueExpression),
 }
 
 /// File existence / content expectation.
@@ -888,15 +940,11 @@ pub struct FileExpectation {
 pub enum FileMatcher {
     Exists,
     NotExists,
-    /// Contains comparison against a literal or binding-backed `TextValue`.
-    Contains(TextValueExpression),
     Matches(String),
     /// `file <"path"> contents_equals <FileContentsReference>`: byte-for-byte
     /// comparison against a workspace file or fixture file. See
     /// `evaluator/expectation.rs`.
     ContentsEquals(FileContentsReference),
-    /// Byte-for-byte comparison against a literal or binding-backed `TextValue`, encoded as UTF-8 without normalization.
-    TextEquals(TextValueExpression),
 }
 
 /// Directory existence / entry expectation.

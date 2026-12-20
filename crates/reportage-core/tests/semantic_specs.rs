@@ -26,7 +26,8 @@ use reportage_core::evaluator::{
 use reportage_core::model::{
     DirExpectation, DirMatcher, ExitExpectation, Expectation, FileContentsReference,
     FileExpectation, FileMatcher, FixtureReference, LogicalExpectation, LogicalOperator,
-    OutputExpectation, OutputMatcher, Step, TextLiteral, TextValueExpression, WorkspacePath,
+    OutputExpectation, OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step,
+    Subject, TextLiteral, TextOperation, TextValueExpression, WorkspacePath,
 };
 use reportage_core::parser::parse;
 use reportage_core::result::ActionResult;
@@ -591,6 +592,28 @@ fn file_contents_reference_from_json(
     }
 }
 
+fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
+    Expectation::Represented(RepresentedExpectation {
+        subject,
+        expectation: RepresentationExpectation::Text(operation),
+    })
+}
+
+/// The text operation a stream or file assertion declares, or `None` when its
+/// operator has no representation.
+fn text_operation_from_assertion(a: &Assertion, description: &str) -> Option<TextOperation> {
+    let expected = || {
+        TextValueExpression::Raw(TextLiteral::Quoted(
+            json_expected_str(&a.expected, description).to_string(),
+        ))
+    };
+    match a.operator {
+        AssertionOperator::Contains => Some(TextOperation::Contains(expected())),
+        AssertionOperator::TextEquals => Some(TextOperation::Equals(expected())),
+        _ => None,
+    }
+}
+
 fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
     match a.subject {
         AssertionSubject::Exit => {
@@ -604,16 +627,17 @@ fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
             })
         }
         AssertionSubject::Stdout | AssertionSubject::Stderr => {
+            if let Some(operation) = text_operation_from_assertion(a, description) {
+                return text_expectation(
+                    match a.subject {
+                        AssertionSubject::Stdout => Subject::Stdout,
+                        _ => Subject::Stderr,
+                    },
+                    operation,
+                );
+            }
             let matcher = match a.operator {
-                AssertionOperator::Contains => OutputMatcher::Contains(TextValueExpression::Raw(
-                    TextLiteral::Quoted(json_expected_str(&a.expected, description).to_string()),
-                )),
                 AssertionOperator::Empty => OutputMatcher::Empty,
-                AssertionOperator::TextEquals => {
-                    OutputMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Quoted(
-                        json_expected_str(&a.expected, description).to_string(),
-                    )))
-                }
                 other => {
                     panic!("case '{description}': unsupported stdout/stderr operator {other:?}")
                 }
@@ -629,17 +653,14 @@ fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
                 .path
                 .clone()
                 .unwrap_or_else(|| panic!("case '{description}': file assertion requires 'path'"));
+            if let Some(operation) = text_operation_from_assertion(a, description) {
+                return text_expectation(Subject::File(path), operation);
+            }
             let matcher = match a.operator {
                 AssertionOperator::Exists => FileMatcher::Exists,
-                AssertionOperator::Contains => FileMatcher::Contains(TextValueExpression::Raw(
-                    TextLiteral::Quoted(json_expected_str(&a.expected, description).to_string()),
-                )),
                 AssertionOperator::ContentsEquals => FileMatcher::ContentsEquals(
                     file_contents_reference_from_json(&a.expected, description),
                 ),
-                AssertionOperator::TextEquals => FileMatcher::TextEquals(TextValueExpression::Raw(
-                    TextLiteral::Quoted(json_expected_str(&a.expected, description).to_string()),
-                )),
                 other => panic!("case '{description}': unsupported file operator {other:?}"),
             };
             Expectation::File(FileExpectation { path, matcher })
@@ -736,20 +757,40 @@ fn assert_expectation_matches_assertion(
                 "case '{description}': exit expected mismatch"
             );
         }
+        (Expectation::Represented(represented), subject) => {
+            match (&represented.subject, subject) {
+                (Subject::Stdout, AssertionSubject::Stdout)
+                | (Subject::Stderr, AssertionSubject::Stderr) => {}
+                (Subject::File(path), AssertionSubject::File) => assert_eq!(
+                    Some(path.as_str()),
+                    declared.path.as_deref(),
+                    "case '{description}': file path mismatch"
+                ),
+                (parsed, declared) => panic!(
+                    "case '{description}': parsed subject {parsed:?} does not match declared subject {declared:?}"
+                ),
+            }
+            let RepresentationExpectation::Text(operation) = &represented.expectation;
+            match (operation, declared.operator) {
+                (TextOperation::Contains(_), AssertionOperator::Contains)
+                | (TextOperation::Equals(_), AssertionOperator::TextEquals) => assert_eq!(
+                    operation
+                        .expected()
+                        .binding_free_text_value()
+                        .unwrap()
+                        .as_str(),
+                    json_expected_str(&declared.expected, description),
+                    "case '{description}': expected text mismatch"
+                ),
+                (operation, operator) => panic!(
+                    "case '{description}': parsed operation {operation:?} does not match declared operator {operator:?}"
+                ),
+            }
+        }
         (Expectation::Stdout(e), AssertionSubject::Stdout)
         | (Expectation::Stderr(e), AssertionSubject::Stderr) => {
             match (&e.matcher, declared.operator) {
-                (OutputMatcher::Contains(s), AssertionOperator::Contains) => assert_eq!(
-                    s.binding_free_text_value().unwrap().as_str(),
-                    json_expected_str(&declared.expected, description),
-                    "case '{description}': contains expected mismatch"
-                ),
                 (OutputMatcher::Empty, AssertionOperator::Empty) => {}
-                (OutputMatcher::TextEquals(t), AssertionOperator::TextEquals) => assert_eq!(
-                    t.binding_free_text_value().unwrap().as_str(),
-                    json_expected_str(&declared.expected, description),
-                    "case '{description}': stdout/stderr text_equals expected mismatch"
-                ),
                 (matcher, operator) => panic!(
                     "case '{description}': parsed matcher {matcher:?} does not match declared operator {operator:?}"
                 ),
@@ -763,19 +804,9 @@ fn assert_expectation_matches_assertion(
             );
             match (&f.matcher, declared.operator) {
                 (FileMatcher::Exists, AssertionOperator::Exists) => {}
-                (FileMatcher::Contains(t), AssertionOperator::Contains) => assert_eq!(
-                    t.binding_free_text_value().unwrap().as_str(),
-                    json_expected_str(&declared.expected, description),
-                    "case '{description}': file contains expected mismatch"
-                ),
                 (FileMatcher::ContentsEquals(r), AssertionOperator::ContentsEquals) => {
                     assert_file_contents_reference_matches(r, &declared.expected, description);
                 }
-                (FileMatcher::TextEquals(t), AssertionOperator::TextEquals) => assert_eq!(
-                    t.binding_free_text_value().unwrap().as_str(),
-                    json_expected_str(&declared.expected, description),
-                    "case '{description}': file text_equals expected mismatch"
-                ),
                 (matcher, operator) => panic!(
                     "case '{description}': parsed file matcher {matcher:?} does not match declared operator {operator:?}"
                 ),
