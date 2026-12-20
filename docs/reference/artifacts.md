@@ -32,7 +32,7 @@ There is currently no `--no-artifacts` mode in the v0 direction. Artifact genera
 
 The contract for `result.json` is defined in [`spec/artifacts/run-result/schema.json`](../../spec/artifacts/run-result/schema.json), the human- and tool-facing source of truth. See [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md) for the full validation policy.
 
-CI validates each representative fixture run's `result.json` against that schema with the [`jsonschema`](https://docs.rs/jsonschema/) crate, inside `cargo nextest`. [`crates/reportage-cli/tests/run_result_fixtures.rs`](../../crates/reportage-cli/tests/run_result_fixtures.rs) additionally deserialises the manifest into the Rust structs of [`crates/reportage-cli/tests/run_result_fixtures/typed_consumer_model.rs`](../../crates/reportage-cli/tests/run_result_fixtures/typed_consumer_model.rs), marked `#[serde(deny_unknown_fields)]` and covering the full stable contract — every expectation kind, observation enum, and diagnostic shape — as a consumer compatibility test rather than as schema validation. See [what CI guarantees](../../spec/output/json-report/README.md#what-ci-guarantees).
+CI validates each representative fixture run's `result.json` against that schema with the [`jsonschema`](https://docs.rs/jsonschema/) crate, inside `cargo nextest`. [`crates/reportage-cli/tests/run_result_fixtures.rs`](../../crates/reportage-cli/tests/run_result_fixtures.rs) additionally deserialises the manifest into the Rust structs of [`crates/reportage-cli/src/evidence/manifest.rs`](../../crates/reportage-cli/src/evidence/manifest.rs), which `reportage evidence graph` reads saved runs with. They are marked `#[serde(deny_unknown_fields)]` and cover the full stable contract — every expectation kind, observation enum, and diagnostic shape. This is a consumer compatibility test rather than schema validation. See [what CI guarantees](../../spec/output/json-report/README.md#what-ci-guarantees).
 
 ### Generated / checked / handwritten boundary
 
@@ -126,7 +126,9 @@ An AI consumer can follow the failed expectation's `actualRef` to the bytes and 
 
 The timeline answers *in what order* a case ran. The evidence dependency map answers *what each verification relied on*: which writes and actions produced which evidence, which bindings carried it forward, and which expectations read it. It is designed for AI and post-processing tools. Human-readable views belong to later tools such as the VS Code extension.
 
-The map is not a stored artifact. The [decision](../adr/20261218T060000Z_evidence-dependency-map-projection.md) keeps every relation in `result.json` as ids and references. `reportage_core::evidence_graph::project_evidence_graph` converts one manifest test into nodes and edges on demand. It returns `None` when a record names something absent from that test. A future command such as `reportage evidence graph <run>` would expose the same conversion. No such command exists yet.
+To get the map of a saved run, use `reportage evidence graph <run-directory>`. [Evidence graph output](../../spec/output/evidence-graph/README.md) is its contract.
+
+The map is not a stored artifact. The [decision](../adr/20261218T060000Z_evidence-dependency-map-projection.md) keeps every relation in `result.json` as ids and references. `reportage_core::evidence_graph::project_evidence_graph` converts one manifest test into nodes and edges on demand. It returns `None` when a record names something absent from that test. The command uses the same conversion.
 
 ### Relations already in the manifest
 
