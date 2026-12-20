@@ -9,33 +9,27 @@ enozunu config-version=1 {
   }
 
   provider {
-    skill "reportage-behavior-change" {
-      local {
-        path "ai/skills/reportage-behavior-change"
+    skills {
+      skill "reportage-behavior-change" {
+        local {
+          path "ai/skills/reportage-behavior-change"
+        }
       }
-    }
-    skill "reportage-syntax-change" {
-      local {
-        path "ai/skills/reportage-syntax-change"
+      skill "reportage-syntax-change" {
+        local {
+          path "ai/skills/reportage-syntax-change"
+        }
       }
-    }
-    skill "reportage" {
-      local {
-        path "ai/skills/reportage"
-      }
-    }
-    skill "adr" {
-      local {
-        path "ai/skills/adr"
+      skill "adr" {
+        local {
+          path "ai/skills/adr"
+        }
       }
     }
   }
 
   consumer {
     claude {
-      use-skills "reportage" {
-        when "designing, implementing, reviewing, or diagnosing reportage scenarios and evidence"
-      }
       use-skills "reportage-syntax-change" {
         when "changing reportage syntax, style"
       }
