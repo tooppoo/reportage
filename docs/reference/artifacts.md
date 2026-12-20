@@ -199,7 +199,7 @@ Coverage shows which code a case executed. Evidence usage shows which of the res
 
 The analysis is possible because expectations are structured records that name the evidence they read. A runner whose assertions are arbitrary shell code, such as Bats, has no such record to consult.
 
-The result is derived on demand and is not stored in the bundle. No command prints it and `reportage run` does not show it yet. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.
+The result is derived on demand and is not stored in the bundle. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.
 
 ### Usage v1
 
