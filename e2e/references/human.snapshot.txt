@@ -62,6 +62,10 @@ Documents (recommended reading order):
     human: https://github.com/tooppoo/reportage/blob/X.Y.Z/spec/artifacts/run-result/README.md
     ai:    https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/spec/artifacts/run-result/README.md
 
+  Evidence graph output contract
+    human: https://github.com/tooppoo/reportage/blob/X.Y.Z/spec/output/evidence-graph/README.md
+    ai:    https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/spec/output/evidence-graph/README.md
+
   AI generation rules
     human: https://github.com/tooppoo/reportage/blob/X.Y.Z/docs/ai/generation-rules.md
     ai:    https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/docs/ai/generation-rules.md

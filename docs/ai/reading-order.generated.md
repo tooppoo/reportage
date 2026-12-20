@@ -105,6 +105,13 @@ This is the recommended reading order for AI agents authoring, editing, or revie
 - Path: `spec/artifacts/run-result/README.md`
 - Role: Run result artifact JSON contract
 
+## Evidence graph output contract
+
+- Link: [Evidence graph output contract](../../spec/output/evidence-graph/README.md)
+- Path: `spec/output/evidence-graph/README.md`
+- Role: How to trace what each expectation of a saved run relied on, with `reportage evidence graph`
+- Note: Reads a finished run's result.json without rerunning anything. The exit code reports the inspection, not the run.
+
 ## AI generation rules
 
 - Link: [AI generation rules](generation-rules.md)

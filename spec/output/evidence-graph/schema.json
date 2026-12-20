@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tooppoo/reportage/spec/output/evidence-graph/schema.json",
+  "title": "Reportage evidence graph output",
+  "description": "External contract for the stdout document of `reportage evidence graph`. See README.md in this directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "run",
+    "graphs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of this document, independent of the graph's and the run manifest's own versions."
+    },
+    "run": {
+      "description": "Outcome of the inspected run, copied from result.json. It is unrelated to the exit code of the inspection command.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "processExitCode",
+        "noop"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "processExitCode": {
+          "type": "integer"
+        },
+        "noop": {
+          "type": "boolean",
+          "description": "True when the run had valid input but no cases."
+        }
+      }
+    },
+    "graphs": {
+      "type": "array",
+      "description": "One graph per case in manifest order, or exactly one when `--case` was given. Empty when the run recorded no cases.",
+      "items": {
+        "$ref": "#/$defs/EvidenceGraph"
+      }
+    }
+  },
+  "$defs": {
+    "EvidenceGraph": {
+      "description": "The evidence dependency map of one concrete case (graph v1). See docs/reference/artifacts.md — Evidence dependency map.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "caseId",
+        "name",
+        "path",
+        "status",
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1,
+          "description": "Version of the graph, independent of the enclosing document's schemaVersion."
+        },
+        "caseId": {
+          "type": "string",
+          "description": "The manifest's `tests[].id`, unique within one run. It is the value `--case` selects by."
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "nodes": {
+          "type": "array",
+          "description": "In step order. `id` is unique within the graph.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "description": "In step order. `from` and `to` each name a node of the same graph.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        }
+      }
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "error"
+      ]
+    },
+    "StepOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "index"
+      ],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "enum": [
+            "before_each",
+            "case"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SourceRange": {
+      "description": "Inclusive, one-based lines in the graph's `path`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startLine",
+        "endLine"
+      ],
+      "properties": {
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "DiagnosticRef": {
+      "type": "string",
+      "description": "Names a `diagnostics[].id` in the run's result.json. This document does not repeat the diagnostic."
+    },
+    "ArtifactRef": {
+      "type": "string",
+      "description": "Copied from result.json: a path relative to the run directory. The command does not open it or check that it exists or stays inside the run directory."
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "relation",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "relation": {
+          "type": "string",
+          "enum": [
+            "wrote",
+            "available_to",
+            "produced",
+            "captured_as",
+            "used_as_content",
+            "used_as_expected",
+            "asserted_by",
+            "has_expectation",
+            "has_child",
+            "recorded_coverage"
+          ]
+        }
+      }
+    },
+    "Node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/WriteNode"
+        },
+        {
+          "$ref": "#/$defs/BindingNode"
+        },
+        {
+          "$ref": "#/$defs/AssertionNode"
+        },
+        {
+          "$ref": "#/$defs/CompletedActionNode"
+        },
+        {
+          "$ref": "#/$defs/ErroredActionNode"
+        },
+        {
+          "$ref": "#/$defs/StreamNode"
+        },
+        {
+          "$ref": "#/$defs/ExitCodeNode"
+        },
+        {
+          "$ref": "#/$defs/CoverageNode"
+        },
+        {
+          "$ref": "#/$defs/ExpectationNode"
+        },
+        {
+          "$ref": "#/$defs/PathNode"
+        }
+      ]
+    },
+    "WriteNode": {
+      "description": "A write step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "step",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "write"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "error"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "BindingNode": {
+      "description": "A binding step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "stream",
+        "step",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "binding"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "error"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        },
+        "name": {
+          "type": "string"
+        },
+        "stream": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        }
+      }
+    },
+    "AssertionNode": {
+      "description": "An assertion block. `checkpoint` is absent when the block ended in an error.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "step",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "assertion"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "error"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        },
+        "checkpoint": {
+          "type": "string"
+        }
+      }
+    },
+    "CompletedActionNode": {
+      "description": "An action with a captured result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "command",
+        "exitCode",
+        "step",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "action"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        },
+        "command": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "shimEventParseWarnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ErroredActionNode": {
+      "description": "An action without a captured result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "step",
+        "status",
+        "diagnosticRef"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "action"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "error"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/StepOrigin"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        }
+      }
+    },
+    "StreamNode": {
+      "description": "Captured output. The bytes stay in the file `artifactRef` names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "artifactRef"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        },
+        "artifactRef": {
+          "$ref": "#/$defs/ArtifactRef"
+        }
+      }
+    },
+    "ExitCodeNode": {
+      "description": "The exit status of an action.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "exitCode"
+        },
+        "value": {
+          "type": "integer"
+        }
+      }
+    },
+    "CoverageNode": {
+      "description": "A raw coverage file. It shows execution reach only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "artifactRef"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "coverage"
+        },
+        "artifactRef": {
+          "$ref": "#/$defs/ArtifactRef"
+        }
+      }
+    },
+    "ExpectationNode": {
+      "description": "One expectation, including each node of a logical composition.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "expectationKind",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "expectation"
+        },
+        "expectationKind": {
+          "type": "string",
+          "description": "The manifest's expectation `kind`, e.g. `stdoutContains`."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceRange": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "operator": {
+          "type": "string",
+          "enum": [
+            "not",
+            "all",
+            "any"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRef"
+        }
+      }
+    },
+    "PathNode": {
+      "description": "A workspace path or a fixture path. It identifies a path, not file contents.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "path"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "workspacePath",
+            "fixture"
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

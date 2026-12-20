@@ -1,5 +1,7 @@
+mod evidence;
 mod render;
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use clap::{Parser, Subcommand};
@@ -105,6 +107,52 @@ enum Commands {
     /// for a product that merely uses reportage belongs to `docs`. Sources are
     /// parsed, never executed. See docs/reference/docs-generation.md.
     DocsReportage(DocsArgs),
+
+    /// Inspect the evidence bundle of a finished run, without running anything.
+    Evidence(EvidenceArgs),
+}
+
+#[derive(Parser)]
+struct EvidenceArgs {
+    #[command(subcommand)]
+    command: EvidenceCommand,
+}
+
+#[derive(Subcommand)]
+enum EvidenceCommand {
+    /// Print which evidence each expectation of a saved run relied on.
+    ///
+    /// Reads result.json in the run directory and prints one JSON document to stdout. Nothing is
+    /// executed or written, and no other file of the bundle is opened. The exit code says whether
+    /// the bundle could be inspected, not whether the run passed: read `run.status` and each
+    /// graph's `status` for that. The output repeats commands and script source text, which may
+    /// contain secrets. See spec/output/evidence-graph/README.md.
+    #[command(after_help = "Examples:\n  \
+        reportage evidence graph .reportage/runs/<run-id>\n  \
+        reportage evidence graph .reportage/runs/<run-id> --case test-1")]
+    Graph(EvidenceGraphArgs),
+}
+
+#[derive(Parser)]
+struct EvidenceGraphArgs {
+    /// Directory of the saved run: the one that contains result.json.
+    #[arg(value_name = "RUN_DIRECTORY")]
+    run_directory: PathBuf,
+
+    /// Print only the case with this id, as recorded in `tests[].id` of result.json (e.g. `test-1`).
+    /// Every case is printed when omitted.
+    #[arg(long, value_name = "TEST_ID")]
+    case: Option<String>,
+
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = EvidenceFormat::Json)]
+    format: EvidenceFormat,
+}
+
+/// Output format for `evidence` subcommands, a contract separate from the run report's.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum EvidenceFormat {
+    Json,
 }
 
 #[derive(Parser)]
@@ -321,6 +369,26 @@ fn run_docs(args: &DocsArgs, projection: docs::DocumentProjection) -> ! {
     }
 }
 
+/// Runs `reportage evidence graph` and always terminates the process. Exit codes follow the
+/// `evidence graph` table in docs/reference/exit-codes.md.
+fn run_evidence_graph(args: &EvidenceGraphArgs) -> ! {
+    let document = match evidence::inspect_graph(&args.run_directory, args.case.as_deref()) {
+        Ok(document) => document,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(2);
+        }
+    };
+    let written = match args.format {
+        EvidenceFormat::Json => writeln!(std::io::stdout(), "{document:#}"),
+    };
+    if let Err(e) = written {
+        eprintln!("error: failed to write to stdout: {e}");
+        std::process::exit(3);
+    }
+    std::process::exit(0);
+}
+
 enum InvocationMode {
     /// One or more explicit script paths; no config file required.
     ExplicitScripts(Vec<PathBuf>),
@@ -344,7 +412,7 @@ fn main() {
     };
 
     // Tooling subcommands (`reportage shim scaffold ...`, `reportage references`,
-    // `reportage docs`, `reportage docs-reportage`) exit here and never reach the
+    // `reportage docs`, `reportage docs-reportage`, `reportage evidence`) exit here and never reach the
     // script-execution/report/artifact pipeline below: they are not test runs, and the
     // artifact-writing exit codes (2/3) further down have no meaning for them.
     match &cli.command {
@@ -356,6 +424,9 @@ fn main() {
         Some(Commands::DocsReportage(docs_args)) => {
             run_docs(docs_args, docs::DocumentProjection::ReportageSource)
         }
+        Some(Commands::Evidence(evidence_args)) => match &evidence_args.command {
+            EvidenceCommand::Graph(args) => run_evidence_graph(args),
+        },
         None => {}
     }
 

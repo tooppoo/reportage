@@ -149,6 +149,13 @@ pub const DOCUMENTS: &[DocumentEntry] = &[
         note: "",
     },
     DocumentEntry {
+        id: "evidence-graph",
+        title: "Evidence graph output contract",
+        path: "spec/output/evidence-graph/README.md",
+        role: "How to trace what each expectation of a saved run relied on, with `reportage evidence graph`",
+        note: "Reads a finished run's result.json without rerunning anything. The exit code reports the inspection, not the run.",
+    },
+    DocumentEntry {
         id: "ai-generation-rules",
         title: "AI generation rules",
         path: "docs/ai/generation-rules.md",

@@ -88,6 +88,18 @@ Code `2` here intentionally reuses the same number as the run command's "script/
 `reportage references` is a side-effect-free tooling subcommand that only prints the reference URL index (see [`spec/output/references-index/`](../../spec/output/references-index/)).
 It exits `0` after printing, or `4` when clap rejects the invocation (e.g. an unsupported `--format` value), the same CLI usage error code as everywhere else.
 
+## `evidence graph` exit codes
+
+`reportage evidence graph` (see [Evidence graph output](../../spec/output/evidence-graph/README.md)) inspects a saved run without running anything.
+Its exit code describes the inspection. The outcome of the inspected run is in the printed document and never changes the exit code.
+
+| Code | Meaning |
+|------|---------|
+| `0`  | **Success** — the document was printed, whether the inspected run passed, failed, ended in an error, or recorded no cases. |
+| `2`  | **Input validation error** — `result.json` is missing, unreadable, not a regular file, not valid JSON, of an unsupported `schemaVersion`, in violation of its schema, or inconsistent in its references, or `--case` names an id the run did not record. Nothing is printed to stdout. |
+| `3`  | **Runtime/infrastructure error** — writing to stdout failed, so any output already received is incomplete. |
+| `4`  | **CLI usage error** — clap rejected the invocation, e.g. a missing run directory. |
+
 ## Documentation generation exit codes
 
 `reportage docs` and `reportage docs-reportage` (see [Documentation generation](docs-generation.md)) parse sources but never run them, so the run command's "Test/assertion failure" code does not apply.

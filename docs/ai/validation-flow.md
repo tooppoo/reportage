@@ -26,3 +26,11 @@ The full contract for this document, including every field's exact shape, is [th
 ## Artifacts
 
 Every run also writes an artifact bundle under `.reportage/`, described in [the artifacts reference](../reference/artifacts.md). Its manifest contract is [the run result artifact contract](../../spec/artifacts/run-result/README.md) and [`spec/artifacts/run-result/schema.json`](../../spec/artifacts/run-result/schema.json). Use the artifact bundle, not memory of the stdout JSON, when you need evidence from the run after the fact.
+
+To trace what each expectation relied on, inspect the saved run instead of rerunning the script or parsing logs:
+
+```sh
+reportage evidence graph <artifactRoot> --case test-1
+```
+
+`<artifactRoot>` is the field of that name in the stdout JSON. From a failed `expectation` node, follow its `asserted_by` edge back to the evidence, and from there to the action that produced it. Exit code `0` means the inspection succeeded, not that the run passed. See [the evidence graph output contract](../../spec/output/evidence-graph/README.md).
