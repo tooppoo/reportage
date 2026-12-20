@@ -986,3 +986,124 @@ fn evidence_graph_snapshot_follows_a_binding_from_stdout_through_a_write_to_an_a
         snapshot.display()
     );
 }
+
+// ---------------------------------------------------------------------------
+// Evidence usage (issue #43)
+// ---------------------------------------------------------------------------
+
+/// The expectations in `expectation`'s tree, leaves and compositions alike.
+fn expectation_tree(expectation: &Value) -> Vec<&Value> {
+    let children = expectation["children"].as_array().into_iter().flatten();
+    std::iter::once(expectation)
+        .chain(children.flat_map(expectation_tree))
+        .collect()
+}
+
+/// Checks the analysis of every real run against the manifest's own assertion records, read
+/// directly rather than through the evidence graph the analysis uses.
+#[test]
+fn evidence_usage_agrees_with_the_assertions_every_fixture_manifest_records() {
+    use reportage_core::evidence_usage::{EvidenceFinding, Observation, analyze_evidence_usage};
+
+    let (mut asserted, mut unasserted, mut unjudged) = (0, 0, 0);
+    for path in fixture_paths() {
+        let (root, _, _, _dir) = run_fixture(&path, false);
+        let doc = read_result_json(&root);
+        for case in doc["tests"].as_array().unwrap() {
+            let context = format!("{} {}", path.display(), case["id"]);
+            let report = analyze_evidence_usage(case).unwrap_or_else(|| panic!("{context}"));
+            assert_eq!(
+                report.evidence.len(),
+                case["actions"].as_array().unwrap().len() * 3,
+                "{context}: coverage files must not be reported as observations"
+            );
+
+            let mut expected_findings = Vec::new();
+            for evidence in &report.evidence {
+                let readers = case["assertions"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .flat_map(|assertion| {
+                        expectation_tree(&assertion["expectation"])
+                            .into_iter()
+                            .filter(move |expectation| match &evidence.observation {
+                                Observation::Stdout { artifact_ref, .. }
+                                | Observation::Stderr { artifact_ref, .. } => {
+                                    expectation["actualRef"] == artifact_ref.as_str()
+                                }
+                                Observation::ExitCode { .. } => {
+                                    expectation["kind"] == "exit"
+                                        && assertion["checkpoint"] == evidence.action_ref.as_str()
+                                }
+                            })
+                    })
+                    .count();
+                assert_eq!(
+                    evidence.asserted_by.len(),
+                    readers,
+                    "{context} {}",
+                    evidence.id
+                );
+                if readers == 0 {
+                    unasserted += 1;
+                    expected_findings.push(EvidenceFinding::UnassertedEvidence {
+                        evidence_ref: evidence.id.clone(),
+                    });
+                } else {
+                    asserted += 1;
+                }
+            }
+            if case["status"] == "passed" {
+                assert_eq!(report.findings, Some(expected_findings), "{context}");
+            } else {
+                unjudged += 1;
+                assert_eq!(report.findings, None, "{context}");
+            }
+        }
+    }
+    // The fixtures must keep reaching every outcome, or the comparison above says nothing.
+    assert!(
+        asserted > 0 && unasserted > 0 && unjudged > 0,
+        "{asserted} asserted, {unasserted} unasserted, {unjudged} unjudged"
+    );
+}
+
+/// Stated from the source of `write_bindings.repor`, the case the reference document walks through.
+#[test]
+fn evidence_usage_of_a_captured_stream_names_the_binding_and_the_expectations_it_fed() {
+    let fixture = fixture_dir().join("write_bindings.repor");
+    let (root, _, _, _dir) = run_fixture(&fixture, false);
+    let doc = read_result_json(&root);
+    let report = reportage_core::evidence_usage::analyze_evidence_usage(&doc["tests"][0]).unwrap();
+    let report = serde_json::to_value(report).unwrap();
+
+    assert_eq!(
+        report["evidence"][0],
+        serde_json::json!({
+            "id": "action-1/stdout",
+            "actionRef": "action-1",
+            "kind": "stdout",
+            "artifactRef": "test-1/action-1/stdout.bin",
+            "sizeBytes": 7,
+            "assertedBy": [],
+            "usedAsExpectedBy": ["assertion-2", "assertion-3"],
+            "capturedBy": ["step:case:2"],
+        })
+    );
+    let findings: Vec<&str> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["evidenceRef"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            "action-1/stdout",
+            "action-1/stderr",
+            "action-1/exit",
+            "action-2/stderr"
+        ]
+    );
+}
