@@ -46,10 +46,14 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "escaped.txt",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "escaped.txt"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "interpolated",
                   "form": "string",

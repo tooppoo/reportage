@@ -38,7 +38,8 @@
 use crate::model::{
     AssertionBlock, BeforeEach, CountOp, DirMatcher, Expectation, FileContentsReference,
     FileMatcher, InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource,
-    SideEffectingStep, Step, TextValueExpression, WriteFileStep,
+    RepresentationExpectation, SideEffectingStep, Step, Subject, TextOperation,
+    TextValueExpression, WriteFileStep,
 };
 
 use super::loader::LoadedSourceFile;
@@ -396,6 +397,21 @@ fn project_expectation(expectation: &Expectation) -> DocumentedExpectation {
         |subject, operation| DocumentedExpectation::Observation { subject, operation };
 
     match expectation {
+        Expectation::Represented(represented) => observation(
+            match &represented.subject {
+                Subject::Stdout => ObservedSubject::Stdout,
+                Subject::Stderr => ObservedSubject::Stderr,
+                Subject::File(path) => ObservedSubject::File { path: path.clone() },
+            },
+            match &represented.expectation {
+                RepresentationExpectation::Text(TextOperation::Equals(text)) => {
+                    ObservedOperation::Is(project_expected_text(text))
+                }
+                RepresentationExpectation::Text(TextOperation::Contains(text)) => {
+                    ObservedOperation::Contains(project_expected_text(text))
+                }
+            },
+        ),
         Expectation::Exit(exit) => observation(
             ObservedSubject::ExitCode,
             ObservedOperation::Is(ExpectedValue::Number(u64::from(exit.expected))),
@@ -455,7 +471,6 @@ fn project_expectation(expectation: &Expectation) -> DocumentedExpectation {
 fn project_output_matcher(matcher: &OutputMatcher) -> ObservedOperation {
     match matcher {
         OutputMatcher::Empty => ObservedOperation::IsEmpty,
-        OutputMatcher::Contains(text) => ObservedOperation::Contains(project_expected_text(text)),
         OutputMatcher::NotContains(text) => ObservedOperation::DoesNotContain(ExpectedValue::Text(
             DocumentedText::Literal(text.clone()),
         )),
@@ -465,7 +480,6 @@ fn project_output_matcher(matcher: &OutputMatcher) -> ObservedOperation {
         OutputMatcher::ContentsEquals(reference) => {
             ObservedOperation::Is(project_file_contents(reference))
         }
-        OutputMatcher::TextEquals(text) => ObservedOperation::Is(project_expected_text(text)),
     }
 }
 
@@ -473,14 +487,12 @@ fn project_file_matcher(matcher: &FileMatcher) -> ObservedOperation {
     match matcher {
         FileMatcher::Exists => ObservedOperation::Exists,
         FileMatcher::NotExists => ObservedOperation::DoesNotExist,
-        FileMatcher::Contains(text) => ObservedOperation::Contains(project_expected_text(text)),
         FileMatcher::Matches(pattern) => ObservedOperation::Matches {
             pattern: pattern.clone(),
         },
         FileMatcher::ContentsEquals(reference) => {
             ObservedOperation::Is(project_file_contents(reference))
         }
-        FileMatcher::TextEquals(text) => ObservedOperation::Is(project_expected_text(text)),
     }
 }
 

@@ -23,10 +23,14 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "out/result.txt",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "out/result.txt"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "heredoc",
                   "value": "hello\nworld\n"

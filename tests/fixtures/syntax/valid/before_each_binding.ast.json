@@ -50,9 +50,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "fake-gitconfig",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "fake-gitconfig"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "interpolated",

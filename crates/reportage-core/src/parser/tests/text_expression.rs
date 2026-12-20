@@ -8,8 +8,8 @@
 
 use super::*;
 use crate::model::{
-    Expectation, FileMatcher, InterpolatedTextForm, InterpolatedTextSegment, Step,
-    TextValueExpression,
+    Expectation, InterpolatedTextForm, InterpolatedTextSegment, RepresentationExpectation,
+    RepresentedExpectation, Step, Subject, TextOperation, TextValueExpression,
 };
 
 /// Wraps `content` as a `write` step's content in a case that declares one
@@ -334,11 +334,7 @@ fn file_contains_accepts_a_raw_heredoc_literal() {
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected an assertion block");
     };
-    let Expectation::File(file) = &block.expectations()[0] else {
-        panic!("expected a file expectation");
-    };
-    assert!(matches!(
-        file.matcher,
-        FileMatcher::Contains(TextValueExpression::Raw(_))
-    ));
+    assert!(
+        matches!(&block.expectations()[0], Expectation::Represented(RepresentedExpectation { subject: Subject::File(path), expectation: RepresentationExpectation::Text(TextOperation::Contains(TextValueExpression::Raw(_))) }) if path == "a.txt")
+    );
 }

@@ -8,7 +8,7 @@ use super::{ParseError, Rule};
 use crate::model::{
     AssertionBlock, DirExpectation, DirMatcher, ExitExpectation, Expectation, FileExpectation,
     FileMatcher, LocatedSpan, LogicalExpectation, LogicalOperator, OutputExpectation,
-    OutputMatcher, Step,
+    OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step, Subject, TextOperation,
 };
 
 /// The `TextValue` argument positions of the assertion surface.
@@ -213,10 +213,13 @@ fn parse_output_exp(
             } else {
                 STDERR_CONTAINS
             };
-            OutputMatcher::Contains(parse_inline_text_value_expression(
-                expression_pair,
-                position,
-            )?)
+            return Ok(text_expectation(
+                stream_subject(is_stdout),
+                TextOperation::Contains(parse_inline_text_value_expression(
+                    expression_pair,
+                    position,
+                )?),
+            ));
         }
         Rule::output_contents_equals => {
             // output_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
@@ -242,10 +245,13 @@ fn parse_output_exp(
             } else {
                 STDERR_TEXT_EQUALS
             };
-            OutputMatcher::TextEquals(parse_inline_text_value_expression(
-                expression_pair,
-                position,
-            )?)
+            return Ok(text_expectation(
+                stream_subject(is_stdout),
+                TextOperation::Equals(parse_inline_text_value_expression(
+                    expression_pair,
+                    position,
+                )?),
+            ));
         }
         rule => unreachable!("unexpected rule in output_matcher: {rule:?}"),
     };
@@ -256,6 +262,21 @@ fn parse_output_exp(
     } else {
         Ok(Expectation::Stderr(exp))
     }
+}
+
+fn stream_subject(is_stdout: bool) -> Subject {
+    if is_stdout {
+        Subject::Stdout
+    } else {
+        Subject::Stderr
+    }
+}
+
+fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
+    Expectation::Represented(RepresentedExpectation {
+        subject,
+        expectation: RepresentationExpectation::Text(operation),
+    })
 }
 
 fn parse_file_exp(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, ParseError> {
@@ -280,10 +301,13 @@ fn parse_file_exp(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, Pars
                 .into_inner()
                 .next()
                 .expect("file_contains must have an inline_text_value_expression");
-            FileMatcher::Contains(parse_inline_text_value_expression(
-                expression_pair,
-                FILE_CONTAINS,
-            )?)
+            return Ok(text_expectation(
+                Subject::File(path),
+                TextOperation::Contains(parse_inline_text_value_expression(
+                    expression_pair,
+                    FILE_CONTAINS,
+                )?),
+            ));
         }
         Rule::file_contents_equals => {
             // file_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
@@ -303,10 +327,13 @@ fn parse_file_exp(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, Pars
                 .into_inner()
                 .next()
                 .expect("file_text_equals must have an inline_text_value_expression");
-            FileMatcher::TextEquals(parse_inline_text_value_expression(
-                expression_pair,
-                FILE_TEXT_EQUALS,
-            )?)
+            return Ok(text_expectation(
+                Subject::File(path),
+                TextOperation::Equals(parse_inline_text_value_expression(
+                    expression_pair,
+                    FILE_TEXT_EQUALS,
+                )?),
+            ));
         }
         rule => unreachable!("unexpected rule in file_predicate: {rule:?}"),
     };
@@ -340,12 +367,12 @@ fn parse_heredoc_expectation(pair: pest::iterators::Pair<Rule>) -> Result<Expect
                 .expect("file heredoc rule must have a heredoc_text_value_expression");
             let expected = parse_heredoc_text_value_expression(expression_pair)?;
 
-            let matcher = if rule == Rule::file_exp_heredoc {
-                FileMatcher::Contains(expected)
+            let operation = if rule == Rule::file_exp_heredoc {
+                TextOperation::Contains(expected)
             } else {
-                FileMatcher::TextEquals(expected)
+                TextOperation::Equals(expected)
             };
-            Ok(Expectation::File(FileExpectation { path, matcher }))
+            Ok(text_expectation(Subject::File(path), operation))
         }
         Rule::stdout_text_equals_heredoc | Rule::stderr_text_equals_heredoc => {
             // stdout_text_equals_heredoc = { "stdout" ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
@@ -354,16 +381,10 @@ fn parse_heredoc_expectation(pair: pest::iterators::Pair<Rule>) -> Result<Expect
             let expression_pair = inner.into_inner().next().expect(
                 "output text_equals heredoc rule must have a heredoc_text_value_expression",
             );
-            let exp = OutputExpectation {
-                matcher: OutputMatcher::TextEquals(parse_heredoc_text_value_expression(
-                    expression_pair,
-                )?),
-            };
-            if rule == Rule::stdout_text_equals_heredoc {
-                Ok(Expectation::Stdout(exp))
-            } else {
-                Ok(Expectation::Stderr(exp))
-            }
+            Ok(text_expectation(
+                stream_subject(rule == Rule::stdout_text_equals_heredoc),
+                TextOperation::Equals(parse_heredoc_text_value_expression(expression_pair)?),
+            ))
         }
         rule => unreachable!("unexpected rule in heredoc_expectation: {rule:?}"),
     }

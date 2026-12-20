@@ -46,9 +46,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "config.kdl",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "config.kdl"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "interpolated",

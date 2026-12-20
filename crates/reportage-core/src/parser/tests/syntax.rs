@@ -1,6 +1,9 @@
 use super::*;
 use crate::diagnostic::DiagnosticDetails;
-use crate::model::{Expectation, OutputMatcher, Step};
+use crate::model::{
+    Expectation, OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step, Subject,
+    TextOperation,
+};
 
 #[test]
 fn parse_single_passing_case() {
@@ -294,7 +297,7 @@ stdout contains "hello"
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "hello")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "hello"
     ));
 }
 
@@ -314,7 +317,7 @@ stderr contains "err"
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stderr(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "err")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stderr, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "err"
     ));
 }
 
@@ -334,7 +337,7 @@ stdout contains "a\nb"
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "a\nb")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "a\nb"
     ));
 }
 
@@ -356,7 +359,7 @@ stdout contains "a\\nb"
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "a\\nb")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "a\\nb"
     ));
 }
 
@@ -369,7 +372,7 @@ fn escaped_tab_unescapes_to_actual_tab() {
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "a\tb")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "a\tb"
     ));
 }
 
@@ -383,7 +386,7 @@ fn escaped_quote_does_not_terminate_string() {
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "say \"hi\"")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "say \"hi\""
     ));
 }
 
@@ -524,7 +527,7 @@ fn hash_in_string_literal_is_not_treated_as_comment() {
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(e) if matches!(&e.matcher, OutputMatcher::Contains(s) if s == "hello # world")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::Stdout, expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if s == "hello # world"
     ));
 }
 

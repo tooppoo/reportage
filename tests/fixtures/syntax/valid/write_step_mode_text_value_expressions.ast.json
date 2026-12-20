@@ -97,9 +97,13 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "raw.txt",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "raw.txt"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "quoted",
@@ -108,10 +112,14 @@
               }
             },
             {
-              "kind": "file",
-              "path": "binding.txt",
-              "matcher": {
-                "kind": "text_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "binding.txt"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "binding",
                   "name": "revision"
@@ -119,9 +127,13 @@
               }
             },
             {
-              "kind": "file",
-              "path": "interpolated.txt",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "interpolated.txt"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "binding",

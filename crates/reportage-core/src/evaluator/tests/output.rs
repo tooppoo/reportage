@@ -65,11 +65,12 @@ fn stdout_contains_matches_substring_in_non_utf8_output() {
     let mut stdout = b"ok".to_vec();
     stdout.push(0xff);
     let checkpoint = checkpoint_after_output(stdout, vec![]);
-    let expectation = Expectation::Stdout(crate::model::OutputExpectation {
-        matcher: OutputMatcher::Contains(TextValueExpression::Raw(TextLiteral::Quoted(
+    let expectation = text_expectation(
+        Subject::Stdout,
+        TextOperation::Contains(TextValueExpression::Raw(TextLiteral::Quoted(
             "ok".to_string(),
         ))),
-    });
+    );
     let result = evaluate_expectation_at_checkpoint(&expectation, &checkpoint).unwrap();
     assert!(result.passed);
 }
@@ -77,15 +78,17 @@ fn stdout_contains_matches_substring_in_non_utf8_output() {
 // ─── stdout/stderr `text_equals` evaluation ─────────────────────────────
 
 fn stdout_text_equals_expectation(literal: TextLiteral) -> Expectation {
-    Expectation::Stdout(crate::model::OutputExpectation {
-        matcher: OutputMatcher::TextEquals(TextValueExpression::Raw(literal)),
-    })
+    text_expectation(
+        Subject::Stdout,
+        TextOperation::Equals(TextValueExpression::Raw(literal)),
+    )
 }
 
 fn stderr_text_equals_expectation(literal: TextLiteral) -> Expectation {
-    Expectation::Stderr(crate::model::OutputExpectation {
-        matcher: OutputMatcher::TextEquals(TextValueExpression::Raw(literal)),
-    })
+    text_expectation(
+        Subject::Stderr,
+        TextOperation::Equals(TextValueExpression::Raw(literal)),
+    )
 }
 
 #[test]
