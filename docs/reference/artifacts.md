@@ -189,9 +189,56 @@ A consumer can answer the following questions from edges alone:
 - Unasserted evidence: evidence nodes without an `asserted_by` edge. `action-1/stdout` above was only `captured_as`. Coverage nodes are not observed evidence and are excluded from this question.
 - Execution reach next to verification: from a coverage node, follow `recorded_coverage` back to its action, then that action's `produced` evidence to the expectations that read it. The expectations verified the observations. The coverage file shows only which code ran while they were produced.
 
-These are inputs to a future unasserted evidence warning and evidence-oriented lint, not conclusions about test quality. Workspace delta and lint producers should reference an existing case, action, step or evidence id. The map projects those references only when a producer records the association explicitly. Absence of an edge never means a file was unused.
+These are inputs to the [evidence usage analysis](#evidence-usage-analysis) and a future evidence-oriented lint, not conclusions about test quality. Workspace delta and lint producers should reference an existing case, action, step or evidence id. The map projects those references only when a producer records the association explicitly. Absence of an edge never means a file was unused.
 
 The map does not record files a command read, application configuration, databases or network resources, process trees, syscalls, runtime calls, source-code dependencies, or meaning inferred from command text. An adapter may supply such metadata in its own artifact. Core never infers it.
+
+## Evidence usage analysis
+
+Coverage shows which code a case executed. Evidence usage shows which of the resulting observations the case verified. `reportage_core::evidence_usage::analyze_evidence_usage` takes one manifest test, reads it through the [evidence dependency map](#evidence-dependency-map), and reports every stdout, stderr and exit code with the expectations and bindings that refer to it. Files, workspace changes and coverage files are not analyzed.
+
+The analysis is possible because expectations are structured records that name the evidence they read. A runner whose assertions are arbitrary shell code, such as Bats, has no such record to consult.
+
+The result is derived on demand and is not stored in the bundle. No command prints it and `reportage run` does not show it yet. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.
+
+### Usage v1
+
+The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `evidence` and, for a passed case, `findings`. `evidence` follows action order, then stdout, stderr, exit code. Every id is a node id of the map.
+
+| `evidence[]` field | Meaning |
+| --- | --- |
+| `id`, `actionRef` | the evidence and the action that produced it |
+| `kind` | `stdout`, `stderr` or `exitCode` |
+| `artifactRef`, `sizeBytes` | streams only. A size of 0 separates "printed nothing" from "printed something" |
+| `value` | exit codes only |
+| `assertedBy` | expectations that compared the evidence as their actual value, at any depth of `not` / `all` / `any` and whatever their own outcome |
+| `usedAsExpectedBy` | expectations whose expected value came from the evidence through a binding |
+| `capturedBy` | binding steps that captured the evidence, whether or not the binding was used |
+
+References are not followed through the workspace. If a binding is written to a file that is later asserted, `capturedBy` names the binding, but the file's expectation does not count for the stream.
+
+For `write_bindings.repor` above, the first action's stdout is:
+
+```json
+{
+  "id": "action-1/stdout",
+  "actionRef": "action-1",
+  "kind": "stdout",
+  "artifactRef": "test-1/action-1/stdout.bin",
+  "sizeBytes": 7,
+  "assertedBy": [],
+  "usedAsExpectedBy": ["assertion-2", "assertion-3"],
+  "capturedBy": ["step:case:2"]
+}
+```
+
+### Findings
+
+A finding is `{"kind": "unasserted_evidence", "evidenceRef": "<evidence id>"}`. It is reported for every piece of evidence whose `assertedBy` is empty, including an empty stream and evidence used only through a binding. The referenced entry holds the facts a consumer needs to rank or filter findings.
+
+`findings` is absent when the case failed or ended in an error. Such a case may have stopped before the expectation that would have read the evidence. Absent therefore means "not judged", and an empty array means "judged, nothing unasserted".
+
+A finding is material for review. It is not an error, and false positives are expected. A smoke test may check only the exit code on purpose, and a command's log output may be outside the specification. The reverse also holds: evidence with an expectation is not necessarily verified well.
 
 ## Run result manifest
 
