@@ -45,7 +45,7 @@
 - When designing, implementing, reviewing, or diagnosing reportage scenarios and evidence, always use the `reportage` skill.
 - When creating, updating, reviewing, or removing living repository documentation, always use the `documentation` skill.
 - When investigating historical design rationale, regressions, or recorded trade-offs, always use the `why` skill.
-- Always use the `no-prose` skill.
+- When Manual audit only, always use the `no-prose` skill.
 - When designing, implementing, or refactoring software, always use the `principle-laziness-protocol` skill.
 - When extending or restructuring existing software, always use the `principle-subtract-before-you-add` skill.
 - When enforcing a constraint or addressing a recurring mistake, always use the `principle-encode-lessons-in-structure` skill.

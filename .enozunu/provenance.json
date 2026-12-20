@@ -9,7 +9,7 @@
         "value": "main"
       },
       "path": "enozunu/base.kdl",
-      "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+      "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
     },
     {
       "type": "local",
@@ -41,7 +41,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -67,7 +67,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -81,7 +81,7 @@
           "value": "main"
         },
         "path": "common/skills/cli-design",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/cli-design",
@@ -93,7 +93,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -107,7 +107,7 @@
           "value": "main"
         },
         "path": "common/skills/cli-feedback",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/cli-feedback",
@@ -119,7 +119,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -133,7 +133,7 @@
           "value": "main"
         },
         "path": "common/skills/property-based-testing",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/property-based-testing",
@@ -145,7 +145,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -159,7 +159,7 @@
           "value": "main"
         },
         "path": "common/skills/reportage",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/reportage",
@@ -171,7 +171,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -185,7 +185,7 @@
           "value": "main"
         },
         "path": "common/skills/documentation",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/documentation",
@@ -197,7 +197,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -237,7 +237,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -251,7 +251,7 @@
           "value": "main"
         },
         "path": "common/skills/no-prose",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/no-prose",
@@ -263,7 +263,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -303,7 +303,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -343,7 +343,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -383,7 +383,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -423,7 +423,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -463,7 +463,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -503,7 +503,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -543,7 +543,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -583,7 +583,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -645,7 +645,7 @@
           "value": "main"
         },
         "path": "instructions/base.md",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "claude",
       "target_path": "CLAUDE.md",
@@ -657,7 +657,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -683,7 +683,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -709,7 +709,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -723,7 +723,7 @@
           "value": "main"
         },
         "path": "common/skills/cli-design",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/cli-design",
@@ -735,7 +735,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -749,7 +749,7 @@
           "value": "main"
         },
         "path": "common/skills/cli-feedback",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/cli-feedback",
@@ -761,7 +761,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -775,7 +775,7 @@
           "value": "main"
         },
         "path": "common/skills/property-based-testing",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/property-based-testing",
@@ -787,7 +787,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -801,7 +801,7 @@
           "value": "main"
         },
         "path": "common/skills/reportage",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/reportage",
@@ -813,7 +813,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -827,7 +827,7 @@
           "value": "main"
         },
         "path": "common/skills/documentation",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/documentation",
@@ -839,7 +839,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -865,7 +865,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -879,7 +879,7 @@
           "value": "main"
         },
         "path": "common/skills/no-prose",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/no-prose",
@@ -891,7 +891,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -917,7 +917,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -943,7 +943,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -969,7 +969,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -995,7 +995,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -1021,7 +1021,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -1047,7 +1047,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -1073,7 +1073,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -1099,7 +1099,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     },
     {
@@ -1161,7 +1161,7 @@
           "value": "main"
         },
         "path": "instructions/base.md",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       },
       "target_ai": "codex",
       "target_path": "AGENTS.md",
@@ -1173,7 +1173,7 @@
           "value": "main"
         },
         "path": "enozunu/base.kdl",
-        "resolved_revision": "4dbbdda337ef2535e001c7fcfb59336126727fa9"
+        "resolved_revision": "5de7f38b8197a37fc8cb56c7f59fac0d3c51bdfb"
       }
     }
   ]
