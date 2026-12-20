@@ -1,5 +1,8 @@
 use super::*;
-use crate::model::{DirMatcher, Expectation, FileMatcher, LogicalOperator, Step};
+use crate::model::{
+    DirMatcher, Expectation, FileMatcher, LogicalOperator, RepresentationExpectation,
+    RepresentedExpectation, Step, Subject, TextOperation,
+};
 
 #[test]
 fn parse_file_exists() {
@@ -37,9 +40,8 @@ file <"out/result.json"> contains "\"status\":\"passed\""
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::File(f) if f.path == "out/result.json"
-            && matches!(&f.matcher, FileMatcher::Contains(s)
-                if s.binding_free_text_value().unwrap().as_str() == "\"status\":\"passed\"")
+        Expectation::Represented(RepresentedExpectation { subject: Subject::File(path), expectation: RepresentationExpectation::Text(TextOperation::Contains(s)) }) if path == "out/result.json"
+            && s.binding_free_text_value().unwrap().as_str() == "\"status\":\"passed\""
     ));
 }
 

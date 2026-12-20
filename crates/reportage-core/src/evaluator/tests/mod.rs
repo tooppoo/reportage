@@ -11,6 +11,7 @@ mod contents_equals;
 mod execution;
 mod logical;
 mod output;
+mod represented;
 mod text_equals;
 
 fn default_env() -> ExecutionEnvironment {
@@ -73,6 +74,13 @@ fn stdout_empty_expectation() -> Expectation {
 fn stderr_empty_expectation() -> Expectation {
     Expectation::Stderr(crate::model::OutputExpectation {
         matcher: OutputMatcher::Empty,
+    })
+}
+
+fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
+    Expectation::Represented(RepresentedExpectation {
+        subject,
+        expectation: RepresentationExpectation::Text(operation),
     })
 }
 
@@ -148,22 +156,22 @@ fn single_case(steps: Vec<Step>) -> Script {
 }
 
 fn assert_file_text_equals(actual_path: &str, expected_text: &str) -> Step {
-    let expectations = vec![Expectation::File(FileExpectation {
-        path: actual_path.to_string(),
-        matcher: FileMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Quoted(
+    let expectations = vec![text_expectation(
+        Subject::File(actual_path.to_string()),
+        TextOperation::Equals(TextValueExpression::Raw(TextLiteral::Quoted(
             expected_text.to_string(),
         ))),
-    })];
+    )];
     Step::AssertionBlock(AssertionBlock::new(expectations).unwrap())
 }
 
 fn assert_file_text_equals_heredoc(actual_path: &str, expected_text: &str) -> Step {
-    let expectations = vec![Expectation::File(FileExpectation {
-        path: actual_path.to_string(),
-        matcher: FileMatcher::TextEquals(TextValueExpression::Raw(TextLiteral::Heredoc(
+    let expectations = vec![text_expectation(
+        Subject::File(actual_path.to_string()),
+        TextOperation::Equals(TextValueExpression::Raw(TextLiteral::Heredoc(
             expected_text.to_string(),
         ))),
-    })];
+    )];
     Step::AssertionBlock(AssertionBlock::new(expectations).unwrap())
 }
 
@@ -188,12 +196,13 @@ fn binding_step(name: &str) -> Step {
 }
 
 fn stdout_text_equals_binding(name: &str) -> Expectation {
-    Expectation::Stdout(OutputExpectation {
-        matcher: OutputMatcher::TextEquals(TextValueExpression::Binding(BindingReference {
+    text_expectation(
+        Subject::Stdout,
+        TextOperation::Equals(TextValueExpression::Binding(BindingReference {
             name: name.to_string(),
             reference_span: zero_span(),
         })),
-    })
+    )
 }
 
 /// These tests never render a span, so one placeholder serves every binding.

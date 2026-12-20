@@ -1,22 +1,22 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::text::evaluate_text_expectation;
 use super::{Checkpoint, observation};
 use crate::diagnostic::DiagnosticCode;
 use crate::fixture;
 use crate::model::{
     Binding, DirExpectation, DirMatcher, Expectation, FileContentsReference, FileExpectation,
-    FileMatcher, LogicalOperator, OutputMatcher, TextValue, TextValueExpression,
+    FileMatcher, LogicalOperator, OutputMatcher, RepresentationExpectation, Subject,
 };
 use crate::result::{
     ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
     ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExpectationKind,
-    ExpectationResult, FileContentObservation, FileExistsObservation, TextValueProvenance,
+    ExpectationResult, FileExistsObservation,
 };
 use crate::semantic::{
     SemanticError, validate_dir_entry_name, validate_dir_path, validate_file_path,
 };
-use crate::text_value::{ResolveTextValue, ResolvedTextValue, TextResolutionContext};
 
 // Keep each fallible expected-content operation on the same early-return path while allowing
 // the call site to provide its own user-facing message and diagnostic code. This is a macro rather
@@ -115,6 +115,10 @@ fn resolve_expected_contents(
 /// docs/adr/20260706T000000Z_subject-first-directory-assertion-syntax.md.
 pub(super) fn validate_expectation_paths(expectation: &Expectation) -> Result<(), SemanticError> {
     match expectation {
+        Expectation::Represented(represented) => match &represented.subject {
+            Subject::File(path) => validate_file_path(path),
+            Subject::Stdout | Subject::Stderr => Ok(()),
+        },
         Expectation::File(file_exp) => validate_file_path(&file_exp.path),
         Expectation::Dir(dir_exp) => {
             validate_dir_path(&dir_exp.path)?;
@@ -139,7 +143,7 @@ pub(super) fn validate_expectation_paths(expectation: &Expectation) -> Result<()
 /// This is the checkpoint-level semantic evaluator used by normal case execution.
 /// Semantic conformance tests call the same entry point with static JSON checkpoint fixtures so those specs validate the production evaluator behavior without running an external command.
 ///
-/// Returns `Err` only when a `contents_equals` expected value fails to resolve to bytes — a
+/// Returns `Err` only when an expected value fails to resolve — a
 /// test-definition problem, not an assertion outcome. See `evaluate_case`'s caller, which turns
 /// that into `CaseStatus::ScriptError` and aborts the case, exactly like the path-policy checks
 /// that run before this function is ever called.
@@ -156,6 +160,11 @@ pub(super) fn evaluate_expectation_with_bindings(
     bindings: &HashMap<String, Binding>,
 ) -> Result<ExpectationResult, ExpectedContentsError> {
     match expectation {
+        Expectation::Represented(exp) => match &exp.expectation {
+            RepresentationExpectation::Text(operation) => {
+                evaluate_text_expectation(&exp.subject, operation, checkpoint, bindings)
+            }
+        },
         Expectation::Exit(exp) => {
             let actual = checkpoint
                 .last_action
@@ -172,23 +181,8 @@ pub(super) fn evaluate_expectation_with_bindings(
             })
         }
         Expectation::Stdout(exp) => {
-            let actual = checkpoint
-                .last_action
-                .as_ref()
-                .map(|a| a.stdout.clone())
-                .unwrap_or_default();
+            let actual = observation::observe_stdout(checkpoint);
             match &exp.matcher {
-                OutputMatcher::Contains(expression) => {
-                    let (expected, expected_source) = resolve_expected_text(expression, bindings)?;
-                    let passed = bytes_contains(&actual, expected.as_str().as_bytes());
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StdoutContains {
-                            expected_source,
-                            actual,
-                        },
-                        passed,
-                    })
-                }
                 OutputMatcher::Empty => {
                     let passed = actual.is_empty();
                     Ok(ExpectationResult {
@@ -212,39 +206,12 @@ pub(super) fn evaluate_expectation_with_bindings(
                         passed,
                     })
                 }
-                OutputMatcher::TextEquals(expression) => {
-                    let (expected_source, comparison) =
-                        compare_output_text_equals(expression, actual, bindings)?;
-                    let passed = matches!(comparison.outcome, ContentsEqualsOutcome::Match);
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StdoutTextEquals {
-                            expected_source,
-                            comparison,
-                        },
-                        passed,
-                    })
-                }
                 _ => unreachable!("output matcher variant not implemented in v0 evaluator"),
             }
         }
         Expectation::Stderr(exp) => {
-            let actual = checkpoint
-                .last_action
-                .as_ref()
-                .map(|a| a.stderr.clone())
-                .unwrap_or_default();
+            let actual = observation::observe_stderr(checkpoint);
             match &exp.matcher {
-                OutputMatcher::Contains(expression) => {
-                    let (expected, expected_source) = resolve_expected_text(expression, bindings)?;
-                    let passed = bytes_contains(&actual, expected.as_str().as_bytes());
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StderrContains {
-                            expected_source,
-                            actual,
-                        },
-                        passed,
-                    })
-                }
                 OutputMatcher::Empty => {
                     let passed = actual.is_empty();
                     Ok(ExpectationResult {
@@ -268,27 +235,12 @@ pub(super) fn evaluate_expectation_with_bindings(
                         passed,
                     })
                 }
-                OutputMatcher::TextEquals(expression) => {
-                    let (expected_source, comparison) =
-                        compare_output_text_equals(expression, actual, bindings)?;
-                    let passed = matches!(comparison.outcome, ContentsEqualsOutcome::Match);
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StderrTextEquals {
-                            expected_source,
-                            comparison,
-                        },
-                        passed,
-                    })
-                }
                 _ => unreachable!("output matcher variant not implemented in v0 evaluator"),
             }
         }
-        Expectation::File(exp) => evaluate_file_expectation(
-            exp,
-            &checkpoint.workspace.root,
-            &checkpoint.repor_dir,
-            bindings,
-        ),
+        Expectation::File(exp) => {
+            evaluate_file_expectation(exp, &checkpoint.workspace.root, &checkpoint.repor_dir)
+        }
         Expectation::Dir(exp) => Ok(evaluate_dir_expectation(exp, &checkpoint.workspace.root)),
         Expectation::Logical(l) => {
             // Evaluate every child regardless of earlier results, so a failing composition still
@@ -323,73 +275,11 @@ pub(super) fn evaluate_expectation_with_bindings(
     }
 }
 
-/// Byte-level substring search, per docs/reference/semantics.md's raw byte semantics for `stdout contains` /
-/// `stderr contains`: `expected` is UTF-8 bytes of a Reportage string literal, matched against
-/// `haystack` (raw process output bytes) without any decoding on either side.
-///
-/// An empty `needle` always matches, including against an empty `haystack`
-/// (`emptyExpectedAlwaysMatches`, pinned by `spec/language/semantics/assertion.stdout.contains.json`
-/// and `assertion.stderr.contains.json`).
-fn bytes_contains(haystack: &[u8], needle: &[u8]) -> bool {
-    needle.is_empty() || haystack.windows(needle.len()).any(|w| w == needle)
-}
-
-/// Compares captured stream bytes against a `text_equals` expected text expression.
-///
-/// The expected side is resolved to its `TextValue`'s UTF-8 bytes and compared byte-for-byte,
-/// exactly like `FileMatcher::TextEquals` (see `evaluate_file_expectation`). Unlike a `file`
-/// subject there is no actual-side observation to classify: a captured stream always exists
-/// (possibly empty), so the comparison outcome is the whole result.
-/// See docs/adr — output text_equals evaluation.
-fn compare_output_text_equals(
-    expression: &TextValueExpression,
-    actual: Vec<u8>,
-    bindings: &HashMap<String, Binding>,
-) -> Result<(TextValueProvenance, ContentsEqualsComparison), ExpectedContentsError> {
-    let (expected, expected_source) = resolve_expected_text(expression, bindings)?;
-    let expected_bytes = expected.as_str().as_bytes().to_vec();
-    let comparison = ContentsEqualsComparison::compare(actual, expected_bytes);
-    Ok((expected_source, comparison))
-}
-
-/// Resolves an expected text expression to the value to compare and the
-/// provenance to record.
-///
-/// Every text matcher goes through here, so none of them inspects which source
-/// form produced the value — the provenance the resolver attached is what the
-/// result carries.
-fn resolve_expected_text(
-    expression: &TextValueExpression,
-    bindings: &HashMap<String, Binding>,
-) -> Result<(TextValue, TextValueProvenance), ExpectedContentsError> {
-    expression
-        .resolve_text_value(&TextResolutionContext::new(bindings))
-        .map(ResolvedTextValue::into_parts)
-        .map_err(|error| ExpectedContentsError {
-            message: error.message,
-            diagnostic_code: error.diagnostic_code,
-        })
-}
-
-fn evaluate_file_contains_observation(
+/// Classifies a file observation for an equality comparison, leaving how the
+/// bytes are compared to the caller.
+pub(super) fn evaluate_file_equals_observation(
     observation: observation::FileObservation,
-    expected: &str,
-) -> FileContentObservation {
-    match observation {
-        observation::FileObservation::Missing => FileContentObservation::Missing,
-        observation::FileObservation::NotRegularFile => FileContentObservation::NotRegularFile,
-        observation::FileObservation::Unreadable => FileContentObservation::Unreadable,
-        observation::FileObservation::Bytes(bytes) => match String::from_utf8(bytes) {
-            Ok(actual) if actual.contains(expected) => FileContentObservation::Found,
-            Ok(_) => FileContentObservation::NotFound,
-            Err(_) => FileContentObservation::NotUtf8,
-        },
-    }
-}
-
-fn evaluate_file_equals_observation(
-    observation: observation::FileObservation,
-    expected: Vec<u8>,
+    compare: impl FnOnce(Vec<u8>) -> ContentsEqualsComparison,
 ) -> ContentsEqualsObservation {
     match observation {
         observation::FileObservation::Missing => ContentsEqualsObservation::ActualMissing,
@@ -398,7 +288,7 @@ fn evaluate_file_equals_observation(
         }
         observation::FileObservation::Unreadable => ContentsEqualsObservation::ActualUnreadable,
         observation::FileObservation::Bytes(actual) => {
-            ContentsEqualsObservation::Compared(ContentsEqualsComparison::compare(actual, expected))
+            ContentsEqualsObservation::Compared(compare(actual))
         }
     }
 }
@@ -436,7 +326,6 @@ fn evaluate_file_expectation(
     exp: &FileExpectation,
     workspace_root: &Path,
     repor_dir: &Path,
-    bindings: &HashMap<String, Binding>,
 ) -> Result<ExpectationResult, ExpectedContentsError> {
     match &exp.matcher {
         FileMatcher::Exists => {
@@ -450,28 +339,12 @@ fn evaluate_file_expectation(
                 passed,
             })
         }
-        FileMatcher::Contains(expression) => {
-            let (expected, expected_source) = resolve_expected_text(expression, bindings)?;
-            let observation = evaluate_file_contains_observation(
-                observation::observe_file(workspace_root, &exp.path),
-                expected.as_str(),
-            );
-            let passed = matches!(observation, FileContentObservation::Found);
-            Ok(ExpectationResult {
-                kind: ExpectationKind::FileContains {
-                    path: exp.path.clone(),
-                    expected_source,
-                    observation,
-                },
-                passed,
-            })
-        }
         FileMatcher::ContentsEquals(expected_ref) => {
             let (expected_bytes, expected_source) =
                 resolve_expected_contents(expected_ref, workspace_root, repor_dir)?;
             let observation = evaluate_file_equals_observation(
                 observation::observe_file(workspace_root, &exp.path),
-                expected_bytes,
+                |actual| ContentsEqualsComparison::compare(actual, expected_bytes),
             );
             let passed = matches!(
                 observation,
@@ -482,29 +355,6 @@ fn evaluate_file_expectation(
             );
             Ok(ExpectationResult {
                 kind: ExpectationKind::FileContentsEquals {
-                    path: exp.path.clone(),
-                    expected_source,
-                    observation,
-                },
-                passed,
-            })
-        }
-        FileMatcher::TextEquals(expression) => {
-            let (expected, expected_source) = resolve_expected_text(expression, bindings)?;
-            let expected_bytes = expected.as_str().as_bytes().to_vec();
-            let observation = evaluate_file_equals_observation(
-                observation::observe_file(workspace_root, &exp.path),
-                expected_bytes,
-            );
-            let passed = matches!(
-                observation,
-                ContentsEqualsObservation::Compared(ContentsEqualsComparison {
-                    outcome: ContentsEqualsOutcome::Match,
-                    ..
-                })
-            );
-            Ok(ExpectationResult {
-                kind: ExpectationKind::FileTextEquals {
                     path: exp.path.clone(),
                     expected_source,
                     observation,

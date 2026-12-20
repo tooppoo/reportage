@@ -15,8 +15,12 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "stderr",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "stderr"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "quoted",

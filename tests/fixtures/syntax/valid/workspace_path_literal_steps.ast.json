@@ -26,9 +26,13 @@
               }
             },
             {
-              "kind": "file",
-              "path": "out.txt",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "out.txt"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "quoted",

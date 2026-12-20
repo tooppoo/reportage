@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 
 use reportage_core::model::{
     CountOp, DirMatcher, Expectation, FileContentsReference, FileMatcher, InterpolatedTextForm,
-    InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource, RuntimeEvidenceSource,
-    SideEffectingStep, Step, TextLiteral, TextValueExpression,
+    InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource,
+    RepresentationExpectation, RuntimeEvidenceSource, SideEffectingStep, Step, Subject,
+    TextLiteral, TextOperation, TextValueExpression,
 };
 use reportage_core::parser::{ParseError, parse};
 use reportage_core::source::{SourceCase, SourceFile};
@@ -348,6 +349,11 @@ impl<'a> From<&'a TextValueExpression> for SnapshotTextExpression<'a> {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum SnapshotExpectation<'a> {
+    Represented {
+        subject: SnapshotSubject<'a>,
+        #[serde(flatten)]
+        expectation: SnapshotRepresentationExpectation<'a>,
+    },
     Exit {
         expected: u8,
     },
@@ -383,6 +389,10 @@ enum SnapshotExpectation<'a> {
 impl<'a> From<&'a Expectation> for SnapshotExpectation<'a> {
     fn from(expectation: &'a Expectation) -> Self {
         match expectation {
+            Expectation::Represented(represented) => Self::Represented {
+                subject: SnapshotSubject::from(&represented.subject),
+                expectation: SnapshotRepresentationExpectation::from(&represented.expectation),
+            },
             Expectation::Exit(exit) => Self::Exit {
                 expected: exit.expected,
             },
@@ -418,6 +428,64 @@ impl<'a> From<&'a Expectation> for SnapshotExpectation<'a> {
 }
 
 #[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum SnapshotSubject<'a> {
+    Stdout,
+    Stderr,
+    File { path: &'a str },
+}
+
+impl<'a> From<&'a Subject> for SnapshotSubject<'a> {
+    fn from(subject: &'a Subject) -> Self {
+        match subject {
+            Subject::Stdout => Self::Stdout,
+            Subject::Stderr => Self::Stderr,
+            Subject::File(path) => Self::File { path },
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(
+    tag = "representation",
+    content = "operation",
+    rename_all = "snake_case"
+)]
+enum SnapshotRepresentationExpectation<'a> {
+    Text(SnapshotTextOperation<'a>),
+}
+
+impl<'a> From<&'a RepresentationExpectation> for SnapshotRepresentationExpectation<'a> {
+    fn from(expectation: &'a RepresentationExpectation) -> Self {
+        match expectation {
+            RepresentationExpectation::Text(operation) => {
+                Self::Text(SnapshotTextOperation::from(operation))
+            }
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum SnapshotTextOperation<'a> {
+    Equals { value: SnapshotTextExpression<'a> },
+    Contains { value: SnapshotTextExpression<'a> },
+}
+
+impl<'a> From<&'a TextOperation> for SnapshotTextOperation<'a> {
+    fn from(operation: &'a TextOperation) -> Self {
+        match operation {
+            TextOperation::Equals(value) => Self::Equals {
+                value: SnapshotTextExpression::from(value),
+            },
+            TextOperation::Contains(value) => Self::Contains {
+                value: SnapshotTextExpression::from(value),
+            },
+        }
+    }
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
 enum SnapshotLogicalOperator {
     Not,
@@ -439,9 +507,6 @@ impl From<LogicalOperator> for SnapshotLogicalOperator {
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum SnapshotOutputMatcher<'a> {
     Empty,
-    Contains {
-        value: SnapshotTextExpression<'a>,
-    },
     NotContains {
         value: &'a str,
     },
@@ -451,25 +516,16 @@ enum SnapshotOutputMatcher<'a> {
     ContentsEquals {
         value: SnapshotFileContentsReference<'a>,
     },
-    TextEquals {
-        value: SnapshotTextExpression<'a>,
-    },
 }
 
 impl<'a> From<&'a OutputMatcher> for SnapshotOutputMatcher<'a> {
     fn from(matcher: &'a OutputMatcher) -> Self {
         match matcher {
             OutputMatcher::Empty => Self::Empty,
-            OutputMatcher::Contains(value) => Self::Contains {
-                value: SnapshotTextExpression::from(value),
-            },
             OutputMatcher::NotContains(value) => Self::NotContains { value },
             OutputMatcher::Matches(value) => Self::Matches { value },
             OutputMatcher::ContentsEquals(value) => Self::ContentsEquals {
                 value: SnapshotFileContentsReference::from(value),
-            },
-            OutputMatcher::TextEquals(value) => Self::TextEquals {
-                value: SnapshotTextExpression::from(value),
             },
         }
     }
@@ -480,17 +536,11 @@ impl<'a> From<&'a OutputMatcher> for SnapshotOutputMatcher<'a> {
 enum SnapshotFileMatcher<'a> {
     Exists,
     NotExists,
-    Contains {
-        value: SnapshotTextExpression<'a>,
-    },
     Matches {
         value: &'a str,
     },
     ContentsEquals {
         value: SnapshotFileContentsReference<'a>,
-    },
-    TextEquals {
-        value: SnapshotTextExpression<'a>,
     },
 }
 
@@ -499,15 +549,9 @@ impl<'a> From<&'a FileMatcher> for SnapshotFileMatcher<'a> {
         match matcher {
             FileMatcher::Exists => Self::Exists,
             FileMatcher::NotExists => Self::NotExists,
-            FileMatcher::Contains(value) => Self::Contains {
-                value: SnapshotTextExpression::from(value),
-            },
             FileMatcher::Matches(value) => Self::Matches { value },
             FileMatcher::ContentsEquals(value) => Self::ContentsEquals {
                 value: SnapshotFileContentsReference::from(value),
-            },
-            FileMatcher::TextEquals(value) => Self::TextEquals {
-                value: SnapshotTextExpression::from(value),
             },
         }
     }

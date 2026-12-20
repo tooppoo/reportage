@@ -80,10 +80,41 @@ Any operation with those costs must be explicit and isolated behind an adapter, 
 These dependency directions keep each responsibility in one place. New code must preserve them.
 
 - **Execution does not render.** The runner produces one `ExecutionReport` and knows nothing about output formats. Each renderer reads that report, so adding or changing an output format does not change how a run executes, and no format can state something the report does not.
-- **Observation does not know expectations.** Filesystem observation in the evaluator takes only the workspace root and the subject path, and returns what it found: a missing path, the wrong type, an unreadable subject, or the raw content. Decoding, comparison, pass/fail decisions, and result construction belong to the expectation layer. The dependency goes from expectation to observation, never back.
+- **Observation does not know expectations.** Observation in the evaluator takes only the checkpoint and the subject, and returns what it found: captured bytes, or for a filesystem subject a missing path, the wrong type, an unreadable subject, or the raw content. Decoding, comparison, pass/fail decisions, and result construction belong to the expectation layer. The dependency goes from expectation to observation, never back.
 - **Repository tooling stays out of the product.** Maintenance tasks such as schema artifact generation live in the unpublished `xtask` crate, so they add no dependency, binary, or public API to the shipped crates.
 
 The boundary between the source-level model and the execution model is described in [the execution model reference](../reference/execution-model.md).
+
+## Expectation model
+
+An expectation that compares content is composed from three axes rather than named by a compound matcher:
+
+```text
+subject × representation × operation
+```
+
+- **Subject** says where the actual evidence comes from. It acquires raw evidence and never decodes, compares, or judges it.
+- **Representation** says which domain the evidence is compared in. It owns the actual-side decoding and parsing, once, for all of its operations.
+- **Operation** is a side-effect-free judgment on the represented value. It owns its expected-input type, its comparison rule, and its mismatch detail.
+
+The axes separate responsibilities; they do not promise every combination. Each representation has its own operation type, so an unsupported pair cannot be constructed. A representation or operation enters the model together with its first implementation, never as a reserved variant. Expectations that have no representation, such as `exit`, `empty`, and `exists`, stay outside this model.
+
+These rules hold for every representation:
+
+- **The expected side comes first.** Resolve and validate the expected input before observing the subject, so an error in the test definition is never hidden by an actual-side failure. Such an error is not an assertion outcome, so logical composition must not invert it.
+- **`text` compares raw bytes.** It requires neither valid UTF-8 nor any normalization of the actual side. `file <"path"> contains` additionally reports non-UTF-8 content as a failure; that is a contract of this one combination, not of `text`.
+- **Published names are a projection.** Result kinds, JSON fields, and diagnostic codes are produced from the three axes when the result is built. A flat published name is no reason for a flat internal variant.
+
+A change that adds a representation or an operation must settle:
+
+- the supported subjects and the supported representation and operation pairs;
+- the accepted expected-value sources and their errors;
+- the actual-side parsing rules and the operation's comparison rules;
+- the precedence between expected-side and actual-side errors;
+- whether logical composition accepts it;
+- the result and artifact contract, and the stable diagnostic codes, named `assertion.<subject>.<representation>.<operation>.<reason>`.
+
+The extension points are the model in [`model.rs`](../../crates/reportage-core/src/model.rs), the syntax mapping in [`parser/expectation.rs`](../../crates/reportage-core/src/parser/expectation.rs), and one evaluator module per representation, such as [`evaluator/text.rs`](../../crates/reportage-core/src/evaluator/text.rs), which also maps outcomes to result kinds. Diagnostic codes are derived from result kinds in [`result.rs`](../../crates/reportage-core/src/result.rs).
 
 ## Shims: transparent PATH proxies
 

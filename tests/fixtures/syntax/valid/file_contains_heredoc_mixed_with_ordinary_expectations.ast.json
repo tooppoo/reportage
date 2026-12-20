@@ -27,9 +27,13 @@
               "expected": 0
             },
             {
-              "kind": "file",
-              "path": "out/result.json",
-              "matcher": {
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "out/result.json"
+              },
+              "representation": "text",
+              "operation": {
                 "kind": "contains",
                 "value": {
                   "kind": "heredoc",
@@ -49,9 +53,13 @@
                   }
                 },
                 {
-                  "kind": "file",
-                  "path": "out/result.json",
-                  "matcher": {
+                  "kind": "represented",
+                  "subject": {
+                    "kind": "file",
+                    "path": "out/result.json"
+                  },
+                  "representation": "text",
+                  "operation": {
                     "kind": "contains",
                     "value": {
                       "kind": "heredoc",
