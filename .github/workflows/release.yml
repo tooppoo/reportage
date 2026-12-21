@@ -16,7 +16,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: tooppoo/rellog-actions/setup@2abfca180ea8f95dc3d77be64b25b4bc33a0b380 # 0.1.0
+      - uses: tooppoo/rellog-actions/setup@7d20029c2ac898048d6580763978104963556b7d # 0.2.0
+        with:
+          # keep in step with mise.toml
+          version: v0.2.0
 
       - name: Check release readiness
         run: rellog ready ${{ github.ref_name }}
@@ -44,7 +47,7 @@ jobs:
           path: dist
 
       - name: Create GitHub Release
-        uses: tooppoo/rellog-actions/create-gh-release@2abfca180ea8f95dc3d77be64b25b4bc33a0b380 # 0.1.0
+        uses: tooppoo/rellog-actions/create-gh-release@7d20029c2ac898048d6580763978104963556b7d # 0.2.0
         with:
           release-id: ${{ github.ref_name }}
           files: |
