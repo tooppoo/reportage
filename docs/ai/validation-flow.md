@@ -34,3 +34,11 @@ reportage evidence graph <artifactRoot> --case test-1
 ```
 
 `<artifactRoot>` is the field of that name in the stdout JSON. From a failed `expectation` node, follow its `asserted_by` edge back to the evidence, and from there to the action that produced it. Exit code `0` means the inspection succeeded, not that the run passed. See [the evidence graph output contract](../../spec/output/evidence-graph/README.md).
+
+To find what a passing case left unverified, print how it used the evidence it produced:
+
+```sh
+reportage evidence usage <artifactRoot> --case test-1
+```
+
+Each entry of `findings` names a stdout, stderr or exit code that no expectation compared. It is material for review, not an error: add an expectation only when the observation belongs to the behavior under test. See [the evidence usage output contract](../../spec/output/evidence-usage/README.md).

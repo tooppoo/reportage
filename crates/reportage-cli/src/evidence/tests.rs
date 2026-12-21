@@ -82,7 +82,31 @@ fn assert_self_contained(output: &Value, manifest: &Value, context: &str) {
 }
 
 fn inspect(manifest: &Value, case: Option<&str>) -> Result<Value, String> {
-    graph_document(&serde_json::to_vec(manifest).unwrap(), case)
+    document(&serde_json::to_vec(manifest).unwrap(), View::Graph, case)
+}
+
+fn inspect_usage(manifest: &Value) -> Result<Value, String> {
+    document(&serde_json::to_vec(manifest).unwrap(), View::Usage, None)
+}
+
+/// What a consumer may rely on in any usage document, for any input.
+fn assert_usage_is_self_contained(output: &Value, manifest: &Value, context: &str) {
+    assert_eq!(
+        items(&output["cases"]).count(),
+        items(&manifest["tests"]).count(),
+        "{context}"
+    );
+    for (case, test) in items(&output["cases"]).zip(items(&manifest["tests"])) {
+        assert_eq!(case["caseId"], test["id"], "{context}");
+        assert_eq!(case["status"], test["status"], "{context}");
+        let ids: Vec<&Value> = items(&case["evidence"]).map(|e| &e["id"]).collect();
+        for finding in items(&case["findings"]) {
+            assert!(
+                ids.contains(&&finding["evidenceRef"]),
+                "{context}: {finding}"
+            );
+        }
+    }
 }
 
 fn compile(schema: &str) -> jsonschema::Validator {
@@ -92,7 +116,7 @@ fn compile(schema: &str) -> jsonschema::Validator {
 }
 
 /// Every kind of schema violation that the command is known to let through, as the damage done and
-/// where. None of these members reaches the printed graph.
+/// where. None of these members reaches a printed document.
 const TOLERATED_VIOLATIONS: &[(&str, &str)] = &[
     // The schema ties the comparison details to `observed` and `outcome`.
     (
@@ -115,7 +139,8 @@ const TOLERATED_VIOLATIONS: &[(&str, &str)] = &[
 /// Damages every position of every fixture manifest in turn and judges each result twice, by the
 /// command and by the published schemas.
 ///
-/// - Whatever the command accepts yields a document that conforms and is closed over its ids.
+/// - `graph` and `usage` accept the same manifests and refuse the others for the same reason.
+/// - Whatever they accept yields documents that conform and are closed over their ids.
 /// - The Rust model never refuses the shape of a manifest that the schema allows.
 /// - The violations the command lets through are exactly [`TOLERATED_VIOLATIONS`], so changing
 ///   only the schema or only the model fails here. Only members that a fixture contains are
@@ -128,6 +153,9 @@ fn damaged_manifests_are_judged_as_the_published_schemas_judge_them() {
     let output_contract = compile(include_str!(
         "../../../../spec/output/evidence-graph/schema.json"
     ));
+    let usage_contract = compile(include_str!(
+        "../../../../spec/output/evidence-usage/schema.json"
+    ));
     let replacements = [json!("unexpected"), json!(-1), json!(0), json!(null)];
 
     let mut tolerated = BTreeSet::new();
@@ -135,6 +163,11 @@ fn damaged_manifests_are_judged_as_the_published_schemas_judge_them() {
     for (name, manifest) in fixture_manifests() {
         let intact = inspect(&manifest, None).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_self_contained(&intact, &manifest, &name);
+        let usage = inspect_usage(&manifest).unwrap_or_else(|e| panic!("{name}: {e}"));
+        if let Err(e) = usage_contract.validate(&usage) {
+            panic!("{name}: {e} at {}", e.instance_path());
+        }
+        assert_usage_is_self_contained(&usage, &manifest, &name);
 
         let mut positions = Vec::new();
         pointers(&manifest, "", &mut positions);
@@ -157,10 +190,20 @@ fn damaged_manifests_are_judged_as_the_published_schemas_judge_them() {
                         panic!("{context}: the schema allows this, but: {reason}");
                     }
                 }
-                let Ok(output) = inspect(&damaged, None) else {
-                    refused += 1;
-                    continue;
+                let usage = inspect_usage(&damaged);
+                let output = match inspect(&damaged, None) {
+                    Ok(output) => output,
+                    Err(reason) => {
+                        assert_eq!(usage, Err(reason), "{context}");
+                        refused += 1;
+                        continue;
+                    }
                 };
+                let usage = usage.unwrap_or_else(|e| panic!("{context}: only usage refuses: {e}"));
+                if let Err(e) = usage_contract.validate(&usage) {
+                    panic!("{context}: usage: {e} at {}", e.instance_path());
+                }
+                assert_usage_is_self_contained(&usage, &damaged, &context);
                 accepted += 1;
                 if let Err(e) = output_contract.validate(&output) {
                     panic!("{context}: {e} at {}", e.instance_path());
@@ -278,7 +321,7 @@ fn a_contract_violation_is_located_without_repeating_the_recorded_value() {
     let text = serde_json::to_string_pretty(&manifest).unwrap();
     let line = 1 + text.lines().position(|l| l.contains("s3cret")).unwrap();
 
-    let reason = graph_document(text.as_bytes(), None).unwrap_err();
+    let reason = document(text.as_bytes(), View::Graph, None).unwrap_err();
     assert!(reason.contains(&format!("near line {line},")), "{reason}");
     assert!(!reason.contains("s3cret"), "{reason}");
 }
