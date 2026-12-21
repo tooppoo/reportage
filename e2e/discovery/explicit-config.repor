@@ -49,9 +49,9 @@ case "--config together with explicit scripts is a CLI usage error" {
 
   assert {
     exit 4
-    stderr contains "error: the argument '--config <CONFIG>' cannot be used with '[SCRIPTS]...'"
+    stderr text contains "error: the argument '--config <CONFIG>' cannot be used with '[SCRIPTS]...'"
     not {
-      stdout contains "must-not-run"
+      stdout text contains "must-not-run"
     }
     not {
       dir <".reportage"> exists
@@ -64,6 +64,6 @@ case "--help says --config cannot be combined with explicit scripts" {
 
   assert {
     exit 0
-    stdout contains "Defaults to ./reportage.kdl when no scripts are given. Cannot be combined with explicit script paths"
+    stdout text contains "Defaults to ./reportage.kdl when no scripts are given. Cannot be combined with explicit script paths"
   }
 }

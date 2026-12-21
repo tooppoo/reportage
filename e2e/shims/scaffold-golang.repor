@@ -3,10 +3,10 @@ case "golang generates a shim embedding the entry point" {
 
   assert {
     exit 0
-    file <"shim.sh"> contains "#!/bin/sh"
-    file <"shim.sh"> contains "entry_point='cli.go'"
-    file <"shim.sh"> contains "go build -cover -o \"$bin_path\" \"$entry_point\""
-    file <"shim.sh"> contains "GOCOVERDIR=\"$cover_dir\" exec \"$bin_path\" \"$@\""
+    file <"shim.sh"> text contains "#!/bin/sh"
+    file <"shim.sh"> text contains "entry_point='cli.go'"
+    file <"shim.sh"> text contains "go build -cover -o \"$bin_path\" \"$entry_point\""
+    file <"shim.sh"> text contains "GOCOVERDIR=\"$cover_dir\" exec \"$bin_path\" \"$@\""
   }
 }
 
@@ -27,7 +27,7 @@ case "golang accepts a build target that is not a file path" {
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='.'"
+    file <"shim.sh"> text contains "entry_point='.'"
   }
 }
 
@@ -37,7 +37,7 @@ case "golang quotes an entry point containing a space and a single quote without
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='it'\\''s/my app/cmd'"
+    file <"shim.sh"> text contains "entry_point='it'\\''s/my app/cmd'"
   }
 }
 
@@ -56,9 +56,9 @@ case "golang: --force overwrites a previously generated shim with freshly render
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='new-entry.go'"
+    file <"shim.sh"> text contains "entry_point='new-entry.go'"
     not {
-      file <"shim.sh"> contains "entry_point='old-entry.go'"
+      file <"shim.sh"> text contains "entry_point='old-entry.go'"
     }
   }
 }
@@ -121,7 +121,7 @@ case "golang generated shim actually runs when wired up as a reportage command" 
 
       assert {
         exit 0
-        stdout contains "go-ran entry=entry.go gocoverdir=coverage/reportage/go args=one two"
+        stdout text contains "go-ran entry=entry.go gocoverdir=coverage/reportage/go args=one two"
       }
     }
 
@@ -138,8 +138,8 @@ case "golang generated shim actually runs when wired up as a reportage command" 
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: success: passes extra arguments through to the built binary"
-    stdout contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
+    stdout text contains "PASS  inner.repor :: success: passes extra arguments through to the built binary"
+    stdout text contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
   }
 }
 
@@ -205,7 +205,7 @@ case "golang generated shim resolves entry_point relative to its own directory, 
 
       assert {
         exit 0
-        stdout contains "built-ok"
+        stdout text contains "built-ok"
       }
     }
     ```
@@ -214,6 +214,6 @@ case "golang generated shim resolves entry_point relative to its own directory, 
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: shim finds its own entry point regardless of the inner suite's case workspace"
+    stdout text contains "PASS  inner.repor :: shim finds its own entry point regardless of the inner suite's case workspace"
   }
 }

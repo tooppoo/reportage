@@ -195,7 +195,7 @@ assert {
 assert {
   exit 0
   stderr empty
-  stdout contains "created"
+  stdout text contains "created"
   stdout matches /release [0-9]+\.[0-9]+\.[0-9]+/
   stdout jq '.ok == true'
   file exists "CHANGELOG.md"

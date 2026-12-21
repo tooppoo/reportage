@@ -14,8 +14,8 @@ case "mode combines with every text value expression" {
     ```
 
   assert {
-    file <"raw.txt"> contains "literal"
-    file <"binding.txt"> text_equals &revision
-    file <"interpolated.txt"> contains &revision
+    file <"raw.txt"> text contains "literal"
+    file <"binding.txt"> text equals &revision
+    file <"interpolated.txt"> text contains &revision
   }
 }

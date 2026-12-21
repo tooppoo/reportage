@@ -48,13 +48,13 @@
     },
     {
       "description": "not with multiple children negates the group as a whole (implicit all), not each child individually: one child passes and the other fails, so the group fails and not passes",
-      "assertionSource": "not {\n      exit 0\n      stdout contains \"nope\"\n    }",
+      "assertionSource": "not {\n      exit 0\n      stdout text contains \"nope\"\n    }",
       "assertion": {
         "subject": "logical",
         "operator": "not",
         "children": [
           { "subject": "exit", "operator": "equals", "expected": 0 },
-          { "subject": "stdout", "operator": "contains", "expected": "nope" }
+          { "subject": "stdout", "representation": "text", "operator": "contains", "expected": "nope" }
         ]
       },
       "checkpoint": {

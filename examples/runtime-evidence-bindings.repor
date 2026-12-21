@@ -6,7 +6,7 @@ document file {
   description ```
     A runtime evidence binding captures stdout or stderr from the preceding action as immutable, case-local text.
     Use exact capture when newlines are significant, or a `_line` source when the action emits one logical line whose trailing newline should be removed.
-    A binding reference such as `&output` can supply text to `write`, `contains`, and `text_equals`.
+    A binding reference such as `&output` can supply text to `write`, `contains`, and `text equals`.
     ```
 }
 
@@ -17,8 +17,8 @@ case "capture exact stdout and write it to a file" {
   write <"captured.txt"> &output
 
   assert {
-    stdout text_equals &output
-    file <"captured.txt"> text_equals &output
+    stdout text equals &output
+    file <"captured.txt"> text equals &output
   }
 }
 
@@ -38,8 +38,8 @@ case "capture one stdout line without its trailing newline" {
   write <"word.txt"> &word
 
   assert {
-    stdout contains &word
-    file <"word.txt"> text_equals &word
+    stdout text contains &word
+    file <"word.txt"> text equals &word
   }
 }
 
@@ -50,8 +50,8 @@ case "capture exact stderr including newlines" {
   write <"diagnostics.txt"> &diagnostics
 
   assert {
-    stderr text_equals &diagnostics
-    file <"diagnostics.txt"> text_equals &diagnostics
+    stderr text equals &diagnostics
+    file <"diagnostics.txt"> text equals &diagnostics
   }
 }
 
@@ -61,6 +61,6 @@ case "capture one stderr line for a later assertion" {
 
   assert {
     exit 0
-    stderr contains &warning
+    stderr text contains &warning
   }
 }

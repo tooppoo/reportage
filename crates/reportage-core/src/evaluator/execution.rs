@@ -22,7 +22,7 @@ use crate::workspace::Workspace;
 /// Evaluates every case in `script`, loaded from the file at `source_path`.
 ///
 /// `source_path` is recorded on every `CaseResult` and its parent directory is used to resolve
-/// a `contents_equals` expected `FixtureReference` (`@"<path>"`) relative to it — see
+/// a `bytes equals` expected `FixtureReference` (`@"<path>"`) relative to it — see
 /// `Checkpoint::repor_dir`.
 pub fn evaluate(
     script: &Script,
@@ -280,7 +280,7 @@ fn evaluate_case(
     };
 
     // The directory containing the referencing `*.repor` file, used to resolve a
-    // `contents_equals` expected `FixtureReference` relative to it.
+    // `bytes equals` expected `FixtureReference` relative to it.
     //
     // `Path::parent()` returns `Some("")` — not `None` — for a bare relative filename with no
     // directory component (e.g. `reportage script.repor` run from the script's own directory),
@@ -561,7 +561,7 @@ fn execute_steps(
                     }
                 }
 
-                // Evaluate all expectations in the block independently. A `contents_equals`
+                // Evaluate all expectations in the block independently. A `bytes equals`
                 // expected value that fails to resolve (a missing/non-regular/unreadable
                 // expected `WorkspacePath`, or a fixture reference error) is a test-definition
                 // problem, not an assertion outcome: it aborts the case immediately as a
@@ -584,7 +584,7 @@ fn execute_steps(
                         return Err(StepAbort::Script(ScriptError {
                             message: format!(
                                 "case '{}': {}assertion block at step {} has an unresolvable \
-                                 contents_equals expected value: {}",
+                                 bytes equals expected value: {}",
                                 case_name,
                                 phase,
                                 step_idx + 1,

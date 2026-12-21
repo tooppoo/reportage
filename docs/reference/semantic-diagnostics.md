@@ -47,10 +47,10 @@ Examples:
 
 ```text
 assertion.exit.equals.mismatch
-assertion.stdout.contains.mismatch
-assertion.stderr.contains.mismatch
+assertion.stdout.text.contains.mismatch
+assertion.stderr.text.contains.mismatch
 assertion.file.exists.missing
-assertion.file.contains.mismatch
+assertion.file.text.contains.mismatch
 assertion.dir.exists.missing
 assertion.dir.contains.entry_missing
 semantic.file_path.absolute
@@ -80,18 +80,18 @@ semantic.binding.undefined
 semantic.binding.use_before_declaration
 semantic.binding.requires_action
 semantic.binding.type_mismatch
-assertion.file.contents_equals.mismatch
-assertion.file.contents_equals.actual_missing
-assertion.file.contents_equals.actual_not_regular_file
-assertion.file.contents_equals.actual_unreadable
-assertion.stdout.contents_equals.mismatch
-assertion.stderr.contents_equals.mismatch
-assertion.file.text_equals.mismatch
-assertion.file.text_equals.actual_missing
-assertion.file.text_equals.actual_not_regular_file
-assertion.file.text_equals.actual_unreadable
-assertion.stdout.text_equals.mismatch
-assertion.stderr.text_equals.mismatch
+assertion.file.bytes.equals.mismatch
+assertion.file.bytes.equals.actual_missing
+assertion.file.bytes.equals.actual_not_regular_file
+assertion.file.bytes.equals.actual_unreadable
+assertion.stdout.bytes.equals.mismatch
+assertion.stderr.bytes.equals.mismatch
+assertion.file.text.equals.mismatch
+assertion.file.text.equals.actual_missing
+assertion.file.text.equals.actual_not_regular_file
+assertion.file.text.equals.actual_unreadable
+assertion.stdout.text.equals.mismatch
+assertion.stderr.text.equals.mismatch
 step.write.target_exists
 step.write.parent_not_a_directory
 step.write.io_error
@@ -123,19 +123,19 @@ Classification examples:
 - A path policy violation such as `file <"../secret.txt"> exists` — semantic error.
 - An unsupported expectation form — semantic error, or a parse-domain validation error depending on where it is detected.
 - A valid path whose target does not exist for `file <"path"> exists` — assertion failure.
-- A valid path whose target does not exist for `file <"path"> contains "text"` — assertion failure.
-- A valid path whose target is a directory or has non-UTF-8 content for `file <"path"> contains "text"` — assertion failure in principle, because the expectation itself is valid and the observed evidence fails the predicate's requirement.
+- A valid path whose target does not exist for `file <"path"> text contains "text"` — assertion failure.
+- A valid path whose target is a directory or has non-UTF-8 content for `file <"path"> text contains "text"` — assertion failure in principle, because the expectation itself is valid and the observed evidence fails the predicate's requirement.
 - An invalid entry name such as `dir <"artifacts"> contains "a/b"` — semantic error, for the same reason as a path policy violation: the value violates a policy the evaluator must reject before evidence comparison.
 - A literal of the wrong kind, such as `file "out.txt" exists` (a `StringLiteral` where the `file` subject requires a `WorkspacePath`) — semantic error (`semantic.literal.kind_mismatch`), detected during AST construction. The script parses at the grammar level; the diagnostic names the expected kind, the actual kind, and the suggested replacement (`use <"out.txt"> instead`). See [Language semantics](semantics.md) — Value literals.
-- A fixture reference literal (`@"<path>"`) in a position that does not accept a `FileContentsReference`, such as a `file` checkpoint subject (`file @"actual.txt" contents_equals ...`) or `text_equals` expected text (`file <"out.txt"> text_equals @"expected.txt"`, `stdout text_equals @"expected.txt"`) — semantic error (`semantic.literal.kind_mismatch`), for the same reason as any other literal kind mismatch.
+- A fixture reference literal (`@"<path>"`) in a position that does not accept a `FileContentsReference`, such as a `file` checkpoint subject (`file @"actual.txt" bytes equals ...`) or `text equals` expected text (`file <"out.txt"> text equals @"expected.txt"`, `stdout text equals @"expected.txt"`) — semantic error (`semantic.literal.kind_mismatch`), for the same reason as any other literal kind mismatch.
 - A fixture reference literal whose raw path is empty, absolute, or contains a `.` / `..` segment — semantic error (`semantic.fixture_reference.empty` / `.absolute` / `.dot_segment`), detected during AST construction, mirroring `semantic.workspace_path.*`.
 - A fixture reference whose resolved source is missing, is not a regular file, or escapes the referencing `*.repor` file's directory once canonicalized (e.g. via a symlink) — semantic error (`semantic.fixture_reference.missing` / `.not_a_regular_file` / `.escapes_repor_directory`). See [Language semantics](semantics.md) — Fixture reference value.
 - A valid `dir <"path"> exists` whose target does not exist, or is a regular file rather than a directory — assertion failure.
-- `file <"actual"> contents_equals <"expected">` whose *actual* side is missing, not a regular file, or unreadable — assertion failure (`assertion.file.contents_equals.actual_missing` / `.actual_not_regular_file` / `.actual_unreadable`): the subject under test did not produce the expected output.
-- `contents_equals`'s expected `WorkspacePath` side missing, not a regular file, or unreadable — semantic error (`semantic.file_contents_reference.missing` / `.not_regular_file` / `.read_error`), surfaced as `CaseStatus::ScriptError` (exit code 2): the expected value itself, not the subject under test, could not be sourced. An unresolvable expected `FixtureReference` is classified the same way, reusing `semantic.fixture_reference.*`.
-- `contents_equals` observing byte-for-byte equal actual and expected content — pass, no diagnostic; a mismatch — assertion failure (`assertion.file.contents_equals.mismatch` / `assertion.stdout.contents_equals.mismatch` / `assertion.stderr.contents_equals.mismatch`).
-- `file <"actual"> text_equals <text_literal>` whose *actual* side is missing, not a regular file, or unreadable — assertion failure (`assertion.file.text_equals.actual_missing` / `.actual_not_regular_file` / `.actual_unreadable`), the same classification as `contents_equals`'s actual side. `text_equals` has no expected-side test-definition error: its expected value is always an inline `TextValue`, never a reference that could fail to resolve.
-- `text_equals` observing byte-for-byte equal actual bytes and expected `TextValue` UTF-8 bytes — pass, no diagnostic; a mismatch — assertion failure (`assertion.file.text_equals.mismatch` / `assertion.stdout.text_equals.mismatch` / `assertion.stderr.text_equals.mismatch`). `stdout` / `stderr text_equals` have no `actual_*` codes: captured output is always available once an action has run, exactly as for `stdout` / `stderr contents_equals`.
+- `file <"actual"> bytes equals <"expected">` whose *actual* side is missing, not a regular file, or unreadable — assertion failure (`assertion.file.bytes.equals.actual_missing` / `.actual_not_regular_file` / `.actual_unreadable`): the subject under test did not produce the expected output.
+- `bytes equals`'s expected `WorkspacePath` side missing, not a regular file, or unreadable — semantic error (`semantic.file_contents_reference.missing` / `.not_regular_file` / `.read_error`), surfaced as `CaseStatus::ScriptError` (exit code 2): the expected value itself, not the subject under test, could not be sourced. An unresolvable expected `FixtureReference` is classified the same way, reusing `semantic.fixture_reference.*`.
+- `bytes equals` observing byte-for-byte equal actual and expected content — pass, no diagnostic; a mismatch — assertion failure (`assertion.file.bytes.equals.mismatch` / `assertion.stdout.bytes.equals.mismatch` / `assertion.stderr.bytes.equals.mismatch`).
+- `file <"actual"> text equals <text_literal>` whose *actual* side is missing, not a regular file, or unreadable — assertion failure (`assertion.file.text.equals.actual_missing` / `.actual_not_regular_file` / `.actual_unreadable`), the same classification as `bytes equals`'s actual side. `text equals` has no expected-side test-definition error: its expected value is always an inline `TextValue`, never a reference that could fail to resolve.
+- `text equals` observing byte-for-byte equal actual bytes and expected `TextValue` UTF-8 bytes — pass, no diagnostic; a mismatch — assertion failure (`assertion.file.text.equals.mismatch` / `assertion.stdout.text.equals.mismatch` / `assertion.stderr.text.equals.mismatch`). `stdout` / `stderr text equals` have no `actual_*` codes: captured output is always available once an action has run, exactly as for `stdout` / `stderr bytes equals`.
 
 This classification is a premise for the diagnostic design of file assertions (#24), logical composition (#25), and directory assertions (#66).
 
@@ -196,12 +196,12 @@ Example (no source text — a semantic conformance case):
 
 ```json
 {
-  "code": "assertion.stdout.contains.mismatch",
+  "code": "assertion.stdout.text.contains.mismatch",
   "severity": "failure",
   "message": "stdout did not contain expected substring",
   "origin": {
     "kind": "semantic_conformance_case",
-    "spec_id": "stdout.contains",
+    "spec_id": "assertion.stdout.text.contains",
     "rule_id": "stdout-contains-substring",
     "case_id": "stdout_contains_mismatch"
   },
@@ -261,7 +261,7 @@ assertion.exit.equals.mismatch:
     expected: number
     actual: number
 
-assertion.stdout.contains.mismatch:
+assertion.stdout.text.contains.mismatch:
   stable details:
     expected_substring: string
 
@@ -269,7 +269,7 @@ assertion.file.exists.missing:
   stable details:
     path: string
 
-assertion.file.contains.mismatch:
+assertion.file.text.contains.mismatch:
   stable details:
     path: string
     expected_substring: string
@@ -316,7 +316,7 @@ A semantic conformance case may specify an expected diagnostic code via the opti
 {
   "description": "stdout missing the expected substring fails",
   "expectedResult": "fail",
-  "expectedDiagnosticCode": "assertion.stdout.contains.mismatch"
+  "expectedDiagnosticCode": "assertion.stdout.text.contains.mismatch"
 }
 ```
 
@@ -353,7 +353,7 @@ This document does **not** require implementing nested / child diagnostics. It d
       "details": { "path": "a.txt" }
     },
     {
-      "code": "assertion.stdout.contains.mismatch",
+      "code": "assertion.stdout.text.contains.mismatch",
       "severity": "failure",
       "details": { "expected_substring": "PASS" }
     }

@@ -47,15 +47,15 @@ pub enum ImplementationStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SemanticRuleId {
     AssertionExitEquals,
-    AssertionStdoutContains,
-    AssertionStderrContains,
+    AssertionStdoutTextContains,
+    AssertionStderrTextContains,
     AssertionStdoutEmpty,
     AssertionStderrEmpty,
-    AssertionStdoutContentsEquals,
-    AssertionStderrContentsEquals,
+    AssertionStdoutBytesEquals,
+    AssertionStderrBytesEquals,
     AssertionFileExists,
-    AssertionFileContains,
-    AssertionFileContentsEquals,
+    AssertionFileTextContains,
+    AssertionFileBytesEquals,
     AssertionFileTextEquals,
     AssertionStdoutTextEquals,
     AssertionStderrTextEquals,
@@ -79,15 +79,15 @@ impl SemanticRuleId {
     /// When adding a variant, add it here too; `all_lists_every_variant_once_in_declaration_order` fails on any non-trailing omission, duplicate, or ordering drift.
     pub const ALL: &'static [SemanticRuleId] = &[
         Self::AssertionExitEquals,
-        Self::AssertionStdoutContains,
-        Self::AssertionStderrContains,
+        Self::AssertionStdoutTextContains,
+        Self::AssertionStderrTextContains,
         Self::AssertionStdoutEmpty,
         Self::AssertionStderrEmpty,
-        Self::AssertionStdoutContentsEquals,
-        Self::AssertionStderrContentsEquals,
+        Self::AssertionStdoutBytesEquals,
+        Self::AssertionStderrBytesEquals,
         Self::AssertionFileExists,
-        Self::AssertionFileContains,
-        Self::AssertionFileContentsEquals,
+        Self::AssertionFileTextContains,
+        Self::AssertionFileBytesEquals,
         Self::AssertionFileTextEquals,
         Self::AssertionStdoutTextEquals,
         Self::AssertionStderrTextEquals,
@@ -111,18 +111,18 @@ impl SemanticRuleId {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::AssertionExitEquals => "assertion.exit.equals",
-            Self::AssertionStdoutContains => "assertion.stdout.contains",
-            Self::AssertionStderrContains => "assertion.stderr.contains",
+            Self::AssertionStdoutTextContains => "assertion.stdout.text.contains",
+            Self::AssertionStderrTextContains => "assertion.stderr.text.contains",
             Self::AssertionStdoutEmpty => "assertion.stdout.empty",
             Self::AssertionStderrEmpty => "assertion.stderr.empty",
-            Self::AssertionStdoutContentsEquals => "assertion.stdout.contents_equals",
-            Self::AssertionStderrContentsEquals => "assertion.stderr.contents_equals",
+            Self::AssertionStdoutBytesEquals => "assertion.stdout.bytes.equals",
+            Self::AssertionStderrBytesEquals => "assertion.stderr.bytes.equals",
             Self::AssertionFileExists => "assertion.file.exists",
-            Self::AssertionFileContains => "assertion.file.contains",
-            Self::AssertionFileContentsEquals => "assertion.file.contents_equals",
-            Self::AssertionFileTextEquals => "assertion.file.text_equals",
-            Self::AssertionStdoutTextEquals => "assertion.stdout.text_equals",
-            Self::AssertionStderrTextEquals => "assertion.stderr.text_equals",
+            Self::AssertionFileTextContains => "assertion.file.text.contains",
+            Self::AssertionFileBytesEquals => "assertion.file.bytes.equals",
+            Self::AssertionFileTextEquals => "assertion.file.text.equals",
+            Self::AssertionStdoutTextEquals => "assertion.stdout.text.equals",
+            Self::AssertionStderrTextEquals => "assertion.stderr.text.equals",
             Self::AssertionDirExists => "assertion.dir.exists",
             Self::AssertionDirContains => "assertion.dir.contains",
             Self::LogicalCompositionExpectationNot => "logical-composition.expectation.not",
@@ -201,12 +201,12 @@ use RuleCategory::{Assertion, LogicalComposition, ValueReference};
 ///
 /// `#[doc(hidden)]` because this is consumed by integration tests, the docs generator, and CI
 /// checks within this workspace, not by external `reportage-core` consumers; it is not part of the
-/// crate's stable public API. `assertion.exit.equals` / `assertion.stdout.contains` /
-/// `assertion.stderr.contains` had specs before #101. #101 added specs for the `assertion`,
+/// crate's stable public API. `assertion.exit.equals` / `assertion.stdout.text.contains` /
+/// `assertion.stderr.text.contains` had specs before #101. #101 added specs for the `assertion`,
 /// `logical-composition`, and `value-reference` rules in its scope (see
 /// spec/language/semantics/README.md), so those entries now have `spec_required`,
-/// `conformance_required`, and `docs_required` all `true` too. `assertion.stdout.contents_equals`,
-/// `assertion.stderr.contents_equals`, `value-reference.file-path.validate`, and
+/// `conformance_required`, and `docs_required` all `true` too. `assertion.stdout.bytes.equals`,
+/// `assertion.stderr.bytes.equals`, `value-reference.file-path.validate`, and
 /// `value-reference.dir-entry-name.validate` were explicitly out of #101's scope and remain known
 /// rules awaiting a semantic spec.
 #[doc(hidden)]
@@ -222,24 +222,28 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionExitMismatch)],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionStdoutContains,
+        id: SemanticRuleId::AssertionStdoutTextContains,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: true,
         conformance_required: true,
         docs_required: true,
         related_syntax_rule: Some("stdout_exp"),
-        related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionStdoutContainsMismatch)],
+        related_diagnostic_codes: &[RuleOwned(
+            DiagnosticCode::AssertionStdoutTextContainsMismatch,
+        )],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionStderrContains,
+        id: SemanticRuleId::AssertionStderrTextContains,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: true,
         conformance_required: true,
         docs_required: true,
         related_syntax_rule: Some("stderr_exp"),
-        related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionStderrContainsMismatch)],
+        related_diagnostic_codes: &[RuleOwned(
+            DiagnosticCode::AssertionStderrTextContainsMismatch,
+        )],
     },
     SemanticRuleEntry {
         id: SemanticRuleId::AssertionStdoutEmpty,
@@ -262,27 +266,27 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionStderrNotEmpty)],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionStdoutContentsEquals,
+        id: SemanticRuleId::AssertionStdoutBytesEquals,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: false,
         conformance_required: false,
         docs_required: false,
-        related_syntax_rule: Some("output_contents_equals"),
+        related_syntax_rule: Some("bytes_equals"),
         related_diagnostic_codes: &[RuleOwned(
-            DiagnosticCode::AssertionStdoutContentsEqualsMismatch,
+            DiagnosticCode::AssertionStdoutBytesEqualsMismatch,
         )],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionStderrContentsEquals,
+        id: SemanticRuleId::AssertionStderrBytesEquals,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: false,
         conformance_required: false,
         docs_required: false,
-        related_syntax_rule: Some("output_contents_equals"),
+        related_syntax_rule: Some("bytes_equals"),
         related_diagnostic_codes: &[RuleOwned(
-            DiagnosticCode::AssertionStderrContentsEqualsMismatch,
+            DiagnosticCode::AssertionStderrBytesEqualsMismatch,
         )],
     },
     SemanticRuleEntry {
@@ -299,7 +303,7 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         ],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionFileContains,
+        id: SemanticRuleId::AssertionFileTextContains,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: true,
@@ -307,12 +311,12 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         docs_required: true,
         related_syntax_rule: Some("file_exp"),
         related_diagnostic_codes: &[
-            RuleOwned(DiagnosticCode::AssertionFileContainsPreconditionUnmet),
-            RuleOwned(DiagnosticCode::AssertionFileContainsMismatch),
+            RuleOwned(DiagnosticCode::AssertionFileTextContainsPreconditionUnmet),
+            RuleOwned(DiagnosticCode::AssertionFileTextContainsMismatch),
         ],
     },
     SemanticRuleEntry {
-        id: SemanticRuleId::AssertionFileContentsEquals,
+        id: SemanticRuleId::AssertionFileBytesEquals,
         category: Assertion,
         implementation_status: Implemented,
         spec_required: true,
@@ -320,10 +324,10 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         docs_required: true,
         related_syntax_rule: Some("file_exp"),
         related_diagnostic_codes: &[
-            RuleOwned(DiagnosticCode::AssertionFileContentsEqualsMismatch),
-            RuleOwned(DiagnosticCode::AssertionFileContentsEqualsActualMissing),
-            RuleOwned(DiagnosticCode::AssertionFileContentsEqualsActualNotARegularFile),
-            RuleOwned(DiagnosticCode::AssertionFileContentsEqualsActualUnreadable),
+            RuleOwned(DiagnosticCode::AssertionFileBytesEqualsMismatch),
+            RuleOwned(DiagnosticCode::AssertionFileBytesEqualsActualMissing),
+            RuleOwned(DiagnosticCode::AssertionFileBytesEqualsActualNotARegularFile),
+            RuleOwned(DiagnosticCode::AssertionFileBytesEqualsActualUnreadable),
         ],
     },
     SemanticRuleEntry {
@@ -348,7 +352,7 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         spec_required: true,
         conformance_required: true,
         docs_required: true,
-        related_syntax_rule: Some("output_text_equals"),
+        related_syntax_rule: Some("text_equals"),
         related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionStdoutTextEqualsMismatch)],
     },
     SemanticRuleEntry {
@@ -358,7 +362,7 @@ pub const SEMANTIC_RULE_REGISTRY: &[SemanticRuleEntry] = &[
         spec_required: true,
         conformance_required: true,
         docs_required: true,
-        related_syntax_rule: Some("output_text_equals"),
+        related_syntax_rule: Some("text_equals"),
         related_diagnostic_codes: &[RuleOwned(DiagnosticCode::AssertionStderrTextEqualsMismatch)],
     },
     SemanticRuleEntry {

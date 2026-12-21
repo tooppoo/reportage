@@ -64,3 +64,7 @@ Registering `assertion.stdout.text_equals` / `assertion.stderr.text_equals` as f
 
 - `stdout` / `stderr contents_equals` remain without a semantic spec; this change does not retrofit one.
 - `output_contains` keeps its string-literal-only restriction; extending `contains` to heredoc literals remains out of scope.
+
+## Subsequent Decisions
+
+- [`representation × operation` syntax for content expectations](20261221T063558Z_representation-operation-syntax.md) replaces the `text_equals` syntax with `text equals`, renames its diagnostic codes, and accepts heredoc literals in the `contains` form of `stdout` and `stderr`.

@@ -7,7 +7,7 @@ case "evidence graph prints the recorded relations of a passing run and writes n
     case "inner pass" {
       $ echo hello
       assert {
-        stdout contains "hello"
+        stdout text contains "hello"
       }
     }
     ```
@@ -27,17 +27,17 @@ case "evidence graph prints the recorded relations of a passing run and writes n
   assert {
     exit 0
     stderr empty
-    stdout contains "\"graphs\": ["
-    stdout contains "\"processExitCode\": 0"
-    stdout contains "\"caseId\": \"test-1\""
-    stdout contains "\"relation\": \"asserted_by\""
-    stdout contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
+    stdout text contains "\"graphs\": ["
+    stdout text contains "\"processExitCode\": 0"
+    stdout text contains "\"caseId\": \"test-1\""
+    stdout text contains "\"relation\": \"asserted_by\""
+    stdout text contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
   }
 
   $ find . -type f | LC_ALL=C sort
   assert {
     exit 0
-    stdout text_equals ```
+    stdout text equals ```
       ./inner.repor
       ./moved/result.json
       ./moved/test-1/action-1/stderr.bin
@@ -66,9 +66,9 @@ case "evidence graph succeeds on a failed run and reports the failure in the doc
   assert {
     exit 0
     stderr empty
-    stdout contains "\"status\": \"failed\""
-    stdout contains "\"processExitCode\": 1"
-    stdout contains "\"diagnosticRef\": \"diagnostic-1\""
+    stdout text contains "\"status\": \"failed\""
+    stdout text contains "\"processExitCode\": 1"
+    stdout text contains "\"diagnosticRef\": \"diagnostic-1\""
   }
 }
 
@@ -95,11 +95,11 @@ case "evidence graph shows what ran before a runtime error stopped the case" {
   $ reportage evidence graph .reportage/runs/graph-partial
   assert {
     exit 0
-    stdout contains "\"processExitCode\": 3"
-    stdout contains "\"id\": \"assertion-1\""
-    stdout contains "\"id\": \"step:case:3\""
+    stdout text contains "\"processExitCode\": 3"
+    stdout text contains "\"id\": \"assertion-1\""
+    stdout text contains "\"id\": \"step:case:3\""
     not {
-      stdout contains "\"id\": \"step:case:4\""
+      stdout text contains "\"id\": \"step:case:4\""
     }
   }
 }
@@ -116,8 +116,8 @@ case "evidence graph prints an empty list for a run without cases" {
   assert {
     exit 0
     stderr empty
-    stdout contains "\"graphs\": []"
-    stdout contains "\"noop\": true"
+    stdout text contains "\"graphs\": []"
+    stdout text contains "\"noop\": true"
   }
 }
 
@@ -144,16 +144,16 @@ case "evidence graph --case selects one case by its id" {
 
   $ reportage evidence graph .reportage/runs/graph-case
   assert {
-    stdout contains "\"caseId\": \"test-1\""
-    stdout contains "\"caseId\": \"test-2\""
+    stdout text contains "\"caseId\": \"test-1\""
+    stdout text contains "\"caseId\": \"test-2\""
   }
 
   $ reportage evidence graph .reportage/runs/graph-case --case test-2
   assert {
     exit 0
-    stdout contains "\"caseId\": \"test-2\""
+    stdout text contains "\"caseId\": \"test-2\""
     not {
-      stdout contains "\"caseId\": \"test-1\""
+      stdout text contains "\"caseId\": \"test-1\""
     }
   }
 
@@ -162,7 +162,7 @@ case "evidence graph --case selects one case by its id" {
   assert {
     exit 2
     stdout empty
-    stderr contains "no case has the id \"second\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
+    stderr text contains "no case has the id \"second\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
   }
 }
 
@@ -171,7 +171,7 @@ case "evidence graph refuses a manifest it cannot read, parse or support" {
   assert {
     exit 2
     stdout empty
-    stderr contains "error: missing/result.json: cannot read the run manifest"
+    stderr text contains "error: missing/result.json: cannot read the run manifest"
   }
 
   write <"broken/result.json"> "{"
@@ -179,7 +179,7 @@ case "evidence graph refuses a manifest it cannot read, parse or support" {
   assert {
     exit 2
     stdout empty
-    stderr contains "the run manifest is not valid JSON"
+    stderr text contains "the run manifest is not valid JSON"
   }
 
   write <"newer/result.json"> "{\"schemaVersion\": 99}"
@@ -187,7 +187,7 @@ case "evidence graph refuses a manifest it cannot read, parse or support" {
   assert {
     exit 2
     stdout empty
-    stderr contains "the run manifest has schemaVersion 99"
+    stderr text contains "the run manifest has schemaVersion 99"
   }
 }
 
@@ -216,9 +216,9 @@ case "evidence graph refuses a manifest that breaks the contract or whose record
   assert {
     exit 2
     stdout empty
-    stderr contains "the run manifest violates the schemaVersion 3 contract near line "
+    stderr text contains "the run manifest violates the schemaVersion 3 contract near line "
     not {
-      stderr contains "731946"
+      stderr text contains "731946"
     }
   }
 
@@ -228,7 +228,7 @@ case "evidence graph refuses a manifest that breaks the contract or whose record
   assert {
     exit 2
     stdout empty
-    stderr contains "the records of case \"test-1\" do not agree with each other"
+    stderr text contains "the records of case \"test-1\" do not agree with each other"
   }
 }
 
@@ -237,7 +237,7 @@ case "evidence graph without a run directory is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "<RUN_DIRECTORY>"
+    stderr text contains "<RUN_DIRECTORY>"
   }
 }
 
@@ -245,14 +245,14 @@ case "help leads from the root command to evidence graph" {
   $ reportage --help
   assert {
     exit 0
-    stdout contains "evidence        Inspect the evidence bundle of a finished run"
+    stdout text contains "evidence        Inspect the evidence bundle of a finished run"
   }
 
   $ reportage evidence graph --help
   assert {
     exit 0
-    stdout contains "--case <TEST_ID>"
-    stdout contains "The exit code says whether the bundle could be inspected, not whether the run passed"
+    stdout text contains "--case <TEST_ID>"
+    stdout text contains "The exit code says whether the bundle could be inspected, not whether the run passed"
     not {
       dir <".reportage"> exists
     }

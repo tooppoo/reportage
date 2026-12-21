@@ -1,8 +1,7 @@
 use super::expectation::parse_assertion_block;
 use super::literal::{RequiredKind, extract_string_inner, parse_value_literal};
 use super::text_expression::{
-    TextSurface, TextValuePosition, parse_heredoc_text_value_expression,
-    parse_inline_text_value_expression,
+    parse_heredoc_text_value_expression, parse_inline_text_value_expression,
 };
 use super::{ParseError, Rule};
 use crate::model::{
@@ -16,8 +15,7 @@ use std::collections::HashSet;
 /// grammar, and parser in a case body and in `before_each`. The two differ only
 /// in the binding scope their references are validated against, which
 /// [`validate_bindings`] applies per phase.
-pub(super) const WRITE_CONTENT_POSITION: TextValuePosition =
-    TextValuePosition::new("`write` step content", TextSurface::InlineAndHeredoc);
+const WRITE_CONTENT_POSITION: &str = "`write` step content";
 
 /// Parses a `before_each_block` pair into the [`BeforeEach`] model.
 ///
@@ -188,6 +186,8 @@ fn validate_expectation_bindings(
             RepresentationExpectation::Text(operation) => {
                 validate_text_value_expression(operation.expected(), declared, all_names)
             }
+            // A file contents reference names a file, never a binding.
+            RepresentationExpectation::Bytes(_) => Ok(()),
         },
         Expectation::Logical(logical) => {
             for child in logical.children() {

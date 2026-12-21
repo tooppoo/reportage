@@ -36,7 +36,7 @@ before_each {
 case "the seeded files are present before any action" {
   assert {
     file <"config.yml"> exists
-    file <"input/message.txt"> contains "hello"
+    file <"input/message.txt"> text contains "hello"
   }
 }
 
@@ -58,7 +58,7 @@ document case {
 
 case "a case body reads a binding the setup captured" {
   assert {
-    file <"tool.config"> contains &"root = &{workspace}/repo"
+    file <"tool.config"> text contains &"root = &{workspace}/repo"
   }
 }
 
@@ -85,7 +85,7 @@ case "a later case still sees the pristine seeded state" {
   $ grep "retries" config.yml
   assert {
     exit 0
-    stdout contains "retries: 3"
+    stdout text contains "retries: 3"
   }
 }
 
@@ -103,6 +103,6 @@ case "process expectations describe the case body's own action" {
   $ grep "^mode = " tool.config
   assert {
     exit 0
-    stdout contains "mode = strict"
+    stdout text contains "mode = strict"
   }
 }

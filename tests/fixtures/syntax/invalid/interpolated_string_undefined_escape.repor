@@ -3,6 +3,6 @@
 case "c" {
   $ true
   assert {
-    stdout contains &"\d+"
+    stdout text contains &"\d+"
   }
 }

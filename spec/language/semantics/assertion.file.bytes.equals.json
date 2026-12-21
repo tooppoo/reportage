@@ -1,12 +1,13 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.file.contents_equals",
+  "id": "assertion.file.bytes.equals",
   "category": "assertion",
-  "syntax": "file <ActualValue<WorkspacePath>> contents_equals <ExpectedValue<FileContentsReference>>",
+  "syntax": "file <ActualValue<WorkspacePath>> bytes equals <ExpectedValue<FileContentsReference>>",
   "normative": {
     "checkpointField": "file",
-    "operator": "contentsEquals",
+    "representation": "bytes",
+    "operator": "equals",
     "expectedValueType": "fileContentsReference",
     "matchSemantics": {
       "comparison": "byteExact"
@@ -15,12 +16,13 @@
   },
   "conformanceCases": [
     {
-      "description": "contents_equals passes on a byte-for-byte match against a workspace expected file",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "description": "bytes equals passes on a byte-for-byte match against a workspace expected file",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -37,12 +39,13 @@
       "expectedResult": "pass"
     },
     {
-      "description": "contents_equals fails on a byte mismatch against a workspace expected file",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "description": "bytes equals fails on a byte mismatch against a workspace expected file",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -57,15 +60,16 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contents_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.file.bytes.equals.mismatch"
     },
     {
-      "description": "contents_equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "description": "bytes equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -80,15 +84,16 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contents_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.file.bytes.equals.mismatch"
     },
     {
-      "description": "contents_equals fails as an assertion failure, not a script error, when the actual file is missing",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "description": "bytes equals fails as an assertion failure, not a script error, when the actual file is missing",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -102,15 +107,16 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contents_equals.actual_missing"
+      "expectedDiagnosticCode": "assertion.file.bytes.equals.actual_missing"
     },
     {
-      "description": "contents_equals passes against a fixture-file expected value, resolved relative to repor_dir",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"expected.txt\"",
+      "description": "bytes equals passes against a fixture-file expected value, resolved relative to repor_dir",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"expected.txt\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "fixtureReference", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -129,12 +135,13 @@
       "expectedResult": "pass"
     },
     {
-      "description": "contents_equals is a script error, not an assertion failure, when the workspace expected value is missing",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"missing-expected.txt\">",
+      "description": "bytes equals is a script error, not an assertion failure, when the workspace expected value is missing",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"missing-expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "missing-expected.txt" }
       },
       "checkpoint": {
@@ -151,8 +158,8 @@
       "expectedDiagnosticCode": "semantic.file_contents_reference.missing"
     },
     {
-      "description": "invalid: contents_equals rejects a bare string literal as the expected value",
-      "assertionSource": "file <\"actual.txt\"> contents_equals \"expected text\"",
+      "description": "invalid: bytes equals rejects a bare string literal as the expected value",
+      "assertionSource": "file <\"actual.txt\"> bytes equals \"expected text\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.literal.kind_mismatch"
     }

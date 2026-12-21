@@ -32,13 +32,13 @@
     },
     {
       "description": "all fails when one child fails, even though another child passes",
-      "assertionSource": "all {\n      exit 0\n      stdout contains \"nope\"\n    }",
+      "assertionSource": "all {\n      exit 0\n      stdout text contains \"nope\"\n    }",
       "assertion": {
         "subject": "logical",
         "operator": "all",
         "children": [
           { "subject": "exit", "operator": "equals", "expected": 0 },
-          { "subject": "stdout", "operator": "contains", "expected": "nope" }
+          { "subject": "stdout", "representation": "text", "operator": "contains", "expected": "nope" }
         ]
       },
       "checkpoint": {

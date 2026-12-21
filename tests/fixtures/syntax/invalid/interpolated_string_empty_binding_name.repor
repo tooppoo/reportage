@@ -2,6 +2,6 @@
 case "c" {
   $ true
   assert {
-    stdout contains &"&{}"
+    stdout text contains &"&{}"
   }
 }

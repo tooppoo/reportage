@@ -139,42 +139,42 @@ impl ExpectationKind {
             ExpectationKind::FileContains { observation, .. } => match observation {
                 FileContentObservation::Found => None,
                 FileContentObservation::NotFound => {
-                    Some(DiagnosticCode::AssertionFileContainsMismatch)
+                    Some(DiagnosticCode::AssertionFileTextContainsMismatch)
                 }
                 FileContentObservation::Missing
                 | FileContentObservation::NotRegularFile
                 | FileContentObservation::Unreadable
                 | FileContentObservation::NotUtf8 => {
-                    Some(DiagnosticCode::AssertionFileContainsPreconditionUnmet)
+                    Some(DiagnosticCode::AssertionFileTextContainsPreconditionUnmet)
                 }
             },
             ExpectationKind::FileContentsEquals { observation, .. } => match observation {
                 ContentsEqualsObservation::Compared(comparison) => match comparison.outcome {
                     ContentsEqualsOutcome::Match => None,
                     ContentsEqualsOutcome::Mismatch(_) => {
-                        Some(DiagnosticCode::AssertionFileContentsEqualsMismatch)
+                        Some(DiagnosticCode::AssertionFileBytesEqualsMismatch)
                     }
                 },
                 ContentsEqualsObservation::ActualMissing => {
-                    Some(DiagnosticCode::AssertionFileContentsEqualsActualMissing)
+                    Some(DiagnosticCode::AssertionFileBytesEqualsActualMissing)
                 }
                 ContentsEqualsObservation::ActualNotRegularFile => {
-                    Some(DiagnosticCode::AssertionFileContentsEqualsActualNotARegularFile)
+                    Some(DiagnosticCode::AssertionFileBytesEqualsActualNotARegularFile)
                 }
                 ContentsEqualsObservation::ActualUnreadable => {
-                    Some(DiagnosticCode::AssertionFileContentsEqualsActualUnreadable)
+                    Some(DiagnosticCode::AssertionFileBytesEqualsActualUnreadable)
                 }
             },
             ExpectationKind::StdoutContentsEquals { comparison, .. } => match comparison.outcome {
                 ContentsEqualsOutcome::Match => None,
                 ContentsEqualsOutcome::Mismatch(_) => {
-                    Some(DiagnosticCode::AssertionStdoutContentsEqualsMismatch)
+                    Some(DiagnosticCode::AssertionStdoutBytesEqualsMismatch)
                 }
             },
             ExpectationKind::StderrContentsEquals { comparison, .. } => match comparison.outcome {
                 ContentsEqualsOutcome::Match => None,
                 ContentsEqualsOutcome::Mismatch(_) => {
-                    Some(DiagnosticCode::AssertionStderrContentsEqualsMismatch)
+                    Some(DiagnosticCode::AssertionStderrBytesEqualsMismatch)
                 }
             },
             ExpectationKind::FileTextEquals { observation, .. } => match observation {
@@ -244,7 +244,7 @@ pub enum FileExistsObservation {
     Missing,
 }
 
-/// Runtime compatibility model for the evaluated result of a `file <"path"> contains "<text>"` expectation.
+/// Runtime compatibility model for the evaluated result of a `file <"path"> text contains "<text>"` expectation.
 ///
 /// The evaluator's expectation layer constructs this after interpreting raw filesystem bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,7 +263,7 @@ pub enum FileContentObservation {
     NotUtf8,
 }
 
-/// Where a `contents_equals` expected value came from, for display purposes only.
+/// Where a `bytes equals` expected value came from, for display purposes only.
 ///
 /// Carries the raw path/reference string as written in the script, not a resolved
 /// filesystem path: a `Fixture` reference resolves relative to the `*.repor` file's
@@ -285,10 +285,10 @@ pub enum ContentsEqualsExpectedSource {
 /// The runtime comparison always operates on the resolved `TextValue`'s UTF-8 bytes,
 /// which are identical regardless of source form; only diagnostic rendering may
 /// differentiate on the form (e.g. to show heredoc body line numbers).
-/// See docs/adr — text_equals evaluation.
+/// See docs/adr — text equals evaluation.
 pub use crate::text_value::TextValueProvenance;
 
-/// A completed byte-for-byte `contents_equals` comparison: the full actual and expected
+/// A completed byte-for-byte `bytes equals` comparison: the full actual and expected
 /// byte buffers (kept for artifact evidence, exactly like `ExpectationKind::StdoutContains`
 /// keeps full captured output), plus the resulting [`ContentsEqualsOutcome`].
 ///
@@ -320,16 +320,16 @@ impl ContentsEqualsComparison {
     }
 }
 
-/// The outcome of a byte-for-byte `contents_equals` comparison. See docs/reference/semantic-diagnostics.md.
+/// The outcome of a byte-for-byte `bytes equals` comparison. See docs/reference/semantic-diagnostics.md.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContentsEqualsOutcome {
     Match,
     Mismatch(ContentsMismatch),
 }
 
-/// Bounded facts about a `contents_equals` byte mismatch, sufficient to render a bounded,
+/// Bounded facts about a `bytes equals` byte mismatch, sufficient to render a bounded,
 /// escaped diagnostic without printing the full actual/expected byte buffers.
-/// See docs/reference/semantic-diagnostics.md — `contents_equals` mismatch diagnostics.
+/// See docs/reference/semantic-diagnostics.md — `bytes equals` mismatch diagnostics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ContentsMismatch {
     pub actual_len: usize,
@@ -356,7 +356,7 @@ fn first_byte_diff(a: &[u8], b: &[u8]) -> Option<usize> {
     }
 }
 
-/// Runtime compatibility model for an evaluated `file <"path"> contents_equals <expected>` or `text_equals <expected>` expectation.
+/// Runtime compatibility model for an evaluated `file <"path"> bytes equals <expected>` or `text equals <expected>` expectation.
 ///
 /// Unlike the expected side (a test-definition error when unavailable), a missing /
 /// non-regular / unreadable actual `file` is the subject under test failing to produce
@@ -425,10 +425,10 @@ impl ExpectationResult {
         match &self.kind {
             ExpectationKind::Exit { .. } => Some(DiagnosticCode::AssertionExitMismatch),
             ExpectationKind::StdoutContains { .. } => {
-                Some(DiagnosticCode::AssertionStdoutContainsMismatch)
+                Some(DiagnosticCode::AssertionStdoutTextContainsMismatch)
             }
             ExpectationKind::StderrContains { .. } => {
-                Some(DiagnosticCode::AssertionStderrContainsMismatch)
+                Some(DiagnosticCode::AssertionStderrTextContainsMismatch)
             }
             ExpectationKind::StdoutEmpty { .. } => Some(DiagnosticCode::AssertionStdoutNotEmpty),
             ExpectationKind::StderrEmpty { .. } => Some(DiagnosticCode::AssertionStderrNotEmpty),

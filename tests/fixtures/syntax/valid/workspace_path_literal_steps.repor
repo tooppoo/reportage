@@ -5,7 +5,7 @@ case "workspace path literals across path-taking constructs" {
 
   assert {
     file <"out.txt"> exists
-    file <"out.txt"> contains "hello"
+    file <"out.txt"> text contains "hello"
     dir <"logs"> exists
   }
 }

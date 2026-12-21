@@ -1,107 +1,31 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::bytes::evaluate_bytes_expectation;
 use super::text::evaluate_text_expectation;
 use super::{Checkpoint, observation};
 use crate::diagnostic::DiagnosticCode;
-use crate::fixture;
 use crate::model::{
-    Binding, DirExpectation, DirMatcher, Expectation, FileContentsReference, FileExpectation,
-    FileMatcher, LogicalOperator, OutputMatcher, RepresentationExpectation, Subject,
+    Binding, DirExpectation, DirMatcher, Expectation, FileExpectation, FileMatcher,
+    LogicalOperator, OutputMatcher, RepresentationExpectation, Subject,
 };
 use crate::result::{
-    ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
-    ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExpectationKind,
-    ExpectationResult, FileExistsObservation,
+    ContentsEqualsComparison, ContentsEqualsObservation, DirContainsObservation,
+    DirExistsObservation, ExpectationKind, ExpectationResult, FileExistsObservation,
 };
 use crate::semantic::{
     SemanticError, validate_dir_entry_name, validate_dir_path, validate_file_path,
 };
 
-// Keep each fallible expected-content operation on the same early-return path while allowing
-// the call site to provide its own user-facing message and diagnostic code. This is a macro rather
-// than repeated `map_err` closures so coverage measures the resolver's actual error branches
-// instead of adding one compiler-generated closure function for every operation.
-macro_rules! or_expected_contents_error {
-    ($expression:expr, $error:ident => $result:expr) => {
-        match $expression {
-            Ok(value) => value,
-            Err($error) => return Err($result),
-        }
-    };
-}
-
-/// A `contents_equals` expected value could not be resolved to bytes: not a subject-under-test
+/// An expected value could not be resolved: not a subject-under-test
 /// failure but a problem with the test definition itself (a missing / non-regular / unreadable
 /// expected `WorkspacePath`, or any `FixtureReference` resolution failure). Surfaces as
 /// `CaseStatus::ScriptError` (exit code 2), never as an assertion failure. See
-/// docs/adr/20260707T012055Z_contents-equals-evaluation.md.
+/// docs/reference/semantics.md — `bytes equals` comparison semantics.
 #[derive(Debug)]
 pub struct ExpectedContentsError {
     pub message: String,
     pub diagnostic_code: DiagnosticCode,
-}
-
-/// Resolves a `contents_equals` expected [`FileContentsReference`] to its bytes and a
-/// display-only [`ContentsEqualsExpectedSource`].
-///
-/// A `Workspace` reference reads directly from the case's isolated workspace; a `Fixture`
-/// reference is resolved against `repor_dir` and materialized into a fresh runner-reserved
-/// directory before being read, so evaluation never reads directly from the test-definition
-/// source tree. See `fixture::resolve_fixture_source` / `fixture::materialize_fixture`.
-fn resolve_expected_contents(
-    expected: &FileContentsReference,
-    workspace_root: &Path,
-    repor_dir: &Path,
-) -> Result<(Vec<u8>, ContentsEqualsExpectedSource), ExpectedContentsError> {
-    match expected {
-        FileContentsReference::Workspace(path) => {
-            let resolved = workspace_root.join(path.as_str());
-            let meta = or_expected_contents_error!(std::fs::metadata(&resolved), _e => ExpectedContentsError {
-                message: format!("expected workspace path {:?} does not exist", path.as_str()),
-                diagnostic_code: DiagnosticCode::SemanticFileContentsReferenceMissing,
-            });
-            if !meta.is_file() {
-                return Err(ExpectedContentsError {
-                    message: format!(
-                        "expected workspace path {:?} is not a regular file",
-                        path.as_str()
-                    ),
-                    diagnostic_code: DiagnosticCode::SemanticFileContentsReferenceNotARegularFile,
-                });
-            }
-            let bytes = or_expected_contents_error!(std::fs::read(&resolved), e => ExpectedContentsError {
-                message: format!("expected workspace path {:?} could not be read: {e}", path.as_str()),
-                diagnostic_code: DiagnosticCode::SemanticFileContentsReferenceReadError,
-            });
-            Ok((
-                bytes,
-                ContentsEqualsExpectedSource::Workspace(path.as_str().to_string()),
-            ))
-        }
-        FileContentsReference::Fixture(fixture_ref) => {
-            let resolved = or_expected_contents_error!(fixture::resolve_fixture_source(repor_dir, fixture_ref), e => ExpectedContentsError {
-                message: e.to_string(),
-                diagnostic_code: e.code(),
-            });
-            let reserved_dir = or_expected_contents_error!(tempfile::TempDir::new(), e => ExpectedContentsError {
-                message: format!("failed to create fixture materialization directory: {e}"),
-                diagnostic_code: DiagnosticCode::SemanticFixtureReferenceMissing,
-            });
-            let materialized = or_expected_contents_error!(fixture::materialize_fixture(&resolved, reserved_dir.path()), e => ExpectedContentsError {
-                message: format!("fixture reference {:?} could not be materialized: {e}", fixture_ref.as_str()),
-                diagnostic_code: DiagnosticCode::SemanticFixtureReferenceMissing,
-            });
-            let bytes = or_expected_contents_error!(std::fs::read(&materialized), e => ExpectedContentsError {
-                message: format!("fixture reference {:?} could not be read after materialization: {e}", fixture_ref.as_str()),
-                diagnostic_code: DiagnosticCode::SemanticFixtureReferenceMissing,
-            });
-            Ok((
-                bytes,
-                ContentsEqualsExpectedSource::Fixture(fixture_ref.as_str().to_string()),
-            ))
-        }
-    }
 }
 
 /// Validates every `file` / `dir` subject path (and `dir` `contains` entry name) reachable from
@@ -164,6 +88,9 @@ pub(super) fn evaluate_expectation_with_bindings(
             RepresentationExpectation::Text(operation) => {
                 evaluate_text_expectation(&exp.subject, operation, checkpoint, bindings)
             }
+            RepresentationExpectation::Bytes(operation) => {
+                evaluate_bytes_expectation(&exp.subject, operation, checkpoint)
+            }
         },
         Expectation::Exit(exp) => {
             let actual = checkpoint
@@ -190,22 +117,6 @@ pub(super) fn evaluate_expectation_with_bindings(
                         passed,
                     })
                 }
-                OutputMatcher::ContentsEquals(expected_ref) => {
-                    let (expected_bytes, expected_source) = resolve_expected_contents(
-                        expected_ref,
-                        &checkpoint.workspace.root,
-                        &checkpoint.repor_dir,
-                    )?;
-                    let comparison = ContentsEqualsComparison::compare(actual, expected_bytes);
-                    let passed = matches!(comparison.outcome, ContentsEqualsOutcome::Match);
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StdoutContentsEquals {
-                            expected_source,
-                            comparison,
-                        },
-                        passed,
-                    })
-                }
                 _ => unreachable!("output matcher variant not implemented in v0 evaluator"),
             }
         }
@@ -219,32 +130,14 @@ pub(super) fn evaluate_expectation_with_bindings(
                         passed,
                     })
                 }
-                OutputMatcher::ContentsEquals(expected_ref) => {
-                    let (expected_bytes, expected_source) = resolve_expected_contents(
-                        expected_ref,
-                        &checkpoint.workspace.root,
-                        &checkpoint.repor_dir,
-                    )?;
-                    let comparison = ContentsEqualsComparison::compare(actual, expected_bytes);
-                    let passed = matches!(comparison.outcome, ContentsEqualsOutcome::Match);
-                    Ok(ExpectationResult {
-                        kind: ExpectationKind::StderrContentsEquals {
-                            expected_source,
-                            comparison,
-                        },
-                        passed,
-                    })
-                }
                 _ => unreachable!("output matcher variant not implemented in v0 evaluator"),
             }
         }
-        Expectation::File(exp) => {
-            evaluate_file_expectation(exp, &checkpoint.workspace.root, &checkpoint.repor_dir)
-        }
+        Expectation::File(exp) => Ok(evaluate_file_expectation(exp, &checkpoint.workspace.root)),
         Expectation::Dir(exp) => Ok(evaluate_dir_expectation(exp, &checkpoint.workspace.root)),
         Expectation::Logical(l) => {
             // Evaluate every child regardless of earlier results, so a failing composition still
-            // reports each child's own outcome. A child whose `contents_equals` expected value
+            // reports each child's own outcome. A child whose expected value
             // fails to resolve short-circuits the whole composition as a script error, the same
             // as a bare (non-composed) expectation — a composition combines assertion outcomes,
             // it must not mask a test-definition problem in one of its children.
@@ -319,48 +212,18 @@ fn evaluate_dir_contains_observation(
 /// `exp.path` is resolved relative to `workspace_root`, the current concrete case's isolated workspace.
 /// Actions never change that directory for the process (each `$` step runs in a fresh child shell), so file assertion paths are always resolved relative to the case workspace root, never affected by a `cd` performed inside an action.
 /// See docs/reference/semantics.md.
-///
-/// `repor_dir` is only consulted for `ContentsEquals`, to resolve an expected
-/// `FixtureReference` relative to the referencing `*.repor` file's directory.
-fn evaluate_file_expectation(
-    exp: &FileExpectation,
-    workspace_root: &Path,
-    repor_dir: &Path,
-) -> Result<ExpectationResult, ExpectedContentsError> {
+fn evaluate_file_expectation(exp: &FileExpectation, workspace_root: &Path) -> ExpectationResult {
     match &exp.matcher {
         FileMatcher::Exists => {
             let observation = observation::observe_file_exists(workspace_root, &exp.path);
             let passed = matches!(observation, FileExistsObservation::RegularFile);
-            Ok(ExpectationResult {
+            ExpectationResult {
                 kind: ExpectationKind::FileExists {
                     path: exp.path.clone(),
                     observation,
                 },
                 passed,
-            })
-        }
-        FileMatcher::ContentsEquals(expected_ref) => {
-            let (expected_bytes, expected_source) =
-                resolve_expected_contents(expected_ref, workspace_root, repor_dir)?;
-            let observation = evaluate_file_equals_observation(
-                observation::observe_file(workspace_root, &exp.path),
-                |actual| ContentsEqualsComparison::compare(actual, expected_bytes),
-            );
-            let passed = matches!(
-                observation,
-                ContentsEqualsObservation::Compared(ContentsEqualsComparison {
-                    outcome: ContentsEqualsOutcome::Match,
-                    ..
-                })
-            );
-            Ok(ExpectationResult {
-                kind: ExpectationKind::FileContentsEquals {
-                    path: exp.path.clone(),
-                    expected_source,
-                    observation,
-                },
-                passed,
-            })
+            }
         }
         FileMatcher::NotExists | FileMatcher::Matches(_) => {
             unreachable!("file matcher variant not implemented in v0 parser or evaluator")

@@ -1,8 +1,8 @@
-case "Stdout text_equals (heredoc)" {
+case "Stdout text equals (heredoc)" {
   $ printf 'hello\n'
 
   assert {
-    stdout text_equals ```
+    stdout text equals ```
     hello
     ```
   }

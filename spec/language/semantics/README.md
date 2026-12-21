@@ -22,29 +22,33 @@ Each ID uses the form:
 
 ```
 <category>.<subject>.<operator-or-form>
+assertion.<subject>.<representation>.<operator>
 ```
+
+The second form is for an `assertion` rule whose operator compares the subject's evidence in a representation (see [the expectation model](../../../docs/design/design-principles.md#expectation-model)).
 
 - **category** — the broad classification of the rule. v0 defines three: `assertion`, `logical-composition`, and `value-reference`.
 - **subject** — the checkpoint subject being verified (for `assertion`), the composition target (for `logical-composition`), or the literal/reference kind being resolved (for `value-reference`). Examples: `exit`, `stdout`, `file`, `dir`, `expectation`, `workspace-path`, `fixture-reference`.
+- **representation** — the domain the evidence is compared in: `text` or `bytes`.
 - **operator-or-form** — the expectation operator or assertion form. Examples: `equals`, `contains`, `not`, `all`, `resolve`, `kind-mismatch`.
 
-`subject` and `operator-or-form` may themselves be kebab-case when the concept they name is a compound one (e.g. `file-contents-reference`, `kind-mismatch`); this does not change the three-part, dot-separated shape of the id.
+`subject` and `operator-or-form` may themselves be kebab-case when the concept they name is a compound one (e.g. `file-contents-reference`, `kind-mismatch`); this does not change the dot-separated shape of the id.
 
 ### `assertion` category
 
-`assertion` rules verify a single checkpoint field (`exitCode`, `stdout`, `stderr`, `file`, or `dir`) against an expected value using one operator.
+`assertion` rules verify a single checkpoint field (`exitCode`, `stdout`, `stderr`, `file`, or `dir`) against an expected value using one operator, in the representation the rule names if it has one.
 
 - `assertion.exit.equals`
-- `assertion.stdout.contains`
-- `assertion.stderr.contains`
+- `assertion.stdout.text.contains`
+- `assertion.stderr.text.contains`
 - `assertion.stdout.empty`
 - `assertion.stderr.empty`
 - `assertion.file.exists`
-- `assertion.file.contains`
-- `assertion.file.contents_equals`
-- `assertion.file.text_equals`
-- `assertion.stdout.text_equals`
-- `assertion.stderr.text_equals`
+- `assertion.file.text.contains`
+- `assertion.file.bytes.equals`
+- `assertion.file.text.equals`
+- `assertion.stdout.text.equals`
+- `assertion.stderr.text.equals`
 - `assertion.dir.exists`
 - `assertion.dir.contains`
 
@@ -52,7 +56,7 @@ Each rule's syntax form is normative in its own spec file's `syntax` field, not 
 
 Note: `exit <code>` does not spell out `equals` in syntax, but the semantic rule treats it as an exit code equals expectation.
 
-`assertion.stdout.contents_equals` and `assertion.stderr.contents_equals` are known rules in the Rust const registry (see below) but do not yet have a semantic spec; they are out of scope for the issue that introduced the other `assertion` rules above.
+`assertion.stdout.bytes.equals` and `assertion.stderr.bytes.equals` are known rules in the Rust const registry (see below) but do not yet have a semantic spec; they are out of scope for the issue that introduced the other `assertion` rules above.
 
 ### `logical-composition` category
 
@@ -70,9 +74,9 @@ Each rule's syntax form is normative in its own spec file's `syntax` field, not 
 
 | ID | What it governs |
 |----|------------------|
-| `value-reference.workspace-path.resolve` | `<"path">` lexical validation (empty/absolute/`.`/`..` segment rejection), shared by the `dir` subject, `write` step path, and a `contents_equals` workspace expected value. |
+| `value-reference.workspace-path.resolve` | `<"path">` lexical validation (empty/absolute/`.`/`..` segment rejection), shared by the `dir` subject, `write` step path, and a `bytes equals` workspace expected value. |
 | `value-reference.fixture-reference.resolve` | `@"path"` lexical validation plus filesystem resolution relative to `repor_dir` (missing/not-a-regular-file/escapes-repor-directory rejection). |
-| `value-reference.file-contents-reference.resolve` | Resolution of a `contents_equals` expected value, which is `FileContentsReference = WorkspacePath \| FixtureReference`. The `Fixture` variant's own resolution errors are owned by `value-reference.fixture-reference.resolve`, not duplicated here. |
+| `value-reference.file-contents-reference.resolve` | Resolution of a `bytes equals` expected value, which is `FileContentsReference = WorkspacePath \| FixtureReference`. The `Fixture` variant's own resolution errors are owned by `value-reference.fixture-reference.resolve`, not duplicated here. |
 | `value-reference.literal.kind-mismatch` | The argument-position kind check that rejects a literal of the wrong surface kind (`"..."` / `<"...">` / `@"..."`) at a position whose signature requires a different kind. |
 
 `value-reference.file-path.validate` and `value-reference.dir-entry-name.validate` are also known rules in the Rust const registry but do not yet have a semantic spec.
@@ -107,7 +111,7 @@ Every semantic spec must include:
 
 - `$schema` — relative JSON Schema path; currently `"./schema.json"`.
 - `schemaVersion` — integer, currently `1`.
-- `id` — stable string identifier in `<category>.<subject>.<operator-or-form>` form.
+- `id` — stable string identifier in one of the forms under [Semantic spec ID format](#semantic-spec-id-format).
 - `category` — enum value: `"assertion"`, `"logical-composition"`, or `"value-reference"`.
 - `syntax` — the Reportage syntax form this rule covers.
 - `normative` — structured normative fields (see below); shape depends on `category`.
@@ -120,11 +124,12 @@ Every semantic spec must include:
 The `normative` object carries structured, machine-processable normative data. It must include:
 
 - `checkpointField` — which field of the checkpoint this expectation reads: `"exitCode"`, `"stdout"`, `"stderr"`, `"file"`, or `"dir"`.
-- `operator` — the matching operator: `"equals"`, `"contains"`, `"empty"`, `"exists"`, `"contentsEquals"`, or `"textEquals"`.
+- `representation` — `"text"` or `"bytes"`: the domain the operator compares the subject's evidence in. Omitted when the expectation observes the subject directly (`exit`, `empty`, `exists`, `dir contains`).
+- `operator` — the matching operator: `"equals"`, `"contains"`, `"empty"`, or `"exists"`.
 - `expectedValueType` — the type of the expected value: `"uint8"`, `"utf8String"`, `"fileContentsReference"`, or `"none"` (for `exists`/`empty`, which take no operand).
 - `matchSemantics` — structured description of the comparison behaviour (see below).
-- `referencedValueReferenceRule` — optional cross-reference to the `value-reference.*` rule ID governing this rule's expected-value resolution, when the expected value is itself a reference (e.g. `assertion.file.contents_equals` references `value-reference.file-contents-reference.resolve`).
-- `noImplicitConversionFrom` — optional list of expected-value categories this rule's `expectedValueType` never implicitly converts from (e.g. `assertion.file.text_equals` lists `"fileContentsReference"`, since `TextValue` and `FileContentsReference` do not implicitly convert).
+- `referencedValueReferenceRule` — optional cross-reference to the `value-reference.*` rule ID governing this rule's expected-value resolution, when the expected value is itself a reference (e.g. `assertion.file.bytes.equals` references `value-reference.file-contents-reference.resolve`).
+- `noImplicitConversionFrom` — optional list of expected-value categories this rule's `expectedValueType` never implicitly converts from (e.g. `assertion.file.text.equals` lists `"fileContentsReference"`, since `TextValue` and `FileContentsReference` do not implicitly convert).
 
 ### `logical-composition` category
 
@@ -144,7 +149,7 @@ The `normative` object is a free-form object: at least one property, and none of
 
 The `matchSemantics` object (an `assertion`-category normative field) describes how comparison is performed. It must include:
 
-- `comparison` — the comparison kind: `"exact"` (scalar equality, e.g. `exit`'s `uint8`), `"byteSubstring"` (raw-byte substring search, `stdout`/`stderr contains`), `"textSubstring"` (UTF-8 text substring search, `file contains`), `"byteExact"` (full-byte-buffer equality with no normalization, `contents_equals`/`text_equals`), `"existence"` (filesystem presence-and-type check, `exists`), `"emptiness"` (byte-length-zero check, `empty`), or `"entryNameEquality"` (exact match against one member of a directory entry name set, `dir contains`).
+- `comparison` — the comparison kind: `"exact"` (scalar equality, e.g. `exit`'s `uint8`), `"byteSubstring"` (raw-byte substring search, `stdout`/`stderr text contains`), `"textSubstring"` (UTF-8 text substring search, `file text contains`), `"byteExact"` (full-byte-buffer equality with no normalization, `bytes equals`/`text equals`), `"existence"` (filesystem presence-and-type check, `exists`), `"emptiness"` (byte-length-zero check, `empty`), or `"entryNameEquality"` (exact match against one member of a directory entry name set, `dir contains`).
 
 For `"byteSubstring"` and `"textSubstring"` comparisons, additional boolean fields document the behaviour:
 
@@ -162,16 +167,16 @@ An eval case provides enough static data to run the production semantic evaluato
 
 - `description` — a short sentence describing what the case verifies.
 - `assertionSource` — the Reportage assertion source text.
-- `assertion` — the normalised assertion representation: `subject` (`"exit"`, `"stdout"`, `"stderr"`, `"file"`, `"dir"`, or `"logical"`), `path` (required when `subject` is `"file"` or `"dir"`), `operator`, `expected` (a string, integer, `null`, or `{"kind": "workspacePath"|"fixtureReference", "value": "..."}` for a `FileContentsReference`), and `children` (required, non-empty, and recursive when `subject` is `"logical"`).
+- `assertion` — the normalised assertion representation: `subject` (`"exit"`, `"stdout"`, `"stderr"`, `"file"`, `"dir"`, or `"logical"`), `path` (required when `subject` is `"file"` or `"dir"`), `representation` (the same values and omission rule as the normative field), `operator`, `expected` (a string, integer, `null`, or `{"kind": "workspacePath"|"fixtureReference", "value": "..."}` for a `FileContentsReference`), and `children` (required, non-empty, and recursive when `subject` is `"logical"`).
 - `checkpoint` — static checkpoint data used as input to the semantic evaluator: `exitCode`, `stdout`, `stderr`, and an optional `workspace` object (see below).
-- `expectedResult` — `"pass"`, `"fail"`, or `"scriptError"` (the expected value failed to resolve to bytes, e.g. a missing `contents_equals` expected file — a test-definition problem, not an assertion outcome).
-- `expectedDiagnosticCode` — optional diagnostic code string. Required for `"scriptError"` cases; optional otherwise. The value must be a dot-separated diagnostic code as defined in [`docs/reference/semantic-diagnostics.md`](../../../docs/reference/semantic-diagnostics.md) (e.g. `assertion.stdout.contains.mismatch`). The conformance runner currently compares this value against the actually emitted diagnostic only for `"scriptError"` and parser cases; for `"fail"` cases, CI verifies that the code exists and belongs to the owning rule (`semantic_rule_coverage.rs`), and asserting the emitted code is tracked as follow-up work.
+- `expectedResult` — `"pass"`, `"fail"`, or `"scriptError"` (the expected value failed to resolve to bytes, e.g. a missing `bytes equals` expected file — a test-definition problem, not an assertion outcome).
+- `expectedDiagnosticCode` — optional diagnostic code string. Required for `"scriptError"` cases; optional otherwise. The value must be a dot-separated diagnostic code as defined in [`docs/reference/semantic-diagnostics.md`](../../../docs/reference/semantic-diagnostics.md) (e.g. `assertion.stdout.text.contains.mismatch`). The conformance runner currently compares this value against the actually emitted diagnostic only for `"scriptError"` and parser cases; for `"fail"` cases, CI verifies that the code exists and belongs to the owning rule (`semantic_rule_coverage.rs`), and asserting the emitted code is tracked as follow-up work.
 
 `checkpoint.workspace`, when present, materializes real files and directories on disk before evaluation runs:
 
 - `files` — files to create under the case workspace root, as `{"path": "...", "contents": <StreamData>}`.
 - `dirs` — empty directories to create under the case workspace root.
-- `reporDirFiles` — files to create under `repor_dir`, for resolving a `contents_equals` expected `@"..."` fixture reference.
+- `reporDirFiles` — files to create under `repor_dir`, for resolving a `bytes equals` expected `@"..."` fixture reference.
 - `reporDirDirs` — empty directories to create under `repor_dir`.
 - `reporDirSymlinks` — symlinks to create under `repor_dir`, each as `{"path": "...", "outsideDirFiles": [<WorkspaceFile>...]}`: `path` becomes a symlink pointing at a freshly created directory containing `outsideDirFiles`, reproducing the symlink-escape scenario `value-reference.fixture-reference.resolve` guards against (a fixture reference with no `.`/`..` segment that still escapes `repor_dir` because a symlink planted under it points elsewhere). Requires a Unix target; CI runs on `ubuntu-latest`.
 

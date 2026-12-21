@@ -4,11 +4,11 @@ case "rust generates a shim embedding the entry point" {
 
   assert {
     exit 0
-    file <"shim.sh"> contains "#!/bin/sh"
-    file <"shim.sh"> contains "entry_point='my-app'"
-    file <"shim.sh"> contains "RUSTFLAGS='-C instrument-coverage' cargo build --quiet --bin \"$entry_point\" --target-dir \"$target_dir\""
-    file <"shim.sh"> contains "profile_dir=\"${REPORTAGE_COVERAGE_DIR:-$PWD/$cover_dir}\""
-    file <"shim.sh"> contains "LLVM_PROFILE_FILE=\"$profile_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
+    file <"shim.sh"> text contains "#!/bin/sh"
+    file <"shim.sh"> text contains "entry_point='my-app'"
+    file <"shim.sh"> text contains "RUSTFLAGS='-C instrument-coverage' cargo build --quiet --bin \"$entry_point\" --target-dir \"$target_dir\""
+    file <"shim.sh"> text contains "profile_dir=\"${REPORTAGE_COVERAGE_DIR:-$PWD/$cover_dir}\""
+    file <"shim.sh"> text contains "LLVM_PROFILE_FILE=\"$profile_dir/%p-%m.profraw\" exec \"$bin_path\" \"$@\""
   }
 }
 
@@ -28,7 +28,7 @@ case "rust quotes an entry point containing a space and a single quote without b
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='it'\\''s my app'"
+    file <"shim.sh"> text contains "entry_point='it'\\''s my app'"
   }
 }
 
@@ -47,9 +47,9 @@ case "rust: --force overwrites a previously generated shim with freshly rendered
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='new-app'"
+    file <"shim.sh"> text contains "entry_point='new-app'"
     not {
-      file <"shim.sh"> contains "entry_point='old-app'"
+      file <"shim.sh"> text contains "entry_point='old-app'"
     }
   }
 }
@@ -118,12 +118,12 @@ case "rust generated shim actually runs when wired up as a reportage command" {
 
       assert {
         exit 0
-        stdout contains "cargo-ran bin=my-app rustflags=-C instrument-coverage"
-        stdout contains "/%p-%m.profraw"
+        stdout text contains "cargo-ran bin=my-app rustflags=-C instrument-coverage"
+        stdout text contains "/%p-%m.profraw"
         not {
-          stdout contains "coverage/reportage/rust/"
+          stdout text contains "coverage/reportage/rust/"
         }
-        stdout contains "args=one two"
+        stdout text contains "args=one two"
       }
     }
 
@@ -132,7 +132,7 @@ case "rust generated shim actually runs when wired up as a reportage command" {
 
       assert {
         exit 0
-        stdout contains "coverage/reportage/rust/%p-%m.profraw"
+        stdout text contains "coverage/reportage/rust/%p-%m.profraw"
       }
     }
 
@@ -149,11 +149,11 @@ case "rust generated shim actually runs when wired up as a reportage command" {
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: success: builds with instrument-coverage and passes extra arguments through to the built binary"
-    stdout contains "PASS  inner.repor :: fallback: writes into the fixed coverage directory when reportage provides none"
-    stdout contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
+    stdout text contains "PASS  inner.repor :: success: builds with instrument-coverage and passes extra arguments through to the built binary"
+    stdout text contains "PASS  inner.repor :: fallback: writes into the fixed coverage directory when reportage provides none"
+    stdout text contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
     # The profile the success case's binary wrote is recorded against that case's action.
-    file <".reportage/runs/rust-shim/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/%p-%m.profraw\""
+    file <".reportage/runs/rust-shim/result.json"> text contains "\"artifactRef\": \"test-1/action-1/coverage/%p-%m.profraw\""
     file <".reportage/runs/rust-shim/test-1/action-1/coverage/%p-%m.profraw"> exists
     not {
       dir <".reportage/runs/rust-shim/test-2/action-1/coverage"> exists
@@ -224,7 +224,7 @@ case "rust generated shim resolves this project's Cargo.toml relative to its own
 
       assert {
         exit 0
-        stdout contains "built-ok"
+        stdout text contains "built-ok"
       }
     }
     ```
@@ -233,6 +233,6 @@ case "rust generated shim resolves this project's Cargo.toml relative to its own
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: shim finds its own Cargo.toml regardless of the inner suite's case workspace"
+    stdout text contains "PASS  inner.repor :: shim finds its own Cargo.toml regardless of the inner suite's case workspace"
   }
 }

@@ -14,30 +14,30 @@
     "usedBy": [
       "dir checkpoint subject",
       "write step path",
-      "file contents_equals expected value"
+      "file bytes equals expected value"
     ]
   },
   "conformanceCases": [
     {
       "description": "a relative path with no dot segments resolves",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "expectedResult": "valid"
     },
     {
       "description": "invalid: an empty workspace path is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"\">",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.workspace_path.empty"
     },
     {
       "description": "invalid: an absolute workspace path is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"/etc/passwd\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"/etc/passwd\">",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.workspace_path.absolute"
     },
     {
       "description": "invalid: a workspace path with a '..' segment is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"a/../b\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"a/../b\">",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.workspace_path.dot_segment"
     }

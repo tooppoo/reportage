@@ -4,7 +4,7 @@
 case "raw newline in interpolated string" {
   $ true
   assert {
-    stdout contains &"line one
+    stdout text contains &"line one
 line two"
   }
 }

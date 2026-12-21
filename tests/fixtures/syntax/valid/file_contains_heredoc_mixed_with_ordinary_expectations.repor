@@ -5,12 +5,12 @@ case "file contains heredoc mixed with ordinary expectations" {
   $ true
   assert {
     exit 0
-    file <"out/result.json"> contains ```
+    file <"out/result.json"> text contains ```
     hello
     ```
     all {
       file <"out/result.json"> exists
-      file <"out/result.json"> contains ```
+      file <"out/result.json"> text contains ```
       hello
       ```
     }

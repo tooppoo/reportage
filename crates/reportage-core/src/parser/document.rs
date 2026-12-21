@@ -36,10 +36,8 @@ fn parse_document_description_string_field(
         .into_inner()
         .next()
         .expect("document_description_string_field must have value_literal");
-    let text = parse_value_literal(literal_pair).expect_kind(
-        RequiredKind::TextValueStringOrHeredoc,
-        "`description` documentation field",
-    )?;
+    let text = parse_value_literal(literal_pair)
+        .expect_kind(RequiredKind::TextValue, "`description` documentation field")?;
     Ok(DocumentationText::new(text))
 }
 

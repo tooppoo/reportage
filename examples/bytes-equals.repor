@@ -1,21 +1,21 @@
 document file {
-  title "contents_equals"
+  title "bytes equals"
   group "Assertions"
   order 30
 
   description ```
-    `contents_equals` compares one subject's bytes against another file's bytes.
+    `bytes equals` compares one subject's bytes against another file's bytes.
     The subject is a workspace `file <"...">` or `stdout` / `stderr`; the expected value is either a workspace path `<"...">` (a file the case produced) or a fixture reference `@"..."` (a file checked in under the test-definition tree).
     Both path kinds forbid `.` and `..` path segments, so this file also shows the diagnostics raised when a path tries to escape its root.
     ```
 }
 
-case "file contents_equals against a workspace file" {
+case "file bytes equals against a workspace file" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n' > actual.txt
 
   assert {
-    file <"actual.txt"> contents_equals <"expected.txt">
+    file <"actual.txt"> bytes equals <"expected.txt">
   }
 }
 
@@ -28,32 +28,32 @@ document case {
     ```
 }
 
-case "file contents_equals against a fixture file" {
+case "file bytes equals against a fixture file" {
   $ printf 'hello, fixture!\n' > actual.txt
 
   assert {
-    file <"actual.txt"> contents_equals @"fixtures/expected.txt"
+    file <"actual.txt"> bytes equals @"fixtures/expected.txt"
   }
 }
 
-case "stdout contents_equals against a fixture file" {
+case "stdout bytes equals against a fixture file" {
   $ printf 'hello, fixture!\n'
 
   assert {
-    stdout contents_equals @"fixtures/expected.txt"
+    stdout bytes equals @"fixtures/expected.txt"
   }
 }
 
-case "stdout contents_equals against a workspace file" {
+case "stdout bytes equals against a workspace file" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n'
 
   assert {
-    stdout contents_equals <"expected.txt">
+    stdout bytes equals <"expected.txt">
   }
 }
 
-case "file contents_equals accepts dot-segment-like names, not just dot segments" {
+case "file bytes equals accepts dot-segment-like names, not just dot segments" {
   # ".." / "." *segments* (a whole path component equal to ".." or ".") are rejected — see the
   # invalid cases below — but a name that merely *starts* with dots is an ordinary file name and
   # is accepted, for both <"..."> and @"...".
@@ -61,8 +61,8 @@ case "file contents_equals accepts dot-segment-like names, not just dot segments
   $ printf 'hello\n' > .hidden-expected.txt
 
   assert {
-    file <"..looks-like-parent.txt"> contents_equals <".hidden-expected.txt">
-    file <"..looks-like-parent.txt"> contents_equals @"fixtures/..looks-like-parent.txt"
+    file <"..looks-like-parent.txt"> bytes equals <".hidden-expected.txt">
+    file <"..looks-like-parent.txt"> bytes equals @"fixtures/..looks-like-parent.txt"
   }
 }
 
@@ -75,14 +75,14 @@ document case {
     ```
 }
 
-case "file contents_equals rejects a fixture reference as the actual subject" {
+case "file bytes equals rejects a fixture reference as the actual subject" {
   # A fixture reference (@"...") names test-definition-side content; it can only ever be used as
-  # contents_equals's *expected* value, never as the `file` checkpoint subject (the actual side).
+  # bytes equals's *expected* value, never as the `file` checkpoint subject (the actual side).
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > expected.txt
       assert {
-        file @"actual.txt" contents_equals <"expected.txt">
+        file @"actual.txt" bytes equals <"expected.txt">
       }
     }
     ```
@@ -91,16 +91,16 @@ case "file contents_equals rejects a fixture reference as the actual subject" {
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
+    stderr text contains "semantic.literal.kind_mismatch"
   }
 }
 
-case "file contents_equals rejects a dot segment in the actual path" {
+case "file bytes equals rejects a dot segment in the actual path" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > expected.txt
       assert {
-        file <"../escape.txt"> contents_equals <"expected.txt">
+        file <"../escape.txt"> bytes equals <"expected.txt">
       }
     }
     ```
@@ -109,16 +109,16 @@ case "file contents_equals rejects a dot segment in the actual path" {
 
   assert {
     exit 2
-    stderr contains "semantic.file_path.dot_segment"
+    stderr text contains "semantic.file_path.dot_segment"
   }
 }
 
-case "contents_equals rejects a dot segment in a workspace-path expected value" {
+case "bytes equals rejects a dot segment in a workspace-path expected value" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello
       assert {
-        stdout contents_equals <"../escape.txt">
+        stdout bytes equals <"../escape.txt">
       }
     }
     ```
@@ -127,16 +127,16 @@ case "contents_equals rejects a dot segment in a workspace-path expected value" 
 
   assert {
     exit 2
-    stderr contains "semantic.workspace_path.dot_segment"
+    stderr text contains "semantic.workspace_path.dot_segment"
   }
 }
 
-case "contents_equals rejects a dot segment in a fixture-reference expected value" {
+case "bytes equals rejects a dot segment in a fixture-reference expected value" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> contents_equals @"../escape.txt"
+        file <"actual.txt"> bytes equals @"../escape.txt"
       }
     }
     ```
@@ -145,6 +145,6 @@ case "contents_equals rejects a dot segment in a fixture-reference expected valu
 
   assert {
     exit 2
-    stderr contains "semantic.fixture_reference.dot_segment"
+    stderr text contains "semantic.fixture_reference.dot_segment"
   }
 }

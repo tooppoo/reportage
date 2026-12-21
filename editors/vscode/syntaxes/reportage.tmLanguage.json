@@ -575,7 +575,11 @@
         },
         {
           "name": "keyword.operator.expectation.reportage",
-          "match": "\\b(contains|contents_equals|text_equals|exists|empty)\\b"
+          "match": "\\b(contains|equals|exists|empty)\\b"
+        },
+        {
+          "name": "storage.type.representation.reportage",
+          "match": "\\b(text|bytes)\\b"
         }
       ]
     },

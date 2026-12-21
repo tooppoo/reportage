@@ -2,7 +2,7 @@ case "one action runs before a later runtime error" {
   $ echo hello
   assert {
     exit 0
-    stdout contains "hello"
+    stdout text contains "hello"
   }
   write <"a.txt"> ```
     first

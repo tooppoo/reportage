@@ -16,7 +16,7 @@ before_each {
 case "workspace contains the seeded files" {
   assert {
     file <"reportage.kdl"> exists
-    file <"input/data.txt"> contains "line 1"
+    file <"input/data.txt"> text contains "line 1"
   }
 }
 
@@ -24,6 +24,6 @@ case "case body sees the setup before its first action" {
   $ cat input/data.txt
   assert {
     exit 0
-    stdout contains "line 2"
+    stdout text contains "line 2"
   }
 }

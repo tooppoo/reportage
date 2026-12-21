@@ -15,7 +15,7 @@ case "a source with a document case block runs exactly like an undocumented one"
       $ echo hello
       assert {
         exit 0
-        stdout contains "hello"
+        stdout text contains "hello"
       }
     }
     ```
@@ -24,7 +24,7 @@ case "a source with a document case block runs exactly like an undocumented one"
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -47,9 +47,9 @@ case "case documentation metadata does not leak into the execution report" {
 
   assert {
     exit 0
-    stdout contains "\"status\": \"passed\""
-    not { stdout contains "TitleMustNotLeak" }
-    not { stdout contains "DescriptionMustNotLeak" }
+    stdout text contains "\"status\": \"passed\""
+    not { stdout text contains "TitleMustNotLeak" }
+    not { stdout text contains "DescriptionMustNotLeak" }
   }
 }
 
@@ -73,7 +73,7 @@ case "blank lines and comments may separate document case from its case" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -100,7 +100,7 @@ case "a heredoc description is accepted" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -129,8 +129,8 @@ case "documenting only some cases changes nothing about execution order" {
 
   assert {
     exit 0
-    stdout contains "\"name\": \"first\""
-    stdout contains "\"name\": \"second\""
+    stdout text contains "\"name\": \"first\""
+    stdout text contains "\"name\": \"second\""
   }
 }
 
@@ -159,9 +159,9 @@ case "a document case after an earlier case documents the next case" {
 
   assert {
     exit 0
-    stdout contains "\"name\": \"first\""
-    stdout contains "\"name\": \"second\""
-    stdout contains "\"status\": \"passed\""
+    stdout text contains "\"name\": \"first\""
+    stdout text contains "\"name\": \"second\""
+    stdout text contains "\"status\": \"passed\""
   }
 }
 
@@ -187,7 +187,7 @@ case "document file and document case coexist in the canonical order" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -200,7 +200,7 @@ case "an assertion failure in a documented case still exits 1" {
     case "fails" {
       $ echo hello
       assert {
-        stdout contains "world"
+        stdout text contains "world"
       }
     }
     ```
@@ -209,8 +209,8 @@ case "an assertion failure in a documented case still exits 1" {
 
   assert {
     exit 1
-    stdout contains "\"status\": \"failed\""
-    stdout contains "\"code\": \"assertion.stdout.contains.mismatch\""
+    stdout text contains "\"status\": \"failed\""
+    stdout text contains "\"code\": \"assertion.stdout.text.contains.mismatch\""
   }
 }
 
@@ -232,8 +232,8 @@ case "a document case with no case to document is a script error with a dedicate
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.document_case.orphan\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.document_case.orphan\""
   }
 }
 
@@ -259,8 +259,8 @@ case "a second document case before the target case is a script error with a ded
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.document_case.duplicate\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.document_case.duplicate\""
   }
 }
 
@@ -282,7 +282,7 @@ case "a group field inside a document case is a syntax error" {
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.syntax\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.syntax\""
   }
 }

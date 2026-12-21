@@ -16,7 +16,7 @@ case "a source with a document file block runs exactly like an undocumented one"
       $ echo hello
       assert {
         exit 0
-        stdout contains "hello"
+        stdout text contains "hello"
       }
     }
     ```
@@ -25,7 +25,7 @@ case "a source with a document file block runs exactly like an undocumented one"
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -48,9 +48,9 @@ case "documentation metadata does not leak into the execution report" {
 
   assert {
     exit 0
-    stdout contains "\"status\": \"passed\""
-    not { stdout contains "MetadataMustNotLeak" }
-    not { stdout contains "GroupMustNotLeak" }
+    stdout text contains "\"status\": \"passed\""
+    not { stdout text contains "MetadataMustNotLeak" }
+    not { stdout text contains "GroupMustNotLeak" }
   }
 }
 
@@ -74,7 +74,7 @@ case "blank lines and comments may separate document file from the first case" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -101,7 +101,7 @@ case "a heredoc description is accepted" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -114,7 +114,7 @@ case "an assertion failure in a documented source still exits 1" {
     case "fails" {
       $ echo hello
       assert {
-        stdout contains "world"
+        stdout text contains "world"
       }
     }
     ```
@@ -123,8 +123,8 @@ case "an assertion failure in a documented source still exits 1" {
 
   assert {
     exit 1
-    stdout contains "\"status\": \"failed\""
-    stdout contains "\"code\": \"assertion.stdout.contains.mismatch\""
+    stdout text contains "\"status\": \"failed\""
+    stdout text contains "\"code\": \"assertion.stdout.text.contains.mismatch\""
   }
 }
 
@@ -147,8 +147,8 @@ case "a duplicate documentation field is a script error with a dedicated code" {
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.document_block.duplicate_field\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.document_block.duplicate_field\""
   }
 }
 
@@ -170,8 +170,8 @@ case "a document file after the first case is a script error with a dedicated co
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.document_file.after_case\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.document_file.after_case\""
   }
 }
 
@@ -186,7 +186,7 @@ case "an action step inside a document block is a syntax error" {
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"code\": \"parse.syntax\""
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"code\": \"parse.syntax\""
   }
 }

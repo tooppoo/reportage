@@ -18,7 +18,7 @@ case "assert a captured revision inside surrounding expected text" {
   write <"lock.json"> &"{\"resolved_revision\": \"&{revision}\"}\n"
 
   assert {
-    file <"lock.json"> contains &"\"resolved_revision\": \"&{revision}\""
+    file <"lock.json"> text contains &"\"resolved_revision\": \"&{revision}\""
   }
 }
 
@@ -47,7 +47,7 @@ case "render a fixture file from a value produced by the run" {
     ```
 
   assert {
-    file <"provider.kdl"> contains &"url \"&{source_url}\""
+    file <"provider.kdl"> text contains &"url \"&{source_url}\""
   }
 }
 
@@ -71,8 +71,8 @@ case "write a shell script whose own placeholder must survive verbatim" {
   write <"release.txt"> &"released &{tag}"
 
   assert {
-    file <"release.sh"> contains "&{tag}"
-    file <"release.txt"> text_equals "released v1"
+    file <"release.sh"> text contains "&{tag}"
+    file <"release.txt"> text equals "released v1"
   }
 }
 
@@ -96,7 +96,7 @@ case "mix literal ampersands, escaped markers, and real references" {
     ```
 
   assert {
-    file <"notes.txt"> text_equals ```
+    file <"notes.txt"> text equals ```
       matched by \d+ under C:\temp
       literal marker: &{tag}
       interpolated:   v1

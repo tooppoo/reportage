@@ -7,8 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use reportage_core::model::{
-    CountOp, DirMatcher, Expectation, FileContentsReference, FileMatcher, InterpolatedTextForm,
-    InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource,
+    BytesOperation, CountOp, DirMatcher, Expectation, FileContentsReference, FileMatcher,
+    InterpolatedTextForm, InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource,
     RepresentationExpectation, RuntimeEvidenceSource, SideEffectingStep, Step, Subject,
     TextLiteral, TextOperation, TextValueExpression,
 };
@@ -453,6 +453,7 @@ impl<'a> From<&'a Subject> for SnapshotSubject<'a> {
 )]
 enum SnapshotRepresentationExpectation<'a> {
     Text(SnapshotTextOperation<'a>),
+    Bytes(SnapshotBytesOperation<'a>),
 }
 
 impl<'a> From<&'a RepresentationExpectation> for SnapshotRepresentationExpectation<'a> {
@@ -460,6 +461,9 @@ impl<'a> From<&'a RepresentationExpectation> for SnapshotRepresentationExpectati
         match expectation {
             RepresentationExpectation::Text(operation) => {
                 Self::Text(SnapshotTextOperation::from(operation))
+            }
+            RepresentationExpectation::Bytes(operation) => {
+                Self::Bytes(SnapshotBytesOperation::from(operation))
             }
         }
     }
@@ -480,6 +484,24 @@ impl<'a> From<&'a TextOperation> for SnapshotTextOperation<'a> {
             },
             TextOperation::Contains(value) => Self::Contains {
                 value: SnapshotTextExpression::from(value),
+            },
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum SnapshotBytesOperation<'a> {
+    Equals {
+        value: SnapshotFileContentsReference<'a>,
+    },
+}
+
+impl<'a> From<&'a BytesOperation> for SnapshotBytesOperation<'a> {
+    fn from(operation: &'a BytesOperation) -> Self {
+        match operation {
+            BytesOperation::Equals(value) => Self::Equals {
+                value: SnapshotFileContentsReference::from(value),
             },
         }
     }
@@ -507,15 +529,8 @@ impl From<LogicalOperator> for SnapshotLogicalOperator {
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum SnapshotOutputMatcher<'a> {
     Empty,
-    NotContains {
-        value: &'a str,
-    },
-    Matches {
-        value: &'a str,
-    },
-    ContentsEquals {
-        value: SnapshotFileContentsReference<'a>,
-    },
+    NotContains { value: &'a str },
+    Matches { value: &'a str },
 }
 
 impl<'a> From<&'a OutputMatcher> for SnapshotOutputMatcher<'a> {
@@ -524,9 +539,6 @@ impl<'a> From<&'a OutputMatcher> for SnapshotOutputMatcher<'a> {
             OutputMatcher::Empty => Self::Empty,
             OutputMatcher::NotContains(value) => Self::NotContains { value },
             OutputMatcher::Matches(value) => Self::Matches { value },
-            OutputMatcher::ContentsEquals(value) => Self::ContentsEquals {
-                value: SnapshotFileContentsReference::from(value),
-            },
         }
     }
 }
@@ -536,12 +548,7 @@ impl<'a> From<&'a OutputMatcher> for SnapshotOutputMatcher<'a> {
 enum SnapshotFileMatcher<'a> {
     Exists,
     NotExists,
-    Matches {
-        value: &'a str,
-    },
-    ContentsEquals {
-        value: SnapshotFileContentsReference<'a>,
-    },
+    Matches { value: &'a str },
 }
 
 impl<'a> From<&'a FileMatcher> for SnapshotFileMatcher<'a> {
@@ -550,9 +557,6 @@ impl<'a> From<&'a FileMatcher> for SnapshotFileMatcher<'a> {
             FileMatcher::Exists => Self::Exists,
             FileMatcher::NotExists => Self::NotExists,
             FileMatcher::Matches(value) => Self::Matches { value },
-            FileMatcher::ContentsEquals(value) => Self::ContentsEquals {
-                value: SnapshotFileContentsReference::from(value),
-            },
         }
     }
 }
@@ -899,10 +903,10 @@ fn invalid_syntax_fixtures_are_rejected() {
             | "dir_contains_entry_workspace_path_literal"
             // A FixtureReference is only valid in a FileContentsReference
             // expected position: never as a `file` checkpoint subject, never
-            // as `text_equals` expected text, and never outside an assertion
+            // as `text equals` expected text, and never outside an assertion
             // block (`write`'s path / content positions). See #92 and
             // docs/adr/20260706T170000Z_fixture-reference-value-syntax.md.
-            | "file_contents_equals_subject_fixture_reference"
+            | "file_bytes_equals_subject_fixture_reference"
             | "file_text_equals_fixture_reference"
             | "stderr_text_equals_fixture_reference"
             | "write_step_path_fixture_reference"

@@ -3,8 +3,8 @@ case "Any block" {
 
   assert {
     any {
-      stdout contains "unused"
-      stdout contains "alpha"
+      stdout text contains "unused"
+      stdout text contains "alpha"
     }
   }
 }

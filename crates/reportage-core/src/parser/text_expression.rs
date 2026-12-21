@@ -2,12 +2,12 @@
 //! its expected text.
 //!
 //! Consumers never enumerate the raw / direct-binding / interpolated forms.
-//! They name one [`TextSurface`] — the forms their grammar position wires up —
-//! and call [`parse_inline_text_value_expression`] or
+//! They call [`parse_inline_text_value_expression`] or
 //! [`parse_heredoc_text_value_expression`], which lower both grammar
-//! categories into the same [`TextValueExpression`]. Adding a `TextValue`
-//! consumer therefore takes a grammar category reference and a call here, not
-//! a new branch per form.
+//! categories into the same [`TextValueExpression`]. Every position wires up
+//! both categories, so a wrong-kind literal can always suggest either form.
+//! Adding a `TextValue` consumer therefore takes a grammar category reference
+//! and a call here, not a new branch per form.
 //!
 //! See docs/adr/20260726T060000Z_interpolated-text-literal.md.
 
@@ -20,57 +20,15 @@ use crate::model::{
     TextLiteral, TextValue, TextValueExpression,
 };
 
-/// Which text forms an argument position's grammar accepts.
-///
-/// This is the only per-consumer difference the text expression parser knows
-/// about. It is declared by the caller, never inferred from a consumer name or
-/// a diagnostic position string.
-#[derive(Clone, Copy)]
-pub(super) enum TextSurface {
-    /// The position wires up the inline forms only (`stdout` / `stderr
-    /// contains`).
-    InlineOnly,
-    /// The position wires up the inline forms and the heredoc forms through a
-    /// second grammar rule (`write` content, `file contains`, every
-    /// `text_equals`).
-    InlineAndHeredoc,
-}
-
-impl TextSurface {
-    /// The literal-kind requirement a wrong-kind literal is reported against,
-    /// so the suggested replacement only names forms this position accepts.
-    const fn required_kind(self) -> RequiredKind {
-        match self {
-            TextSurface::InlineOnly => RequiredKind::TextValueStringOnly,
-            TextSurface::InlineAndHeredoc => RequiredKind::TextValueStringOrHeredoc,
-        }
-    }
-}
-
-/// An argument position that takes a `TextValue`: its name in diagnostics, and
-/// the text forms it accepts.
-///
-/// The two are carried together so a position can never declare a diagnostic
-/// name without also declaring what it accepts.
-#[derive(Clone, Copy)]
-pub(super) struct TextValuePosition {
-    /// Human-readable name of the position, e.g. "`write` step content".
-    name: &'static str,
-    surface: TextSurface,
-}
-
-impl TextValuePosition {
-    pub(super) const fn new(name: &'static str, surface: TextSurface) -> Self {
-        Self { name, surface }
-    }
-}
-
 /// Parses an `inline_text_value_expression` pair: a raw string literal, a
 /// direct `&name` binding reference, or an `&"..."` interpolated string
 /// literal.
+///
+/// `position` names the argument position in a diagnostic, e.g. "`write` step
+/// content".
 pub(super) fn parse_inline_text_value_expression(
     pair: pest::iterators::Pair<Rule>,
-    position: TextValuePosition,
+    position: &'static str,
 ) -> Result<TextValueExpression, ParseError> {
     debug_assert_eq!(pair.as_rule(), Rule::inline_text_value_expression);
     let inner = pair
@@ -110,13 +68,13 @@ pub(super) fn parse_heredoc_text_value_expression(
 /// position's signature.
 fn parse_inline_value_literal(
     pair: pest::iterators::Pair<Rule>,
-    position: TextValuePosition,
+    position: &'static str,
 ) -> Result<TextValueExpression, ParseError> {
     let literal = parse_value_literal(pair);
     if let Some(reference) = literal.binding_reference() {
         return Ok(TextValueExpression::Binding(reference?));
     }
-    let value = literal.expect_kind(position.surface.required_kind(), position.name)?;
+    let value = literal.expect_kind(RequiredKind::TextValue, position)?;
     Ok(TextValueExpression::Raw(TextLiteral::Quoted(value)))
 }
 

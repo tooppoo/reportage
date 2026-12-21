@@ -8,6 +8,6 @@ case "keep heredoc backslashes literal beside interpolation" {
     \&{tag}
     ```
   assert {
-    file <"patterns.txt"> contains "\\d+ C:\\temp"
+    file <"patterns.txt"> text contains "\\d+ C:\\temp"
   }
 }

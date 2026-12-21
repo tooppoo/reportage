@@ -1,0 +1,6 @@
+case "Stderr bytes equals" {
+  $ printf 'hello\n' > expected.txt
+  $ printf 'hello\n' 1>&2
+
+  assert { stderr bytes equals <"expected.txt"> }
+}

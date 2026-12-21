@@ -5,7 +5,7 @@ document file {
 
   description ```
     Expectations that inspect the action's captured output streams.
-    `stdout empty` / `stderr empty` require the stream to have no output; `stdout contains` / `stderr contains` require the stream to include the given substring.
+    `stdout empty` / `stderr empty` require the stream to have no output; `stdout text contains` / `stderr text contains` require the stream to include the given substring, written as a string literal or, for several lines, a heredoc literal.
     ```
 }
 
@@ -21,7 +21,18 @@ case "stdout contains text" {
   $ echo "Hello, World!"
 
   assert {
-    stdout contains "World"
+    stdout text contains "World"
+  }
+}
+
+case "stdout contains consecutive lines" {
+  $ printf 'Resolving...\nCreated: report.html\nCreated: report.json\nDone\n'
+
+  assert {
+    stdout text contains ```
+      Created: report.html
+      Created: report.json
+      ```
   }
 }
 
@@ -37,6 +48,6 @@ case "stderr contains text" {
   $ cat nonexistent.file
 
   assert {
-    stderr contains "No such file or directory"
+    stderr text contains "No such file or directory"
   }
 }

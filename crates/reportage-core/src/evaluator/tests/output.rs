@@ -75,7 +75,7 @@ fn stdout_contains_matches_substring_in_non_utf8_output() {
     assert!(result.passed);
 }
 
-// ─── stdout/stderr `text_equals` evaluation ─────────────────────────────
+// ─── stdout/stderr `text equals` evaluation ─────────────────────────────
 
 fn stdout_text_equals_expectation(literal: TextLiteral) -> Expectation {
     text_expectation(
@@ -131,7 +131,7 @@ fn stdout_text_equals_detects_missing_trailing_newline_as_mismatch() {
 #[test]
 fn stderr_text_equals_heredoc_compares_identically_to_quoted() {
     // String literal and heredoc literal are transparent to the comparison: both resolve
-    // to the same TextValue before bytes are compared. See docs/adr — text_equals evaluation.
+    // to the same TextValue before bytes are compared. See docs/adr — text equals evaluation.
     let checkpoint = checkpoint_after_output(vec![], b"warn\nline\n".to_vec());
     for literal in [
         TextLiteral::Quoted("warn\nline\n".to_string()),

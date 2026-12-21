@@ -40,13 +40,13 @@ pub enum ParseError {
         operator: LogicalOperator,
     },
     /// A `<"...">` workspace path literal failed `WorkspacePath::parse` validation — a `write`
-    /// step's target path, or a `contents_equals` expected value.
+    /// step's target path, or a `bytes equals` expected value.
     InvalidWorkspacePath {
         line: usize,
         raw: String,
         reason: WorkspacePathError,
         /// Human-readable name of the argument position, e.g. "`write` step path" or
-        /// "`file contents_equals` expected value". Mirrors `LiteralKindMismatch::position`.
+        /// "`file bytes equals` expected value". Mirrors `LiteralKindMismatch::position`.
         position: &'static str,
     },
     /// An `@"<path>"` fixture reference literal failed `FixtureReference::parse`
@@ -74,7 +74,7 @@ pub enum ParseError {
         /// such as "a string literal or heredoc literal".
         suggestion: String,
     },
-    /// A heredoc literal (in a `write` step or a `file ... contains`
+    /// A heredoc literal (in a `write` step or a `file ... text contains`
     /// expectation) has a non-blank body line indented less than the
     /// closing fence's indentation.
     ShallowHeredocIndent {

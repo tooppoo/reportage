@@ -11,7 +11,7 @@ case "before_each files are visible to the case body's first assertion block" {
     case "asserts setup before any action" {
       assert {
         file <"seed.txt"> exists
-        file <"seed.txt"> contains "seed"
+        file <"seed.txt"> text contains "seed"
       }
     }
     ```
@@ -20,7 +20,7 @@ case "before_each files are visible to the case body's first assertion block" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -67,7 +67,7 @@ case "a heredoc write in before_each seeds a multi-line file" {
       $ cat reportage.kdl
       assert {
         exit 0
-        stdout contains "version 1"
+        stdout text contains "version 1"
       }
     }
     `````
@@ -101,7 +101,7 @@ case "a second before_each block is a parse error" {
 
   assert {
     exit 2
-    stderr contains "parse.before_each.duplicate"
+    stderr text contains "parse.before_each.duplicate"
   }
 }
 
@@ -123,7 +123,7 @@ case "before_each after a case is a parse error" {
 
   assert {
     exit 2
-    stderr contains "parse.before_each.after_case"
+    stderr text contains "parse.before_each.after_case"
   }
 }
 
@@ -143,7 +143,7 @@ case "before_each runs an action, verifies it, and writes from its result" {
       $ cat fixtures/seed.txt
       assert {
         exit 0
-        stdout contains "seed"
+        stdout text contains "seed"
       }
     }
     ```
@@ -152,7 +152,7 @@ case "before_each runs an action, verifies it, and writes from its result" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -167,7 +167,7 @@ case "a case body's first workspace assertion observes a before_each action" {
 
     case "sees the setup action's workspace effect before acting" {
       assert {
-        file <"from-setup.txt"> contains "setup"
+        file <"from-setup.txt"> text contains "setup"
       }
     }
     ```
@@ -176,7 +176,7 @@ case "a case body's first workspace assertion observes a before_each action" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -194,7 +194,7 @@ case "a before_each binding is usable in before_each and in the case body" {
 
     case "reads the setup binding from its own body" {
       assert {
-        file <"fake-gitconfig"> contains &"file://&{workspace}/gist-repo"
+        file <"fake-gitconfig"> text contains &"file://&{workspace}/gist-repo"
       }
     }
     `````
@@ -203,7 +203,7 @@ case "a before_each binding is usable in before_each and in the case body" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -226,8 +226,8 @@ case "a failing before_each binding is a runtime error naming the block" {
 
   assert {
     exit 3
-    stderr contains "before_each binding 'value' at step 2"
-    stderr contains "step.binding.not_single_line"
+    stderr text contains "before_each binding 'value' at step 2"
+    stderr text contains "step.binding.not_single_line"
   }
 }
 
@@ -252,7 +252,7 @@ case "a case body let cannot capture a before_each action's output" {
 
   assert {
     exit 2
-    stderr contains "semantic.binding.requires_action"
+    stderr text contains "semantic.binding.requires_action"
   }
 }
 
@@ -276,7 +276,7 @@ case "a case body must not redeclare a before_each binding" {
 
   assert {
     exit 2
-    stderr contains "semantic.binding.duplicate"
+    stderr text contains "semantic.binding.duplicate"
   }
 }
 
@@ -301,8 +301,8 @@ case "a process expectation before before_each's first action is a script error"
 
   assert {
     exit 2
-    stderr contains "semantic.expectation.requires_action"
-    stderr contains "before_each assertion block at step 1"
+    stderr text contains "semantic.expectation.requires_action"
+    stderr text contains "before_each assertion block at step 1"
   }
 }
 
@@ -326,7 +326,7 @@ case "a case body's first process expectation cannot read the setup action" {
 
   assert {
     exit 2
-    stderr contains "semantic.expectation.requires_action"
+    stderr text contains "semantic.expectation.requires_action"
   }
 }
 
@@ -351,9 +351,9 @@ case "a failing before_each assertion fails its case without running the body" {
 
   assert {
     exit 1
-    stdout contains "FAIL"
-    stderr contains "before_each assertion block at step 2"
-    stderr contains "assertion.exit.equals.mismatch"
+    stdout text contains "FAIL"
+    stderr text contains "before_each assertion block at step 2"
+    stderr text contains "assertion.exit.equals.mismatch"
   }
 }
 
@@ -375,7 +375,7 @@ case "a before_each assertion does not satisfy a case body's assertion requireme
 
   assert {
     exit 2
-    stderr contains "parse.missing_assertion_block"
+    stderr text contains "parse.missing_assertion_block"
   }
 }
 
@@ -396,7 +396,7 @@ case "an empty before_each block is a parse error" {
 
   assert {
     exit 2
-    stderr contains "parse.before_each.empty"
+    stderr text contains "parse.before_each.empty"
   }
 }
 
@@ -419,9 +419,9 @@ case "a failing before_each step names the block and its step position" {
 
   assert {
     exit 3
-    stderr contains "before_each write step at step 2"
-    stderr contains "step.write.target_exists"
-    stderr contains "never runs its body"
+    stderr text contains "before_each write step at step 2"
+    stderr text contains "step.write.target_exists"
+    stderr text contains "never runs its body"
   }
 }
 
@@ -443,7 +443,7 @@ case "a case body write to a before_each path is a runtime step error" {
 
   assert {
     exit 3
-    stderr contains "step.write.target_exists"
+    stderr text contains "step.write.target_exists"
   }
 }
 
@@ -467,6 +467,6 @@ case "a case body's first assertion reports the initial checkpoint in JSON" {
 
   assert {
     exit 0
-    stdout contains "\"checkpoint\": \"initial\""
+    stdout text contains "\"checkpoint\": \"initial\""
   }
 }

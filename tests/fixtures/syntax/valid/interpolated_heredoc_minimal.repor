@@ -7,6 +7,6 @@ case "render a config file from a captured value" {
     }
     ```
   assert {
-    file <"config.kdl"> contains &"url \"&{source_url}\""
+    file <"config.kdl"> text contains &"url \"&{source_url}\""
   }
 }

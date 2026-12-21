@@ -150,7 +150,7 @@ fn file_text_equals_detects_crlf_vs_lf_as_mismatch() {
 #[test]
 fn file_text_equals_detects_unicode_normalization_difference_as_mismatch() {
     // NFC "é" (U+00E9) vs. NFD "e" + combining acute (U+0065 U+0301): visually identical,
-    // distinct UTF-8 bytes. text_equals performs no normalization of any kind.
+    // distinct UTF-8 bytes. text equals performs no normalization of any kind.
     let nfc = "caf\u{00e9}";
     let nfd = "cafe\u{0301}";
     let script = single_case(vec![

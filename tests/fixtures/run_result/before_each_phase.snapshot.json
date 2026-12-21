@@ -174,7 +174,7 @@
               }
             },
             {
-              "source": "file <\"from-setup.txt\"> contains \"setup\"",
+              "source": "file <\"from-setup.txt\"> text contains \"setup\"",
               "sourceRange": {
                 "endLine": 12,
                 "startLine": 12
@@ -238,7 +238,7 @@
               }
             },
             {
-              "source": "stdout contains \"body\"",
+              "source": "stdout text contains \"body\"",
               "sourceRange": {
                 "endLine": 24,
                 "startLine": 24

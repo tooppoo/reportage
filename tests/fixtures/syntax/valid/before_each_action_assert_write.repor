@@ -16,6 +16,6 @@ case "reads a file the setup action's directory holds" {
   $ cat fixtures/seed.txt
   assert {
     exit 0
-    stdout contains "seed"
+    stdout text contains "seed"
   }
 }

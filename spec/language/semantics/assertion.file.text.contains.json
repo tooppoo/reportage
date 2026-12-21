@@ -1,11 +1,12 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.file.contains",
+  "id": "assertion.file.text.contains",
   "category": "assertion",
-  "syntax": "file <\"path\"> contains <text_literal>",
+  "syntax": "file <\"path\"> text contains <text_literal>",
   "normative": {
     "checkpointField": "file",
+    "representation": "text",
     "operator": "contains",
     "expectedValueType": "utf8String",
     "matchSemantics": {
@@ -18,8 +19,8 @@
   "conformanceCases": [
     {
       "description": "file contains passes when the expected text is a substring of the file's decoded UTF-8 text",
-      "assertionSource": "file <\"actual.txt\"> contains \"world\"",
-      "assertion": { "subject": "file", "path": "actual.txt", "operator": "contains", "expected": "world" },
+      "assertionSource": "file <\"actual.txt\"> text contains \"world\"",
+      "assertion": { "subject": "file", "path": "actual.txt", "representation": "text", "operator": "contains", "expected": "world" },
       "checkpoint": {
         "exitCode": 0,
         "stdout": { "data": "", "encoding": "base64", "text": "" },
@@ -34,8 +35,8 @@
     },
     {
       "description": "file contains fails when the expected text is not a substring",
-      "assertionSource": "file <\"actual.txt\"> contains \"xyz\"",
-      "assertion": { "subject": "file", "path": "actual.txt", "operator": "contains", "expected": "xyz" },
+      "assertionSource": "file <\"actual.txt\"> text contains \"xyz\"",
+      "assertion": { "subject": "file", "path": "actual.txt", "representation": "text", "operator": "contains", "expected": "xyz" },
       "checkpoint": {
         "exitCode": 0,
         "stdout": { "data": "", "encoding": "base64", "text": "" },
@@ -47,12 +48,12 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contains.mismatch"
+      "expectedDiagnosticCode": "assertion.file.text.contains.mismatch"
     },
     {
       "description": "empty expected text always matches an existing, readable, UTF-8 file",
-      "assertionSource": "file <\"actual.txt\"> contains \"\"",
-      "assertion": { "subject": "file", "path": "actual.txt", "operator": "contains", "expected": "" },
+      "assertionSource": "file <\"actual.txt\"> text contains \"\"",
+      "assertion": { "subject": "file", "path": "actual.txt", "representation": "text", "operator": "contains", "expected": "" },
       "checkpoint": {
         "exitCode": 0,
         "stdout": { "data": "", "encoding": "base64", "text": "" },
@@ -67,20 +68,20 @@
     },
     {
       "description": "file contains fails when the file does not exist; missing/unreadable/non-UTF-8 are a single precondition-unmet failure category",
-      "assertionSource": "file <\"missing.txt\"> contains \"x\"",
-      "assertion": { "subject": "file", "path": "missing.txt", "operator": "contains", "expected": "x" },
+      "assertionSource": "file <\"missing.txt\"> text contains \"x\"",
+      "assertion": { "subject": "file", "path": "missing.txt", "representation": "text", "operator": "contains", "expected": "x" },
       "checkpoint": {
         "exitCode": 0,
         "stdout": { "data": "", "encoding": "base64", "text": "" },
         "stderr": { "data": "", "encoding": "base64", "text": "" }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contains.precondition_unmet"
+      "expectedDiagnosticCode": "assertion.file.text.contains.precondition_unmet"
     },
     {
       "description": "match is case-sensitive; uppercase file content does not match a lowercase expected substring",
-      "assertionSource": "file <\"actual.txt\"> contains \"hello\"",
-      "assertion": { "subject": "file", "path": "actual.txt", "operator": "contains", "expected": "hello" },
+      "assertionSource": "file <\"actual.txt\"> text contains \"hello\"",
+      "assertion": { "subject": "file", "path": "actual.txt", "representation": "text", "operator": "contains", "expected": "hello" },
       "checkpoint": {
         "exitCode": 0,
         "stdout": { "data": "", "encoding": "base64", "text": "" },
@@ -92,7 +93,7 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.contains.mismatch"
+      "expectedDiagnosticCode": "assertion.file.text.contains.mismatch"
     }
   ]
 }

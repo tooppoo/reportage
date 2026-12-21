@@ -1,5 +1,5 @@
-case "Stdout text_equals" {
+case "Stdout text equals" {
   $ printf 'hello\n'
 
-  assert { stdout text_equals "hello\n" }
+  assert { stdout text equals "hello\n" }
 }

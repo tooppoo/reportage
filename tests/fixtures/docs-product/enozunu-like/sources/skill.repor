@@ -30,7 +30,7 @@ case "install writes the skill directory" {
   $ demo list
 
   assert {
-    stdout contains "review"
+    stdout text contains "review"
   }
 }
 
@@ -45,7 +45,7 @@ case "install rejects an unknown skill" {
 
   assert {
     exit 1
-    stderr contains "unknown skill"
+    stderr text contains "unknown skill"
     not {
       dir <".demo/skills"> contains "no-such-skill"
     }

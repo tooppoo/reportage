@@ -53,9 +53,12 @@
           "type": "string",
           "enum": ["exitCode", "stdout", "stderr", "file", "dir"]
         },
+        "representation": {
+          "$ref": "#/$defs/Representation"
+        },
         "operator": {
           "type": "string",
-          "enum": ["equals", "contains", "empty", "exists", "contentsEquals", "textEquals"]
+          "enum": ["equals", "contains", "empty", "exists"]
         },
         "expectedValueType": {
           "type": "string",
@@ -72,6 +75,11 @@
           "items": { "type": "string" }
         }
       }
+    },
+    "Representation": {
+      "description": "The domain an operator compares the subject's evidence in. Absent when the expectation observes the subject directly (exit, empty, exists, dir contains, logical composition).",
+      "type": "string",
+      "enum": ["text", "bytes"]
     },
     "MatchSemantics": {
       "type": "object",
@@ -177,9 +185,12 @@
           "type": "string",
           "description": "Required when subject is file or dir."
         },
+        "representation": {
+          "$ref": "#/$defs/Representation"
+        },
         "operator": {
           "type": "string",
-          "enum": ["equals", "contains", "empty", "exists", "contentsEquals", "textEquals", "not", "all", "any"]
+          "enum": ["equals", "contains", "empty", "exists", "not", "all", "any"]
         },
         "expected": {
           "oneOf": [

@@ -9,7 +9,7 @@ before_each {
   $ echo setup
   assert {
     exit 0
-    stdout contains "setup"
+    stdout text contains "setup"
   }
 }
 
@@ -17,6 +17,6 @@ case "acts after the setup action" {
   $ echo body
   assert {
     exit 0
-    stdout contains "body"
+    stdout text contains "body"
   }
 }

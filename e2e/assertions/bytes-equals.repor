@@ -1,20 +1,20 @@
 
-case "file contents_equals passes against a workspace expected file" {
+case "file bytes equals passes against a workspace expected file" {
   $ printf hello > expected.txt
   $ printf hello > actual.txt
 
   assert {
     exit 0
-    file <"actual.txt"> contents_equals <"expected.txt">
+    file <"actual.txt"> bytes equals <"expected.txt">
   }
 }
 
-case "file contents_equals reports a script error for a missing expected workspace path" {
+case "file bytes equals reports a script error for a missing expected workspace path" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> contents_equals <"does-not-exist.txt">
+        file <"actual.txt"> bytes equals <"does-not-exist.txt">
       }
     }
     ```
@@ -23,11 +23,11 @@ case "file contents_equals reports a script error for a missing expected workspa
 
   assert {
     exit 2
-    stderr contains "semantic.file_contents_reference.missing"
+    stderr text contains "semantic.file_contents_reference.missing"
   }
 }
 
-case "stdout contents_equals passes against a fixture reference" {
+case "stdout bytes equals passes against a fixture reference" {
   write <"expected.txt"> ```
     hello
     ```
@@ -40,7 +40,7 @@ case "stdout contents_equals passes against a fixture reference" {
         # file's own directory (here, the inner script's directory — the outer case's isolated
         # workspace, where the `write` step above placed "expected.txt"). The missing-workspace-
         # path case above already covers the <"..."> expected form.
-        stdout contents_equals @"expected.txt"
+        stdout bytes equals @"expected.txt"
       }
     }
     ```
@@ -52,13 +52,13 @@ case "stdout contents_equals passes against a fixture reference" {
   }
 }
 
-case "file contents_equals resolves a fixture beside a bare relative script path" {
+case "file bytes equals resolves a fixture beside a bare relative script path" {
   write <"expected.txt"> "hello\n"
   write <"inner.repor"> ```
     case "inner" {
       $ printf 'hello\n' > actual.txt
       assert {
-        file <"actual.txt"> contents_equals @"expected.txt"
+        file <"actual.txt"> bytes equals @"expected.txt"
       }
     }
     ```
@@ -70,14 +70,14 @@ case "file contents_equals resolves a fixture beside a bare relative script path
   }
 }
 
-case "not reports matching file contents_equals bytes" {
+case "not reports matching file bytes equals bytes" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > expected.txt
       $ printf hello > actual.txt
       assert {
         not {
-          file <"actual.txt"> contents_equals <"expected.txt">
+          file <"actual.txt"> bytes equals <"expected.txt">
         }
       }
     }
@@ -87,7 +87,7 @@ case "not reports matching file contents_equals bytes" {
 
   assert {
     exit 1
-    stderr contains "file \"actual.txt\" contents_equals <\"expected.txt\"> — bytes match"
+    stderr text contains "file \"actual.txt\" bytes equals <\"expected.txt\"> — bytes match"
   }
 }
 
@@ -96,7 +96,7 @@ case "an unclosed workspace path literal is a syntax error" {
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> contents_equals <"expected.txt"
+        file <"actual.txt"> bytes equals <"expected.txt"
       }
     }
     ```
@@ -105,7 +105,7 @@ case "an unclosed workspace path literal is a syntax error" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }
 
@@ -114,7 +114,7 @@ case "a workspace path literal missing its opening angle bracket is a syntax err
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> contents_equals "expected.txt">
+        file <"actual.txt"> bytes equals "expected.txt">
       }
     }
     ```
@@ -123,7 +123,7 @@ case "a workspace path literal missing its opening angle bracket is a syntax err
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }
 
@@ -132,7 +132,7 @@ case "an unclosed fixture reference literal is a syntax error" {
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> contents_equals @"expected.txt
+        file <"actual.txt"> bytes equals @"expected.txt
       }
     }
     ```
@@ -141,6 +141,6 @@ case "an unclosed fixture reference literal is a syntax error" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }

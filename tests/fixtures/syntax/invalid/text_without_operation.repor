@@ -1,0 +1,5 @@
+# A representation alone states no expectation; an operation must follow it.
+case "c" {
+  $ echo hello
+  assert { stdout text "hello\n" }
+}

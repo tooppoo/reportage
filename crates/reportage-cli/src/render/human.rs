@@ -244,20 +244,20 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
                 ContentsEqualsObservation::Compared(comparison) => print_byte_comparison_detail(
                     block,
                     &format!("file {path:?}"),
-                    "contents_equals",
+                    "bytes equals",
                     &source_display,
                     comparison,
                 ),
                 ContentsEqualsObservation::ActualMissing => eprintln!(
-                    "  {block}: file {:?} contents_equals {source_display} — it does not exist",
+                    "  {block}: file {:?} bytes equals {source_display} — it does not exist",
                     path,
                 ),
                 ContentsEqualsObservation::ActualNotRegularFile => eprintln!(
-                    "  {block}: file {:?} contents_equals {source_display} — it is not a regular file (e.g. a directory)",
+                    "  {block}: file {:?} bytes equals {source_display} — it is not a regular file (e.g. a directory)",
                     path,
                 ),
                 ContentsEqualsObservation::ActualUnreadable => eprintln!(
-                    "  {block}: file {:?} contents_equals {source_display} — it could not be read",
+                    "  {block}: file {:?} bytes equals {source_display} — it could not be read",
                     path,
                 ),
             }
@@ -272,20 +272,20 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
                 ContentsEqualsObservation::Compared(comparison) => print_byte_comparison_detail(
                     block,
                     &format!("file {path:?}"),
-                    "text_equals",
+                    "text equals",
                     &source_display,
                     comparison,
                 ),
                 ContentsEqualsObservation::ActualMissing => eprintln!(
-                    "  {block}: file {:?} text_equals {source_display} — it does not exist",
+                    "  {block}: file {:?} text equals {source_display} — it does not exist",
                     path,
                 ),
                 ContentsEqualsObservation::ActualNotRegularFile => eprintln!(
-                    "  {block}: file {:?} text_equals {source_display} — it is not a regular file (e.g. a directory)",
+                    "  {block}: file {:?} text equals {source_display} — it is not a regular file (e.g. a directory)",
                     path,
                 ),
                 ContentsEqualsObservation::ActualUnreadable => eprintln!(
-                    "  {block}: file {:?} text_equals {source_display} — it could not be read",
+                    "  {block}: file {:?} text equals {source_display} — it could not be read",
                     path,
                 ),
             }
@@ -296,7 +296,7 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
         } => print_byte_comparison_detail(
             block,
             "stdout",
-            "contents_equals",
+            "bytes equals",
             &format_expected_source(expected_source),
             comparison,
         ),
@@ -306,7 +306,7 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
         } => print_byte_comparison_detail(
             block,
             "stderr",
-            "contents_equals",
+            "bytes equals",
             &format_expected_source(expected_source),
             comparison,
         ),
@@ -316,7 +316,7 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
         } => print_byte_comparison_detail(
             block,
             "stdout",
-            "text_equals",
+            "text equals",
             &format_text_equals_source(expected_source),
             comparison,
         ),
@@ -326,7 +326,7 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
         } => print_byte_comparison_detail(
             block,
             "stderr",
-            "text_equals",
+            "text equals",
             &format_text_equals_source(expected_source),
             comparison,
         ),
@@ -370,7 +370,7 @@ fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
     }
 }
 
-/// A `contents_equals` expected value's source, formatted the way it would appear in source:
+/// A `bytes equals` expected value's source, formatted the way it would appear in source:
 /// `<"path">` for a workspace path, `@"path"` for a fixture reference.
 fn format_expected_source(source: &ContentsEqualsExpectedSource) -> String {
     match source {
@@ -379,12 +379,12 @@ fn format_expected_source(source: &ContentsEqualsExpectedSource) -> String {
     }
 }
 
-/// A `text_equals` expected value's source, formatted for the subject description line.
+/// A `text equals` expected value's source, formatted for the subject description line.
 ///
 /// A string literal is rendered compactly, the way it would appear in source. A heredoc
 /// literal is rendered as a plain label instead of its full body: the mismatch detail below
 /// already carries a bounded, escaped context window and a line number, and printing the
-/// full heredoc body here would risk unbounded output. See docs/adr — text_equals evaluation.
+/// full heredoc body here would risk unbounded output. See docs/adr — text equals evaluation.
 ///
 /// An interpolated literal is rendered as a label for a second reason as well: its resolved
 /// value mixes script text with captured process output, so naming the literal keeps the subject
@@ -405,10 +405,10 @@ fn format_text_equals_source(source: &TextValueProvenance) -> String {
 }
 
 /// Prints a byte-for-byte comparison's outcome, shared by every expectation that carries a
-/// `ContentsEqualsComparison` (`contents_equals` and `text_equals`, file and stream subjects).
+/// `ContentsEqualsComparison` (`bytes equals` and `text equals`, file and stream subjects).
 /// On mismatch, prints only a bounded, escaped context window around the first differing byte —
 /// never the full actual/expected bytes. `operator` is the expectation keyword as written in
-/// source (`contents_equals` or `text_equals`), so the subject description matches what the
+/// source (`bytes equals` or `text equals`), so the subject description matches what the
 /// author wrote. See `reportage_core::contents_diagnostic` and docs/reference/semantic-diagnostics.md.
 fn print_byte_comparison_detail(
     block: &str,

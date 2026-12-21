@@ -7,7 +7,7 @@ use crate::model::*;
 use crate::result::*;
 use crate::shim::CommandRegistry;
 
-mod contents_equals;
+mod bytes_equals;
 mod execution;
 mod logical;
 mod output;
@@ -84,6 +84,17 @@ fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
     })
 }
 
+fn bytes_expectation(subject: Subject, expected: FileContentsReference) -> Expectation {
+    Expectation::Represented(RepresentedExpectation {
+        subject,
+        expectation: RepresentationExpectation::Bytes(BytesOperation::Equals(expected)),
+    })
+}
+
+fn file(path: &str) -> Subject {
+    Subject::File(path.to_string())
+}
+
 fn exit_exp(code: u8) -> Expectation {
     Expectation::Exit(ExitExpectation { expected: code })
 }
@@ -120,37 +131,21 @@ fn write_step_with_mode(path: &str, content: &str, mode: Option<FileMode>) -> St
     }))
 }
 
-fn assert_file_contents_equals_workspace(actual_path: &str, expected_path: &str) -> Step {
-    let expectations = vec![Expectation::File(FileExpectation {
-        path: actual_path.to_string(),
-        matcher: FileMatcher::ContentsEquals(FileContentsReference::Workspace(
-            WorkspacePath::parse(expected_path).unwrap(),
-        )),
-    })];
-    Step::AssertionBlock(AssertionBlock::new(expectations).unwrap())
+fn workspace_reference(path: &str) -> FileContentsReference {
+    FileContentsReference::Workspace(WorkspacePath::parse(path).unwrap())
 }
 
-fn assert_stdout_contents_equals_workspace(expected_path: &str) -> Step {
-    let expectations = vec![Expectation::Stdout(crate::model::OutputExpectation {
-        matcher: OutputMatcher::ContentsEquals(FileContentsReference::Workspace(
-            WorkspacePath::parse(expected_path).unwrap(),
-        )),
-    })];
-    Step::AssertionBlock(AssertionBlock::new(expectations).unwrap())
-}
-
-fn assert_stderr_contents_equals_workspace(expected_path: &str) -> Step {
-    let expectations = vec![Expectation::Stderr(crate::model::OutputExpectation {
-        matcher: OutputMatcher::ContentsEquals(FileContentsReference::Workspace(
-            WorkspacePath::parse(expected_path).unwrap(),
-        )),
-    })];
+fn assert_bytes_equal_workspace(subject: Subject, expected_path: &str) -> Step {
+    let expectations = vec![bytes_expectation(
+        subject,
+        workspace_reference(expected_path),
+    )];
     Step::AssertionBlock(AssertionBlock::new(expectations).unwrap())
 }
 
 fn single_case(steps: Vec<Step>) -> Script {
     make_script(vec![Case {
-        name: "contents_equals".to_string(),
+        name: "bytes equals".to_string(),
         steps,
     }])
 }

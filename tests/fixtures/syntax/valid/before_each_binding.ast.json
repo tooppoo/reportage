@@ -43,7 +43,7 @@
       "name": "reads the setup binding from the case body",
       "span": {
         "start": 337,
-        "end": 476
+        "end": 481
       },
       "steps": [
         {

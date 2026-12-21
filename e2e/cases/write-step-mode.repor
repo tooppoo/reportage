@@ -16,7 +16,7 @@ case "an executable fake command written by a write step runs from an action" {
 
   assert {
     exit 0
-    stdout contains "fake git"
+    stdout text contains "fake git"
   }
 }
 
@@ -54,7 +54,7 @@ case "a write step without a mode is owner read-write only" {
 
   assert {
     exit 0
-    stdout text_equals "-rw-------\n"
+    stdout text equals "-rw-------\n"
   }
 }
 
@@ -68,7 +68,7 @@ case "a restrictive mode is applied exactly" {
 
   assert {
     exit 0
-    stdout text_equals "-rw-r-----\n"
+    stdout text equals "-rw-r-----\n"
   }
 }
 
@@ -81,7 +81,7 @@ case "an owner-only executable mode is applied exactly" {
 
   assert {
     exit 0
-    stdout text_equals "-rwx------\n"
+    stdout text equals "-rwx------\n"
   }
 }
 
@@ -92,7 +92,7 @@ case "a fully closed mode is applied exactly" {
 
   assert {
     exit 0
-    stdout text_equals "----------\n"
+    stdout text equals "----------\n"
   }
 }
 
@@ -125,7 +125,7 @@ case "the requested mode is not reduced by the reportage process umask" {
 
       assert {
         exit 0
-        stdout text_equals "-rwxrwxrwx\n"
+        stdout text equals "-rwxrwxrwx\n"
       }
     }
     ```
@@ -134,7 +134,7 @@ case "the requested mode is not reduced by the reportage process umask" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -148,7 +148,7 @@ case "a mode does not turn write into an overwrite" {
       write <"same.txt"> mode=0o777 "second\n"
 
       assert {
-        file <"same.txt"> contains "first"
+        file <"same.txt"> text contains "first"
       }
     }
     ```
@@ -157,7 +157,7 @@ case "a mode does not turn write into an overwrite" {
 
   assert {
     exit 3
-    stderr contains "step.write.target_exists"
+    stderr text contains "step.write.target_exists"
   }
 }
 
@@ -180,9 +180,9 @@ case "a mode with whitespace around the equals sign is a parse error" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
     not {
-      stdout contains "PASS"
+      stdout text contains "PASS"
     }
   }
 }
@@ -205,9 +205,9 @@ case "a mode with a fourth octal digit is a parse error" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
     not {
-      stdout contains "PASS"
+      stdout text contains "PASS"
     }
   }
 }
@@ -228,7 +228,7 @@ case "before_each accepts the same mode syntax as a case body" {
 
       assert {
         exit 0
-        stdout contains "fake git"
+        stdout text contains "fake git"
       }
     }
     ````
@@ -237,6 +237,6 @@ case "before_each accepts the same mode syntax as a case body" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }

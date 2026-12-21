@@ -5,7 +5,7 @@
   "diagnostics": [
     {
       "category": "assertion",
-      "code": "assertion.stdout.contains.mismatch",
+      "code": "assertion.stdout.text.contains.mismatch",
       "id": "diagnostic-1",
       "location": null,
       "message": "stdout did not contain expected substring \"world\"",
@@ -102,7 +102,7 @@
         {
           "expectationSources": [
             {
-              "source": "stdout contains \"world\"",
+              "source": "stdout text contains \"world\"",
               "sourceRange": {
                 "endLine": 4,
                 "startLine": 4

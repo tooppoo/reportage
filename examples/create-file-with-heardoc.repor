@@ -21,8 +21,8 @@ case "create file with heredoc" {
   assert {
     exit 0
     not {
-      stdout contains "Hello, Rerpotage!"
+      stdout text contains "Hello, Rerpotage!"
     }
-    stdout contains "indent the text!"
+    stdout text contains "indent the text!"
   }
 }

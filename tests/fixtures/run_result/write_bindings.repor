@@ -7,7 +7,7 @@ case "a write records the bindings its content substituted" {
   $ cat report.txt
   assert {
     exit 0
-    stdout text_equals &"revision=&{revision}\n"
-    file <"direct.txt"> text_equals &revision
+    stdout text equals &"revision=&{revision}\n"
+    file <"direct.txt"> text equals &revision
   }
 }

@@ -5,7 +5,7 @@
   "diagnostics": [
     {
       "category": "assertion",
-      "code": "assertion.stdout.text_equals.mismatch",
+      "code": "assertion.stdout.text.equals.mismatch",
       "id": "diagnostic-1",
       "location": null,
       "message": "stdout contents did not match expected bytes (first differing byte at offset 4, line 1)",
@@ -100,7 +100,7 @@
         }
       ],
       "id": "test-1",
-      "name": "text_equals matches inline expected text",
+      "name": "text equals matches inline expected text",
       "path": "text_equals.repor",
       "status": "passed",
       "steps": [
@@ -122,14 +122,14 @@
         {
           "expectationSources": [
             {
-              "source": "stdout text_equals \"hello\\n\"",
+              "source": "stdout text equals \"hello\\n\"",
               "sourceRange": {
                 "endLine": 4,
                 "startLine": 4
               }
             },
             {
-              "source": "stderr text_equals ```\n    warn\n    ```\n",
+              "source": "stderr text equals ```\n    warn\n    ```\n",
               "sourceRange": {
                 "endLine": 7,
                 "startLine": 5
@@ -203,7 +203,7 @@
         }
       ],
       "id": "test-2",
-      "name": "text_equals records a bounded mismatch",
+      "name": "text equals records a bounded mismatch",
       "path": "text_equals.repor",
       "status": "failed",
       "steps": [
@@ -225,7 +225,7 @@
         {
           "expectationSources": [
             {
-              "source": "stdout text_equals \"hello\\n\"",
+              "source": "stdout text equals \"hello\\n\"",
               "sourceRange": {
                 "endLine": 14,
                 "startLine": 14

@@ -176,7 +176,10 @@ fn assertion_failure_produces_failed_status_and_assertion_diagnostic() {
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0]["category"], "assertion");
     assert_eq!(diagnostics[0]["severity"], "failure");
-    assert_eq!(diagnostics[0]["code"], "assertion.stdout.contains.mismatch");
+    assert_eq!(
+        diagnostics[0]["code"],
+        "assertion.stdout.text.contains.mismatch"
+    );
     assert_eq!(
         doc["tests"][0]["assertions"][0]["diagnosticRef"],
         "diagnostic-1"
@@ -565,7 +568,10 @@ fn file_and_dir_expectation_kinds_json_shape() {
 
     let diagnostics = doc["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 3);
-    assert_eq!(diagnostics[0]["code"], "assertion.file.contains.mismatch");
+    assert_eq!(
+        diagnostics[0]["code"],
+        "assertion.file.text.contains.mismatch"
+    );
     assert_eq!(diagnostics[1]["code"], "assertion.dir.exists.missing");
     assert_eq!(
         diagnostics[2]["code"],
@@ -577,7 +583,7 @@ fn file_and_dir_expectation_kinds_json_shape() {
 fn file_text_equals_expectation_kind_json_shape() {
     let comparison = ContentsEqualsComparison::compare(b"hellp".to_vec(), b"hello".to_vec());
     let case = CaseResult {
-        name: "file text_equals".to_string(),
+        name: "file text equals".to_string(),
         source_path: Some(PathBuf::from("textequals.repor")),
         status: CaseStatus::Fail,
         actions: vec![],
@@ -607,18 +613,18 @@ fn file_text_equals_expectation_kind_json_shape() {
     assert_eq!(expectation["outcome"], "mismatch");
     assert_eq!(
         doc["diagnostics"][0]["code"],
-        "assertion.file.text_equals.mismatch"
+        "assertion.file.text.equals.mismatch"
     );
 }
 
 #[test]
 fn contents_equals_fixture_source_and_stream_shapes_use_contract_field_names() {
-    // The representative fixtures only exercise `contents_equals` with a workspace expected source (see tests/fixtures/run_result/contents_equals.repor).
+    // The representative fixtures only exercise `bytes equals` with a workspace expected source (see tests/fixtures/run_result/contents_equals.repor).
     // Without this test, the `fixture` expected-source shape and `stderrContentsEquals` would have no coverage pinning their manifest field names against the schema.
     let mismatch = ContentsEqualsComparison::compare(b"hellp\n".to_vec(), b"hello\n".to_vec());
     let matching = ContentsEqualsComparison::compare(b"".to_vec(), b"".to_vec());
     let case = CaseResult {
-        name: "contents_equals shapes".to_string(),
+        name: "bytes equals shapes".to_string(),
         source_path: Some(PathBuf::from("contentsequals.repor")),
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
@@ -667,7 +673,7 @@ fn contents_equals_fixture_source_and_stream_shapes_use_contract_field_names() {
     assert!(mismatch_json["expectedContext"].is_string());
     assert_eq!(
         doc["diagnostics"][0]["code"],
-        "assertion.file.contents_equals.mismatch"
+        "assertion.file.bytes.equals.mismatch"
     );
 
     let stderr_expectation = &doc["tests"][0]["assertions"][1]["expectation"];
@@ -690,7 +696,7 @@ fn file_text_equals_heredoc_expected_source_json_shape() {
     let comparison =
         ContentsEqualsComparison::compare(b"hello\nWORLD\n".to_vec(), b"hello\nworld\n".to_vec());
     let case = CaseResult {
-        name: "file text_equals heredoc".to_string(),
+        name: "file text equals heredoc".to_string(),
         source_path: Some(PathBuf::from("textequals.repor")),
         status: CaseStatus::Fail,
         actions: vec![],

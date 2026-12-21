@@ -122,7 +122,7 @@
               }
             },
             {
-              "source": "stdout contains \"hello\"",
+              "source": "stdout text contains \"hello\"",
               "sourceRange": {
                 "endLine": 5,
                 "startLine": 5

@@ -237,14 +237,14 @@
               }
             },
             {
-              "source": "stdout text_equals &\"revision=&{revision}\\n\"",
+              "source": "stdout text equals &\"revision=&{revision}\\n\"",
               "sourceRange": {
                 "endLine": 10,
                 "startLine": 10
               }
             },
             {
-              "source": "file <\"direct.txt\"> text_equals &revision",
+              "source": "file <\"direct.txt\"> text equals &revision",
               "sourceRange": {
                 "endLine": 11,
                 "startLine": 11

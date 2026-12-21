@@ -17,11 +17,11 @@ case "a file written to the coverage directory is kept and referenced from the a
 
   assert {
     exit 0
-    file <".reportage/runs/coverage-on/result.json"> contains "\"collect\": true"
-    file <".reportage/runs/coverage-on/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+    file <".reportage/runs/coverage-on/result.json"> text contains "\"collect\": true"
+    file <".reportage/runs/coverage-on/result.json"> text contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
     # SHA-256 of the three bytes "raw".
-    file <".reportage/runs/coverage-on/result.json"> contains "\"sha256\": \"d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde\""
-    file <".reportage/runs/coverage-on/test-1/action-1/coverage/run.profraw"> text_equals "raw"
+    file <".reportage/runs/coverage-on/result.json"> text contains "\"sha256\": \"d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde\""
+    file <".reportage/runs/coverage-on/test-1/action-1/coverage/run.profraw"> text equals "raw"
     not {
       dir <".reportage/runs/coverage-on/test-1/action-2/coverage"> exists
     }
@@ -42,8 +42,8 @@ case "coverage is kept when the target command fails and the inner assertion fai
 
   assert {
     exit 1
-    file <".reportage/runs/coverage-failing/result.json"> contains "\"exitCode\": 3"
-    file <".reportage/runs/coverage-failing/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+    file <".reportage/runs/coverage-failing/result.json"> text contains "\"exitCode\": 3"
+    file <".reportage/runs/coverage-failing/result.json"> text contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
     file <".reportage/runs/coverage-failing/test-1/action-1/coverage/run.profraw"> exists
   }
 }
@@ -76,7 +76,7 @@ case "coverage { collect #false } gives actions no coverage directory, even one 
 
   assert {
     exit 0
-    file <".reportage/runs/coverage-config-off/result.json"> contains "\"collect\": false"
+    file <".reportage/runs/coverage-config-off/result.json"> text contains "\"collect\": false"
     not {
       dir <".reportage/runs/coverage-config-off/test-1/action-1/coverage"> exists
     }
@@ -110,7 +110,7 @@ case "--no-coverage turns collection off even when the config enables it" {
 
   assert {
     exit 0
-    file <".reportage/runs/coverage-flag-off/result.json"> contains "\"collect\": false"
+    file <".reportage/runs/coverage-flag-off/result.json"> text contains "\"collect\": false"
   }
 }
 
@@ -128,7 +128,7 @@ case "--no-coverage also applies to explicit script mode" {
 
   assert {
     exit 0
-    file <".reportage/runs/coverage-scripts-off/result.json"> contains "\"collect\": false"
+    file <".reportage/runs/coverage-scripts-off/result.json"> text contains "\"collect\": false"
   }
 }
 
@@ -146,11 +146,11 @@ case "--format=json keeps coverage references in result.json only" {
 
   assert {
     exit 0
-    stdout contains "\"schemaVersion\": 2"
+    stdout text contains "\"schemaVersion\": 2"
     not {
-      stdout contains "coverage/run.profraw"
+      stdout text contains "coverage/run.profraw"
     }
-    file <".reportage/runs/coverage-json/result.json"> contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
+    file <".reportage/runs/coverage-json/result.json"> text contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
   }
 }
 
@@ -183,7 +183,7 @@ case "a malformed coverage setting is a config error, not a silent default" {
     not {
       exit 0
     }
-    stderr contains "'collect' in 'coverage' must have exactly one boolean argument"
+    stderr text contains "'collect' in 'coverage' must have exactly one boolean argument"
     not {
       dir <".reportage"> exists
     }
@@ -195,7 +195,7 @@ case "--help lists --no-coverage with what it turns off" {
 
   assert {
     exit 0
-    stdout contains "--no-coverage"
-    stdout contains "Do not give actions a REPORTAGE_COVERAGE_DIR and do not record coverage files."
+    stdout text contains "--no-coverage"
+    stdout text contains "Do not give actions a REPORTAGE_COVERAGE_DIR and do not record coverage files."
   }
 }

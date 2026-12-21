@@ -9,7 +9,7 @@ case "without the flag, a run with no cases stays a no-op success" {
 
   assert {
     exit 0
-    stdout contains "NO-OP  no cases found; nothing was executed\n"
+    stdout text contains "NO-OP  no cases found; nothing was executed\n"
     stderr empty
   }
 }
@@ -21,23 +21,23 @@ case "with the flag, a run with no cases exits 2 and says why on stderr" {
 
   assert {
     exit 2
-    stderr text_equals ```
+    stderr text equals ```
     error: --fail-on-no-cases requires at least one case, but no cases were found
     ```
     # The run is still the same no-op on stdout; only how it is judged changes.
-    stdout text_equals ```
+    stdout text equals ```
     NO-OP  no cases found; nothing was executed
 
     0 passed, 0 failed
     Results: .reportage/runs/no-cases/result.json
     ```
     # The artifact records the rejected no-op: still `noop`, but with the error status and the exit code the process returned.
-    file <".reportage/runs/no-cases/result.json"> contains "\"status\": \"error\""
-    file <".reportage/runs/no-cases/result.json"> contains "\"processExitCode\": 2"
-    file <".reportage/runs/no-cases/result.json"> contains "\"noop\": true"
+    file <".reportage/runs/no-cases/result.json"> text contains "\"status\": \"error\""
+    file <".reportage/runs/no-cases/result.json"> text contains "\"processExitCode\": 2"
+    file <".reportage/runs/no-cases/result.json"> text contains "\"noop\": true"
     # Counts and diagnostics describe cases and files, and a no-op has none: only the status and exit code carry the judgement.
-    file <".reportage/runs/no-cases/result.json"> contains "\"diagnostics\": []"
-    file <".reportage/runs/no-cases/result.json"> contains "\"errors\": 0"
+    file <".reportage/runs/no-cases/result.json"> text contains "\"diagnostics\": []"
+    file <".reportage/runs/no-cases/result.json"> text contains "\"errors\": 0"
   }
 }
 
@@ -58,7 +58,7 @@ case "with the flag, a config-driven run whose discovered files hold no cases ex
 
   assert {
     exit 2
-    stderr contains "error: --fail-on-no-cases requires at least one case"
+    stderr text contains "error: --fail-on-no-cases requires at least one case"
   }
 }
 
@@ -69,10 +69,10 @@ case "with the flag and json output, the document carries the error and nothing 
 
   assert {
     exit 2
-    stdout contains "\"status\": \"error\""
-    stdout contains "\"processExitCode\": 2"
-    stdout contains "\"diagnostics\": []"
-    stdout contains "\"tests\": []"
+    stdout text contains "\"status\": \"error\""
+    stdout text contains "\"processExitCode\": 2"
+    stdout text contains "\"diagnostics\": []"
+    stdout text contains "\"tests\": []"
     stderr empty
   }
 }
@@ -91,7 +91,7 @@ case "with the flag, a run that has a passing case is unaffected" {
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: passes\n"
+    stdout text contains "PASS  inner.repor :: passes\n"
     stderr empty
   }
 }
@@ -110,9 +110,9 @@ case "with the flag, an assertion failure keeps its own exit code 1" {
 
   assert {
     exit 1
-    stdout contains "FAIL  inner.repor :: fails\n"
+    stdout text contains "FAIL  inner.repor :: fails\n"
     not {
-      stderr contains "--fail-on-no-cases"
+      stderr text contains "--fail-on-no-cases"
     }
   }
 }

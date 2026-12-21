@@ -1,11 +1,12 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.stderr.contains",
+  "id": "assertion.stderr.text.contains",
   "category": "assertion",
-  "syntax": "stderr contains <string>",
+  "syntax": "stderr text contains <string>",
   "normative": {
     "checkpointField": "stderr",
+    "representation": "text",
     "operator": "contains",
     "expectedValueType": "utf8String",
     "matchSemantics": {
@@ -18,9 +19,10 @@
   "conformanceCases": [
     {
       "description": "stderr contains the expected string",
-      "assertionSource": "stderr contains \"error\"",
+      "assertionSource": "stderr text contains \"error\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": "error"
       },
@@ -33,9 +35,10 @@
     },
     {
       "description": "stderr does not contain the expected string",
-      "assertionSource": "stderr contains \"error\"",
+      "assertionSource": "stderr text contains \"error\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": "error"
       },
@@ -48,9 +51,10 @@
     },
     {
       "description": "empty expected string always matches any stderr",
-      "assertionSource": "stderr contains \"\"",
+      "assertionSource": "stderr text contains \"\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": ""
       },
@@ -63,9 +67,10 @@
     },
     {
       "description": "empty expected string matches empty stderr",
-      "assertionSource": "stderr contains \"\"",
+      "assertionSource": "stderr text contains \"\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": ""
       },
@@ -78,9 +83,10 @@
     },
     {
       "description": "match is case-sensitive; uppercase does not match lowercase expected",
-      "assertionSource": "stderr contains \"error\"",
+      "assertionSource": "stderr text contains \"error\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": "error"
       },
@@ -93,9 +99,10 @@
     },
     {
       "description": "match finds the expected string as a substring in the middle of stderr",
-      "assertionSource": "stderr contains \"rro\"",
+      "assertionSource": "stderr text contains \"rro\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": "rro"
       },
@@ -108,9 +115,10 @@
     },
     {
       "description": "line endings are not normalized; an LF expectation does not match CRLF-only stderr",
-      "assertionSource": "stderr contains \"a\\n\"",
+      "assertionSource": "stderr text contains \"a\\n\"",
       "assertion": {
         "subject": "stderr",
+        "representation": "text",
         "operator": "contains",
         "expected": "a\n"
       },

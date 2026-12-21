@@ -3,10 +3,10 @@ case "typescript-c8-tsx generates a shim embedding the entry point" {
 
   assert {
     exit 0
-    file <"shim.sh"> contains "#!/bin/sh"
-    file <"shim.sh"> contains "entry_point='my-app/index.ts'"
-    file <"shim.sh"> contains "exec npx c8"
-    file <"shim.sh"> contains "npx tsx \"$entry_point\" \"$@\""
+    file <"shim.sh"> text contains "#!/bin/sh"
+    file <"shim.sh"> text contains "entry_point='my-app/index.ts'"
+    file <"shim.sh"> text contains "exec npx c8"
+    file <"shim.sh"> text contains "npx tsx \"$entry_point\" \"$@\""
   }
 }
 
@@ -18,7 +18,7 @@ case "typescript-c8-tsx generated shim disables c8's clean-before-run behavior" 
 
   assert {
     exit 0
-    file <"shim.sh"> contains "--clean=false"
+    file <"shim.sh"> text contains "--clean=false"
   }
 }
 
@@ -37,7 +37,7 @@ case "typescript-c8-tsx quotes an entry point containing a space and a single qu
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='it'\\''s/my app/index.ts'"
+    file <"shim.sh"> text contains "entry_point='it'\\''s/my app/index.ts'"
   }
 }
 
@@ -56,9 +56,9 @@ case "typescript-c8-tsx: --force overwrites a previously generated shim with fre
 
   assert {
     exit 0
-    file <"shim.sh"> contains "entry_point='new-entry.ts'"
+    file <"shim.sh"> text contains "entry_point='new-entry.ts'"
     not {
-      file <"shim.sh"> contains "entry_point='old-entry.ts'"
+      file <"shim.sh"> text contains "entry_point='old-entry.ts'"
     }
   }
 }
@@ -111,7 +111,7 @@ case "typescript-c8-tsx generated shim actually runs when wired up as a reportag
 
       assert {
         exit 0
-        stdout contains "tsx-ran entry=entry.ts args=one two"
+        stdout text contains "tsx-ran entry=entry.ts args=one two"
       }
     }
 
@@ -128,8 +128,8 @@ case "typescript-c8-tsx generated shim actually runs when wired up as a reportag
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: success: passes extra arguments through to the entry point"
-    stdout contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
+    stdout text contains "PASS  inner.repor :: success: passes extra arguments through to the entry point"
+    stdout text contains "PASS  inner.repor :: failure: propagates the wrapped invocation's non-zero exit status"
   }
 }
 
@@ -185,7 +185,7 @@ case "typescript-c8-tsx generated shim resolves entry_point relative to its own 
 
       assert {
         exit 0
-        stdout contains "built-ok"
+        stdout text contains "built-ok"
       }
     }
     ```
@@ -194,6 +194,6 @@ case "typescript-c8-tsx generated shim resolves entry_point relative to its own 
 
   assert {
     exit 0
-    stdout contains "PASS  inner.repor :: shim finds its own entry point regardless of the inner suite's case workspace"
+    stdout text contains "PASS  inner.repor :: shim finds its own entry point regardless of the inner suite's case workspace"
   }
 }

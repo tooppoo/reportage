@@ -248,37 +248,38 @@ fn every_text_value_position_accepts_an_interpolated_literal() {
         "  let tag <- stdout_line\n",
         "  write <\"a.txt\"> &\"&{tag}\"\n",
         "  assert {\n",
-        "    stdout contains &\"&{tag}\"\n",
-        "    stdout text_equals &\"&{tag}\"\n",
-        "    stderr contains &\"&{tag}\"\n",
-        "    stderr text_equals &\"&{tag}\"\n",
-        "    file <\"a.txt\"> contains &\"&{tag}\"\n",
-        "    file <\"a.txt\"> text_equals &\"&{tag}\"\n",
+        "    stdout text contains &\"&{tag}\"\n",
+        "    stdout text equals &\"&{tag}\"\n",
+        "    stderr text contains &\"&{tag}\"\n",
+        "    stderr text equals &\"&{tag}\"\n",
+        "    file <\"a.txt\"> text contains &\"&{tag}\"\n",
+        "    file <\"a.txt\"> text equals &\"&{tag}\"\n",
         "  }\n",
         "}\n",
     );
     parse_script(src).expect("every TextValue position accepts an interpolated string literal");
 }
 
-/// The heredoc form is available wherever the heredoc grammar category is
-/// wired up, which is every `TextValue` position except the `contains` form of
-/// a stream subject.
+/// The heredoc form is available from every `TextValue` position too, so an
+/// author can switch literal forms without checking which subject is asserted.
 #[test]
-fn every_heredoc_text_value_position_accepts_an_interpolated_heredoc() {
+fn every_text_value_position_accepts_an_interpolated_heredoc() {
     let src = concat!(
         "case \"x\" {\n",
         "  $ true\n",
         "  let tag <- stdout_line\n",
         "  write <\"a.txt\"> &```\n    &{tag}\n    ```\n",
         "  assert {\n",
-        "    stdout text_equals &```\n      &{tag}\n      ```\n",
-        "    stderr text_equals &```\n      &{tag}\n      ```\n",
-        "    file <\"a.txt\"> contains &```\n      &{tag}\n      ```\n",
-        "    file <\"a.txt\"> text_equals &```\n      &{tag}\n      ```\n",
+        "    stdout text contains &```\n      &{tag}\n      ```\n",
+        "    stdout text equals &```\n      &{tag}\n      ```\n",
+        "    stderr text contains &```\n      &{tag}\n      ```\n",
+        "    stderr text equals &```\n      &{tag}\n      ```\n",
+        "    file <\"a.txt\"> text contains &```\n      &{tag}\n      ```\n",
+        "    file <\"a.txt\"> text equals &```\n      &{tag}\n      ```\n",
         "  }\n",
         "}\n",
     );
-    parse_script(src).expect("every heredoc TextValue position accepts an interpolated heredoc");
+    parse_script(src).expect("every TextValue position accepts an interpolated heredoc");
 }
 
 /// A raw literal is unaffected: `&{name}` inside one stays literal text, which
@@ -297,44 +298,61 @@ fn a_raw_literal_keeps_a_marker_as_literal_text() {
     );
 }
 
-/// `contains` on a stream subject is the one inline-only position; its
-/// wrong-kind diagnostic must not suggest a heredoc literal it would reject.
+/// Every `TextValue` position accepts both literal forms, so a wrong-kind
+/// diagnostic names both, whichever subject was asserted.
 #[test]
-fn an_inline_only_position_suggests_only_the_inline_form() {
-    let src = "case \"x\" {\n  $ true\n  assert { stdout contains <\"a.txt\"> }\n}\n";
-    let err = parse_script(src).unwrap_err();
-    let ParseError::LiteralKindMismatch { suggestion, .. } = &err else {
-        panic!("expected a literal kind mismatch, got {err:?}");
-    };
-    assert_eq!(suggestion, "\"a.txt\"");
+fn a_wrong_kind_literal_suggests_both_text_forms_for_every_subject() {
+    for subject in ["stdout", "stderr", "file <\"a.txt\">"] {
+        let src = format!(
+            "case \"x\" {{\n  $ true\n  assert {{ {subject} text contains <\"b.txt\"> }}\n}}\n"
+        );
+        let err = parse_script(&src).unwrap_err();
+        let ParseError::LiteralKindMismatch { suggestion, .. } = &err else {
+            panic!("{subject}: expected a literal kind mismatch, got {err:?}");
+        };
+        assert_eq!(
+            suggestion, "a string literal or heredoc literal (e.g. \"b.txt\")",
+            "{subject}"
+        );
+    }
 }
 
-/// `file contains` accepts a heredoc literal through `file_exp_heredoc`, so its
-/// suggestion names both forms. The accepted forms come from the position's
-/// declared surface, never from its diagnostic label.
+/// The suggestion above must not steer an author into a syntax error.
 #[test]
-fn an_inline_and_heredoc_position_suggests_both_forms() {
-    let src = "case \"x\" {\n  $ true\n  assert { file <\"a.txt\"> contains <\"b.txt\"> }\n}\n";
-    let err = parse_script(src).unwrap_err();
-    let ParseError::LiteralKindMismatch { suggestion, .. } = &err else {
-        panic!("expected a literal kind mismatch, got {err:?}");
-    };
-    assert!(
-        suggestion.contains("heredoc literal"),
-        "expected the suggestion to name the heredoc form, got {suggestion:?}"
-    );
-}
-
-/// `file <"path"> contains <heredoc>` must still reach the heredoc rule, so the
-/// suggestion above is not steering authors into a syntax error.
-#[test]
-fn file_contains_accepts_a_raw_heredoc_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"a.txt\"> contains ```\n      hello\n      ```\n  }\n}\n";
-    let script = parse_script(src).unwrap();
-    let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
-        panic!("expected an assertion block");
-    };
-    assert!(
-        matches!(&block.expectations()[0], Expectation::Represented(RepresentedExpectation { subject: Subject::File(path), expectation: RepresentationExpectation::Text(TextOperation::Contains(TextValueExpression::Raw(_))) }) if path == "a.txt")
-    );
+fn every_subject_accepts_a_raw_heredoc_literal() {
+    for subject in ["stdout", "stderr", "file <\"a.txt\">"] {
+        for operation in ["contains", "equals"] {
+            let src = format!(
+                "case \"x\" {{\n  $ true\n  assert {{\n    {subject} text {operation} ```\n      hello\n      ```\n  }}\n}}\n"
+            );
+            let script = parse_script(&src).unwrap();
+            let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
+                panic!("expected an assertion block");
+            };
+            let Expectation::Represented(RepresentedExpectation {
+                subject: parsed_subject,
+                expectation: RepresentationExpectation::Text(parsed_operation),
+            }) = &block.expectations()[0]
+            else {
+                panic!("{subject} {operation}: expected a text expectation");
+            };
+            assert!(match parsed_subject {
+                Subject::Stdout => subject == "stdout",
+                Subject::Stderr => subject == "stderr",
+                Subject::File(path) => subject.starts_with("file") && path == "a.txt",
+            });
+            assert!(match parsed_operation {
+                TextOperation::Contains(_) => operation == "contains",
+                TextOperation::Equals(_) => operation == "equals",
+            });
+            assert_eq!(
+                parsed_operation
+                    .expected()
+                    .binding_free_text_value()
+                    .unwrap()
+                    .as_str(),
+                "hello\n"
+            );
+        }
+    }
 }

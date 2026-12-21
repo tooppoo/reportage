@@ -19,7 +19,7 @@
 //! - **Expectations stay structured.** An expectation is modeled as an
 //!   observed subject and the operation applied to it, never as a rendered
 //!   sentence or the source text that produced it, so a renderer can phrase
-//!   `dir <"d"> contains "x"` and `file <"f"> contains "x"` differently even
+//!   `dir <"d"> contains "x"` and `file <"f"> text contains "x"` differently even
 //!   though both spell `contains`.
 //! - **Literal text survives interpolation.** A value assembled from captured
 //!   output keeps its literal parts and names the binding filling each gap,
@@ -36,9 +36,9 @@
 //! docs/adr/20260908T131134Z_product-documentation-projection.md.
 
 use crate::model::{
-    AssertionBlock, BeforeEach, CountOp, DirMatcher, Expectation, FileContentsReference,
-    FileMatcher, InterpolatedTextSegment, LogicalOperator, OutputMatcher, OutputSource,
-    RepresentationExpectation, SideEffectingStep, Step, Subject, TextOperation,
+    AssertionBlock, BeforeEach, BytesOperation, CountOp, DirMatcher, Expectation,
+    FileContentsReference, FileMatcher, InterpolatedTextSegment, LogicalOperator, OutputMatcher,
+    OutputSource, RepresentationExpectation, SideEffectingStep, Step, Subject, TextOperation,
     TextValueExpression, WriteFileStep,
 };
 
@@ -410,6 +410,9 @@ fn project_expectation(expectation: &Expectation) -> DocumentedExpectation {
                 RepresentationExpectation::Text(TextOperation::Contains(text)) => {
                     ObservedOperation::Contains(project_expected_text(text))
                 }
+                RepresentationExpectation::Bytes(BytesOperation::Equals(reference)) => {
+                    ObservedOperation::Is(project_file_contents(reference))
+                }
             },
         ),
         Expectation::Exit(exit) => observation(
@@ -477,9 +480,6 @@ fn project_output_matcher(matcher: &OutputMatcher) -> ObservedOperation {
         OutputMatcher::Matches(pattern) => ObservedOperation::Matches {
             pattern: pattern.clone(),
         },
-        OutputMatcher::ContentsEquals(reference) => {
-            ObservedOperation::Is(project_file_contents(reference))
-        }
     }
 }
 
@@ -490,9 +490,6 @@ fn project_file_matcher(matcher: &FileMatcher) -> ObservedOperation {
         FileMatcher::Matches(pattern) => ObservedOperation::Matches {
             pattern: pattern.clone(),
         },
-        FileMatcher::ContentsEquals(reference) => {
-            ObservedOperation::Is(project_file_contents(reference))
-        }
     }
 }
 
@@ -602,7 +599,7 @@ mod tests {
     #[test]
     fn a_write_command_assertion_case_becomes_file_command_and_verified_outcome() {
         let example = only_example(
-            "document case {\n  title \"Initializing a project\"\n  description \"Creates the config.\"\n}\n\ncase \"init\" {\n  write <\"config.kdl\"> \"name \\\"demo\\\"\\n\"\n  $ demo init\n  assert {\n    exit 0\n    stdout contains \"created\"\n    file <\"config.kdl\"> exists\n  }\n}\n",
+            "document case {\n  title \"Initializing a project\"\n  description \"Creates the config.\"\n}\n\ncase \"init\" {\n  write <\"config.kdl\"> \"name \\\"demo\\\"\\n\"\n  $ demo init\n  assert {\n    exit 0\n    stdout text contains \"created\"\n    file <\"config.kdl\"> exists\n  }\n}\n",
         );
 
         assert_eq!(example.title, "Initializing a project");
@@ -774,7 +771,7 @@ mod tests {
     #[test]
     fn a_captured_binding_leaves_the_value_named_rather_than_the_step_dropped() {
         let example = only_example(
-            "case \"capture\" {\n  $ emit\n  let id <- stdout_line\n  write <\"out.txt\"> &id\n  assert {\n    file <\"out.txt\"> contains &id\n  }\n}\n",
+            "case \"capture\" {\n  $ emit\n  let id <- stdout_line\n  write <\"out.txt\"> &id\n  assert {\n    file <\"out.txt\"> text contains &id\n  }\n}\n",
         );
 
         let captured = || {
@@ -853,7 +850,7 @@ mod tests {
     #[test]
     fn the_same_operation_on_different_subjects_stays_distinguishable() {
         let expectations = only_expectations(
-            "case \"subjects\" {\n  $ run\n  assert {\n    file <\"out.txt\"> contains \"x\"\n    dir <\"out\"> contains \"x\"\n  }\n}\n",
+            "case \"subjects\" {\n  $ run\n  assert {\n    file <\"out.txt\"> text contains \"x\"\n    dir <\"out\"> contains \"x\"\n  }\n}\n",
         );
 
         assert_eq!(
@@ -921,15 +918,15 @@ mod tests {
         observation(ObservedSubject::Stdout, ObservedOperation::IsEmpty)
     )]
     #[case::stdout_contains(
-        "stdout contains \"created\"",
+        "stdout text contains \"created\"",
         observation(ObservedSubject::Stdout, ObservedOperation::Contains(text("created")))
     )]
     #[case::stdout_text_equals(
-        "stdout text_equals \"done\"",
+        "stdout text equals \"done\"",
         observation(ObservedSubject::Stdout, ObservedOperation::Is(text("done")))
     )]
     #[case::stdout_contents_equals_workspace_path(
-        "stdout contents_equals <\"expected.txt\">",
+        "stdout bytes equals <\"expected.txt\">",
         observation(
             ObservedSubject::Stdout,
             ObservedOperation::Is(file_contents("expected.txt", FileContentsOrigin::Example))
@@ -940,7 +937,7 @@ mod tests {
         observation(ObservedSubject::Stderr, ObservedOperation::IsEmpty)
     )]
     #[case::stderr_contains(
-        "stderr contains \"warning\"",
+        "stderr text contains \"warning\"",
         observation(ObservedSubject::Stderr, ObservedOperation::Contains(text("warning")))
     )]
     #[case::file_exists(
@@ -948,22 +945,22 @@ mod tests {
         observation(file_subject("a.txt"), ObservedOperation::Exists)
     )]
     #[case::file_contains(
-        "file <\"a.txt\"> contains \"x\"",
+        "file <\"a.txt\"> text contains \"x\"",
         observation(file_subject("a.txt"), ObservedOperation::Contains(text("x")))
     )]
     #[case::file_text_equals(
-        "file <\"a.txt\"> text_equals \"x\"",
+        "file <\"a.txt\"> text equals \"x\"",
         observation(file_subject("a.txt"), ObservedOperation::Is(text("x")))
     )]
     #[case::file_contents_equals_workspace_path(
-        "file <\"a.txt\"> contents_equals <\"expected.txt\">",
+        "file <\"a.txt\"> bytes equals <\"expected.txt\">",
         observation(
             file_subject("a.txt"),
             ObservedOperation::Is(file_contents("expected.txt", FileContentsOrigin::Example))
         )
     )]
     #[case::file_contents_equals_fixture(
-        "file <\"a.txt\"> contents_equals @\"expected.txt\"",
+        "file <\"a.txt\"> bytes equals @\"expected.txt\"",
         observation(
             file_subject("a.txt"),
             ObservedOperation::Is(file_contents("expected.txt", FileContentsOrigin::External))
@@ -1081,7 +1078,7 @@ mod tests {
     #[test]
     fn contents_equals_documents_the_file_it_compares_against_and_where_it_lives() {
         let expectations = only_expectations(
-            "case \"contents\" {\n  $ run\n  assert {\n    file <\"out.txt\"> contents_equals <\"expected.txt\">\n    stdout contents_equals @\"expected-stdout.txt\"\n  }\n}\n",
+            "case \"contents\" {\n  $ run\n  assert {\n    file <\"out.txt\"> bytes equals <\"expected.txt\">\n    stdout bytes equals @\"expected-stdout.txt\"\n  }\n}\n",
         );
 
         assert_eq!(

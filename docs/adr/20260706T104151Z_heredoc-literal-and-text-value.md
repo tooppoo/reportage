@@ -79,3 +79,7 @@ Rejected: this would satisfy `write` and `file contains`'s runtime behavior, but
 ### Neutral Consequences
 
 - The stable diagnostic code is renamed from `parse.raw_block.shallow_indent` to `parse.heredoc_literal.shallow_indent`, alongside the internal Rust enum variant (`DiagnosticCode::ParseHeredocLiteralShallowIndent`) and its prose description. Renaming a diagnostic code is classified as breaking per [`docs/diagnostics.md`](../reference/diagnostics.md)'s compatibility policy, but v0 does not commit to a strict semver policy for diagnostic codes and only requires the reason to be recorded at the time of the change (this bullet is that record): leaving the old name in place would keep the one retired term ("raw block") this ADR otherwise removes everywhere else, in the one place — a code string — a script author is most likely to see it.
+
+## Subsequent Decisions
+
+- [`representation × operation` syntax for content expectations](20261221T063558Z_representation-operation-syntax.md) accepts heredoc literals in the `contains` form of `stdout` and `stderr` too.

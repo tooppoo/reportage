@@ -4,7 +4,7 @@ case "write is visible to the immediately following assertion" {
     ```
 
   assert {
-    file <"config.yml"> contains "key: value"
+    file <"config.yml"> text contains "key: value"
   }
 }
 
@@ -15,7 +15,7 @@ case "write creates missing parent directories" {
 
   assert {
     file <"expected/nested/stdout.txt"> exists
-    file <"expected/nested/stdout.txt"> contains "ok"
+    file <"expected/nested/stdout.txt"> text contains "ok"
   }
 }
 
@@ -23,7 +23,7 @@ case "first isolated case writes the shared relative path" {
   write <"same-path.txt"> "from first case\n"
 
   assert {
-    file <"same-path.txt"> contains "from first case"
+    file <"same-path.txt"> text contains "from first case"
   }
 }
 
@@ -31,6 +31,6 @@ case "second isolated case writes the shared relative path" {
   write <"same-path.txt"> "from second case\n"
 
   assert {
-    file <"same-path.txt"> contains "from second case"
+    file <"same-path.txt"> text contains "from second case"
   }
 }

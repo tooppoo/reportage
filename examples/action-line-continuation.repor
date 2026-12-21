@@ -17,6 +17,6 @@ case "long pipeline split across lines with backslash continuation" {
 
   assert {
     exit 0
-    stdout contains "TWO"
+    stdout text contains "TWO"
   }
 }

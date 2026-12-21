@@ -16,39 +16,40 @@
       "notARegularFile": "semantic.fixture_reference.not_a_regular_file",
       "escapesReporDirectory": "semantic.fixture_reference.escapes_repor_directory"
     },
-    "usedBy": ["assertion.file.contents_equals"]
+    "usedBy": ["assertion.file.bytes.equals"]
   },
   "conformanceCases": [
     {
       "description": "a relative fixture reference with no dot segments resolves",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"expected.txt\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"expected.txt\"",
       "expectedResult": "valid"
     },
     {
       "description": "invalid: an empty fixture reference is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.fixture_reference.empty"
     },
     {
       "description": "invalid: an absolute fixture reference is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"/etc/passwd\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"/etc/passwd\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.fixture_reference.absolute"
     },
     {
       "description": "invalid: a fixture reference with a '..' segment is rejected",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"a/../b\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"a/../b\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.fixture_reference.dot_segment"
     },
     {
       "description": "a fixture reference resolves and materializes when the fixture file exists next to repor_dir",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"expected.txt\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"expected.txt\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "fixtureReference", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -68,11 +69,12 @@
     },
     {
       "description": "invalid: a fixture reference is a script error when the fixture file does not exist next to repor_dir",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"expected.txt\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"expected.txt\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "fixtureReference", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -90,11 +92,12 @@
     },
     {
       "description": "invalid: a fixture reference is a script error when it resolves to a directory, not a regular file",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"expected.txt\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"expected.txt\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "fixtureReference", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -113,11 +116,12 @@
     },
     {
       "description": "invalid: a fixture reference is a script error when a symlink planted under repor_dir makes it escape repor_dir, even though the reference itself has no '.'/'..' segment",
-      "assertionSource": "file <\"actual.txt\"> contents_equals @\"escape/secret.txt\"",
+      "assertionSource": "file <\"actual.txt\"> bytes equals @\"escape/secret.txt\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "fixtureReference", "value": "escape/secret.txt" }
       },
       "checkpoint": {

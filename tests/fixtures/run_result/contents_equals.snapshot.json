@@ -5,7 +5,7 @@
   "diagnostics": [
     {
       "category": "assertion",
-      "code": "assertion.stdout.contents_equals.mismatch",
+      "code": "assertion.stdout.bytes.equals.mismatch",
       "id": "diagnostic-1",
       "location": null,
       "message": "stdout contents did not match expected bytes (first differing byte at offset 4, line 1)",
@@ -21,7 +21,7 @@
     },
     {
       "category": "assertion",
-      "code": "assertion.file.contents_equals.actual_missing",
+      "code": "assertion.file.bytes.equals.actual_missing",
       "id": "diagnostic-2",
       "location": null,
       "message": "file \"missing.txt\" does not exist",
@@ -117,7 +117,7 @@
         }
       ],
       "id": "test-1",
-      "name": "contents_equals matches a workspace expected file",
+      "name": "bytes equals matches a workspace expected file",
       "path": "contents_equals.repor",
       "status": "passed",
       "steps": [
@@ -165,14 +165,14 @@
         {
           "expectationSources": [
             {
-              "source": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+              "source": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
               "sourceRange": {
                 "endLine": 10,
                 "startLine": 10
               }
             },
             {
-              "source": "stdout contents_equals <\"expected.txt\">",
+              "source": "stdout bytes equals <\"expected.txt\">",
               "sourceRange": {
                 "endLine": 11,
                 "startLine": 11
@@ -246,7 +246,7 @@
         }
       ],
       "id": "test-2",
-      "name": "contents_equals records a bounded mismatch",
+      "name": "bytes equals records a bounded mismatch",
       "path": "contents_equals.repor",
       "status": "failed",
       "steps": [
@@ -281,7 +281,7 @@
         {
           "expectationSources": [
             {
-              "source": "stdout contents_equals <\"expected.txt\">",
+              "source": "stdout bytes equals <\"expected.txt\">",
               "sourceRange": {
                 "endLine": 21,
                 "startLine": 21
@@ -347,7 +347,7 @@
         }
       ],
       "id": "test-3",
-      "name": "contents_equals records an unread actual side",
+      "name": "bytes equals records an unread actual side",
       "path": "contents_equals.repor",
       "status": "failed",
       "steps": [
@@ -382,7 +382,7 @@
         {
           "expectationSources": [
             {
-              "source": "file <\"missing.txt\"> contents_equals <\"expected.txt\">",
+              "source": "file <\"missing.txt\"> bytes equals <\"expected.txt\">",
               "sourceRange": {
                 "endLine": 31,
                 "startLine": 31

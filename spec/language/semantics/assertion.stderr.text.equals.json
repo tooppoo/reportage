@@ -1,12 +1,13 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.stderr.text_equals",
+  "id": "assertion.stderr.text.equals",
   "category": "assertion",
-  "syntax": "stderr text_equals <ExpectedValue<TextValue>>",
+  "syntax": "stderr text equals <ExpectedValue<TextValue>>",
   "normative": {
     "checkpointField": "stderr",
-    "operator": "textEquals",
+    "representation": "text",
+    "operator": "equals",
     "expectedValueType": "utf8String",
     "matchSemantics": {
       "comparison": "byteExact"
@@ -15,11 +16,12 @@
   },
   "conformanceCases": [
     {
-      "description": "stderr text_equals passes on a byte-for-byte match against a string literal",
-      "assertionSource": "stderr text_equals \"warn\\n\"",
+      "description": "stderr text equals passes on a byte-for-byte match against a string literal",
+      "assertionSource": "stderr text equals \"warn\\n\"",
       "assertion": {
         "subject": "stderr",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "warn\n"
       },
       "checkpoint": {
@@ -30,11 +32,12 @@
       "expectedResult": "pass"
     },
     {
-      "description": "stderr text_equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
-      "assertionSource": "stderr text_equals \"warn\"",
+      "description": "stderr text equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
+      "assertionSource": "stderr text equals \"warn\"",
       "assertion": {
         "subject": "stderr",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "warn"
       },
       "checkpoint": {
@@ -43,14 +46,15 @@
         "stderr": { "data": "d2Fybgo=", "encoding": "base64", "text": "warn\n" }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.stderr.text_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.stderr.text.equals.mismatch"
     },
     {
-      "description": "stderr text_equals passes when both captured stderr and the expected text are empty; two empty inputs are equal",
-      "assertionSource": "stderr text_equals \"\"",
+      "description": "stderr text equals passes when both captured stderr and the expected text are empty; two empty inputs are equal",
+      "assertionSource": "stderr text equals \"\"",
       "assertion": {
         "subject": "stderr",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": ""
       },
       "checkpoint": {
@@ -61,11 +65,12 @@
       "expectedResult": "pass"
     },
     {
-      "description": "stderr text_equals compares only stderr; identical bytes on stdout do not satisfy it",
-      "assertionSource": "stderr text_equals \"warn\\n\"",
+      "description": "stderr text equals compares only stderr; identical bytes on stdout do not satisfy it",
+      "assertionSource": "stderr text equals \"warn\\n\"",
       "assertion": {
         "subject": "stderr",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "warn\n"
       },
       "checkpoint": {
@@ -74,17 +79,17 @@
         "stderr": { "data": "", "encoding": "base64", "text": "" }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.stderr.text_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.stderr.text.equals.mismatch"
     },
     {
-      "description": "invalid: stderr text_equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
-      "assertionSource": "stderr text_equals <\"expected.txt\">",
+      "description": "invalid: stderr text equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
+      "assertionSource": "stderr text equals <\"expected.txt\">",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.literal.kind_mismatch"
     },
     {
-      "description": "invalid: stderr text_equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
-      "assertionSource": "stderr text_equals @\"expected.txt\"",
+      "description": "invalid: stderr text equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
+      "assertionSource": "stderr text equals @\"expected.txt\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.literal.kind_mismatch"
     }

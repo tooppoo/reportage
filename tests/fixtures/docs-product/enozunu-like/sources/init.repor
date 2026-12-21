@@ -29,9 +29,9 @@ case "init writes a lock file" {
 
   assert {
     exit 0
-    stdout contains "resolved 1 catalog"
+    stdout text contains "resolved 1 catalog"
     file <"demo.lock.json"> exists
-    file <"demo.lock.json"> contains "github.com/example/catalog"
+    file <"demo.lock.json"> text contains "github.com/example/catalog"
   }
 }
 
@@ -53,9 +53,9 @@ case "init is idempotent" {
 
   assert {
     exit 0
-    stdout contains "up to date"
+    stdout text contains "up to date"
     not {
-      stderr contains "error"
+      stderr text contains "error"
     }
   }
 }

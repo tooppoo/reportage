@@ -3,7 +3,7 @@ case "missing --template fails" {
 
   assert {
     exit 2
-    stderr contains "--template must not be empty"
+    stderr text contains "--template must not be empty"
   }
 }
 
@@ -12,7 +12,7 @@ case "empty --template fails" {
 
   assert {
     exit 2
-    stderr contains "--template must not be empty"
+    stderr text contains "--template must not be empty"
   }
 }
 
@@ -21,7 +21,7 @@ case "missing --entry-point fails" {
 
   assert {
     exit 2
-    stderr contains "--entry-point must not be empty"
+    stderr text contains "--entry-point must not be empty"
   }
 }
 
@@ -30,7 +30,7 @@ case "empty --entry-point fails" {
 
   assert {
     exit 2
-    stderr contains "--entry-point must not be empty"
+    stderr text contains "--entry-point must not be empty"
   }
 }
 
@@ -39,7 +39,7 @@ case "missing --out fails" {
 
   assert {
     exit 2
-    stderr contains "--out must not be empty"
+    stderr text contains "--out must not be empty"
   }
 }
 
@@ -48,7 +48,7 @@ case "empty --out fails" {
 
   assert {
     exit 2
-    stderr contains "--out must not be empty"
+    stderr text contains "--out must not be empty"
   }
 }
 
@@ -57,7 +57,7 @@ case "--entry-point with an embedded line feed fails, naming --entry-point speci
 
   assert {
     exit 2
-    stderr contains "--entry-point must not contain line feed (LF) characters"
+    stderr text contains "--entry-point must not contain line feed (LF) characters"
   }
 }
 
@@ -66,7 +66,7 @@ case "--entry-point with an embedded carriage return fails, naming --entry-point
 
   assert {
     exit 2
-    stderr contains "--entry-point must not contain carriage return (CR) characters"
+    stderr text contains "--entry-point must not contain carriage return (CR) characters"
   }
 }
 
@@ -75,8 +75,8 @@ case "combining multiple violations reports every one of them, not just the firs
 
   assert {
     exit 2
-    stderr contains "--template must not be empty"
-    stderr contains "--entry-point must not be empty"
-    stderr contains "--out must not be empty"
+    stderr text contains "--template must not be empty"
+    stderr text contains "--entry-point must not be empty"
+    stderr text contains "--out must not be empty"
   }
 }

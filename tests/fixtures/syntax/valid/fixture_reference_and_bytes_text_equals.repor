@@ -1,0 +1,13 @@
+case "fixture reference and bytes equals / text equals literal positions" {
+  write <"actual.txt"> "content"
+
+  $ true
+
+  assert {
+    file <"actual.txt"> bytes equals <"expected-workspace.txt">
+    file <"actual.txt"> bytes equals @"expected-fixture.txt"
+    file <"actual.txt"> text equals "expected text"
+    stdout bytes equals @"stdout.snapshot"
+    stderr bytes equals <"expected-workspace.txt">
+  }
+}

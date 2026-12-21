@@ -42,7 +42,7 @@ case "any block passes when at least one child expectation passes" {
 # docs/reference/semantics.md ("Logical composition") and the ADR at
 # docs/adr/20260704T150000Z_block-form-logical-composition.md.
 #
-# Below, one child (`exit 0`) passes and the other (`stdout contains "..."`) fails, so
+# Below, one child (`exit 0`) passes and the other (`stdout text contains "..."`) fails, so
 # `all(A, B)` is false and `not(all(A, B))` is true: the `not` block, and therefore the
 # case, passes. Item-wise negation would fail here, because negating the passing child on
 # its own would fail. This is the representative case that tells the two groupings apart.
@@ -53,7 +53,7 @@ case "not block negates the group result as a whole, not each child individually
       assert {
         not {
           exit 0
-          stdout contains "this text never appears"
+          stdout text contains "this text never appears"
         }
       }
     }

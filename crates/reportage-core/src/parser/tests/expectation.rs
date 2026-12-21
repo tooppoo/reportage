@@ -30,7 +30,7 @@ fn parse_file_contains() {
 case "x" {
   $ true
   assert {
-file <"out/result.json"> contains "\"status\":\"passed\""
+file <"out/result.json"> text contains "\"status\":\"passed\""
   }
 }
 "#;
@@ -53,7 +53,7 @@ case "x" {
   assert {
 exit 0
 file <"a.txt"> exists
-file <"a.txt"> contains "hi"
+file <"a.txt"> text contains "hi"
   }
 }
 "#;
@@ -100,7 +100,7 @@ fn file_contains_without_text_is_rejected() {
 case "x" {
   $ true
   assert {
-file <"a.txt"> contains
+file <"a.txt"> text contains
   }
 }
 "#;

@@ -12,6 +12,6 @@ before_each {
 
 case "reads the setup binding from the case body" {
   assert {
-    file <"fake-gitconfig"> contains &"file://&{workspace}/gist-repo"
+    file <"fake-gitconfig"> text contains &"file://&{workspace}/gist-repo"
   }
 }

@@ -9,6 +9,6 @@ case "closing brace at end of input without a final newline still runs" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }

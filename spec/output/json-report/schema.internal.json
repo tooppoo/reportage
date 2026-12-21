@@ -81,7 +81,7 @@
     "DiagnosticCode": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
-      "description": "A stable diagnostic code (e.g. 'parse.syntax', 'assertion.stdout.contains.mismatch', 'step.write.target_exists'). This is an open, growing set documented in docs/reference/diagnostics.md and docs/reference/semantic-diagnostics.md, not a fixed enum: new codes may be added without a schemaVersion bump, but existing codes are stable identifiers and must not be repurposed."
+      "description": "A stable diagnostic code (e.g. 'parse.syntax', 'assertion.stdout.text.contains.mismatch', 'step.write.target_exists'). This is an open, growing set documented in docs/reference/diagnostics.md and docs/reference/semantic-diagnostics.md, not a fixed enum: new codes may be added without a schemaVersion bump, but existing codes are stable identifiers and must not be repurposed."
     },
     "DiagnosticRefField": {
       "type": "string",
@@ -458,7 +458,7 @@
       ]
     },
     "FileTextEqualsExpectation": {
-      "description": "text_equals (#88): a file checkpoint's byte-for-byte comparison against an inline TextValue, never a FileContentsReference. observed/outcome/mismatch mirror fileContentsEquals; only expectedSource's shape differs (TextExpectedSource, not ExpectedSource).",
+      "description": "text equals (#88): a file checkpoint's byte-for-byte comparison against an inline TextValue, never a FileContentsReference. observed/outcome/mismatch mirror fileContentsEquals; only expectedSource's shape differs (TextExpectedSource, not ExpectedSource).",
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "status", "path", "expectedSource", "observed"],

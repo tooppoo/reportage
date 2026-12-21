@@ -4,7 +4,7 @@
       "name": "escaped backslash then literal n stays backslash n",
       "span": {
         "start": 0,
-        "end": 124
+        "end": 129
       },
       "steps": [
         {

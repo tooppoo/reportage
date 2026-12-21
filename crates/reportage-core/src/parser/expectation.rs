@@ -1,41 +1,42 @@
 use super::literal::{RequiredKind, parse_file_contents_reference, parse_value_literal};
 use super::step::valid_binding_identifier;
 use super::text_expression::{
-    TextSurface, TextValuePosition, parse_heredoc_text_value_expression,
-    parse_inline_text_value_expression,
+    parse_heredoc_text_value_expression, parse_inline_text_value_expression,
 };
 use super::{ParseError, Rule};
 use crate::model::{
-    AssertionBlock, DirExpectation, DirMatcher, ExitExpectation, Expectation, FileExpectation,
-    FileMatcher, LocatedSpan, LogicalExpectation, LogicalOperator, OutputExpectation,
-    OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step, Subject, TextOperation,
+    AssertionBlock, BytesOperation, DirExpectation, DirMatcher, ExitExpectation, Expectation,
+    FileExpectation, FileMatcher, LocatedSpan, LogicalExpectation, LogicalOperator,
+    OutputExpectation, OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step,
+    Subject, TextOperation,
 };
 
-/// The `TextValue` argument positions of the assertion surface.
+/// Names of the expected-value positions that take a wrong-kind literal
+/// diagnostic, one set per subject.
 ///
-/// Each names its diagnostic label and the text forms its grammar wires up, so
-/// the accepted forms are declared once, next to the position, rather than
-/// derived from the label at parse time.
-const STDOUT_CONTAINS: TextValuePosition =
-    TextValuePosition::new("`stdout contains` expected text", TextSurface::InlineOnly);
-const STDERR_CONTAINS: TextValuePosition =
-    TextValuePosition::new("`stderr contains` expected text", TextSurface::InlineOnly);
-const STDOUT_TEXT_EQUALS: TextValuePosition = TextValuePosition::new(
-    "`stdout text_equals` expected text",
-    TextSurface::InlineAndHeredoc,
-);
-const STDERR_TEXT_EQUALS: TextValuePosition = TextValuePosition::new(
-    "`stderr text_equals` expected text",
-    TextSurface::InlineAndHeredoc,
-);
-const FILE_CONTAINS: TextValuePosition = TextValuePosition::new(
-    "`file contains` expected text",
-    TextSurface::InlineAndHeredoc,
-);
-const FILE_TEXT_EQUALS: TextValuePosition = TextValuePosition::new(
-    "`file text_equals` expected text",
-    TextSurface::InlineAndHeredoc,
-);
+/// The operations themselves are parsed once for every subject; only the name
+/// a diagnostic reports depends on which subject the script wrote.
+struct ExpectedPositions {
+    text_equals: &'static str,
+    text_contains: &'static str,
+    bytes_equals: &'static str,
+}
+
+const STDOUT_POSITIONS: ExpectedPositions = ExpectedPositions {
+    text_equals: "`stdout text equals` expected text",
+    text_contains: "`stdout text contains` expected text",
+    bytes_equals: "`stdout bytes equals` expected value",
+};
+const STDERR_POSITIONS: ExpectedPositions = ExpectedPositions {
+    text_equals: "`stderr text equals` expected text",
+    text_contains: "`stderr text contains` expected text",
+    bytes_equals: "`stderr bytes equals` expected value",
+};
+const FILE_POSITIONS: ExpectedPositions = ExpectedPositions {
+    text_equals: "`file text equals` expected text",
+    text_contains: "`file text contains` expected text",
+    bytes_equals: "`file bytes equals` expected value",
+};
 
 pub(super) fn parse_assertion_block(pair: pest::iterators::Pair<Rule>) -> Result<Step, ParseError> {
     // assertion_block = { "assert" ~ ws* ~ "{" ~ (single_assert | multi_assert) ~ ws* ~ "}" }
@@ -190,204 +191,131 @@ fn parse_output_exp(
 ) -> Result<Expectation, ParseError> {
     // stdout_exp = { "stdout" ~ ws+ ~ output_matcher }
     // stderr_exp = { "stderr" ~ ws+ ~ output_matcher }
-    let matcher_pair = pair
+    // output_matcher = _{ text_expectation | bytes_expectation | output_empty }
+    let matcher = pair
         .into_inner()
         .next()
-        .expect("output_exp must have output_matcher");
+        .expect("output_exp must have a matcher");
 
-    let inner = matcher_pair
-        .into_inner()
-        .next()
-        .expect("output_matcher must have a variant");
+    if matcher.as_rule() == Rule::output_empty {
+        let exp = OutputExpectation {
+            matcher: OutputMatcher::Empty,
+        };
+        return Ok(if is_stdout {
+            Expectation::Stdout(exp)
+        } else {
+            Expectation::Stderr(exp)
+        });
+    }
 
-    let matcher = match inner.as_rule() {
-        Rule::output_empty => OutputMatcher::Empty,
-        Rule::output_contains => {
-            // output_contains = { "contains" ~ ws+ ~ inline_text_value_expression }
-            let expression_pair = inner
-                .into_inner()
-                .next()
-                .expect("output_contains must have an inline_text_value_expression");
-            let position = if is_stdout {
-                STDOUT_CONTAINS
-            } else {
-                STDERR_CONTAINS
-            };
-            return Ok(text_expectation(
-                stream_subject(is_stdout),
-                TextOperation::Contains(parse_inline_text_value_expression(
-                    expression_pair,
-                    position,
-                )?),
-            ));
-        }
-        Rule::output_contents_equals => {
-            // output_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
-            let literal_pair = inner
-                .into_inner()
-                .next()
-                .expect("output_contents_equals must have value_literal");
-            let position = if is_stdout {
-                "`stdout contents_equals` expected value"
-            } else {
-                "`stderr contents_equals` expected value"
-            };
-            OutputMatcher::ContentsEquals(parse_file_contents_reference(literal_pair, position)?)
-        }
-        Rule::output_text_equals => {
-            // output_text_equals = { "text_equals" ~ ws+ ~ inline_text_value_expression }
-            let expression_pair = inner
-                .into_inner()
-                .next()
-                .expect("output_text_equals must have an inline_text_value_expression");
-            let position = if is_stdout {
-                STDOUT_TEXT_EQUALS
-            } else {
-                STDERR_TEXT_EQUALS
-            };
-            return Ok(text_expectation(
-                stream_subject(is_stdout),
-                TextOperation::Equals(parse_inline_text_value_expression(
-                    expression_pair,
-                    position,
-                )?),
-            ));
-        }
-        rule => unreachable!("unexpected rule in output_matcher: {rule:?}"),
+    let (subject, positions) = if is_stdout {
+        (Subject::Stdout, &STDOUT_POSITIONS)
+    } else {
+        (Subject::Stderr, &STDERR_POSITIONS)
     };
-
-    let exp = OutputExpectation { matcher };
-    if is_stdout {
-        Ok(Expectation::Stdout(exp))
-    } else {
-        Ok(Expectation::Stderr(exp))
-    }
-}
-
-fn stream_subject(is_stdout: bool) -> Subject {
-    if is_stdout {
-        Subject::Stdout
-    } else {
-        Subject::Stderr
-    }
-}
-
-fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
-    Expectation::Represented(RepresentedExpectation {
+    Ok(Expectation::Represented(RepresentedExpectation {
         subject,
-        expectation: RepresentationExpectation::Text(operation),
-    })
+        expectation: parse_representation_expectation(matcher, positions)?,
+    }))
 }
 
 fn parse_file_exp(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, ParseError> {
     // file_exp = { "file" ~ ws+ ~ value_literal ~ ws+ ~ file_predicate }
     let mut inner = pair.into_inner();
-    let path_pair = inner.next().expect("file_exp must have a path");
-    let path = parse_value_literal(path_pair)
-        .expect_kind(RequiredKind::WorkspacePath, "`file` checkpoint subject")?;
+    let path = parse_file_subject(inner.next().expect("file_exp must have a path"))?;
+    // file_predicate = _{ text_expectation | bytes_expectation | file_exists }
+    let predicate = inner.next().expect("file_exp must have a predicate");
 
-    let predicate_pair = inner.next().expect("file_exp must have a predicate");
-    // file_predicate = { file_contains | file_contents_equals | file_text_equals | file_exists }
-    let predicate = predicate_pair
-        .into_inner()
-        .next()
-        .expect("file_predicate must have a variant");
-
-    let matcher = match predicate.as_rule() {
-        Rule::file_exists => FileMatcher::Exists,
-        Rule::file_contains => {
-            // file_contains = { "contains" ~ ws+ ~ inline_text_value_expression }
-            let expression_pair = predicate
-                .into_inner()
-                .next()
-                .expect("file_contains must have an inline_text_value_expression");
-            return Ok(text_expectation(
-                Subject::File(path),
-                TextOperation::Contains(parse_inline_text_value_expression(
-                    expression_pair,
-                    FILE_CONTAINS,
-                )?),
-            ));
-        }
-        Rule::file_contents_equals => {
-            // file_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
-            let literal_pair = predicate
-                .into_inner()
-                .next()
-                .expect("file_contents_equals must have value_literal");
-            let expected = parse_file_contents_reference(
-                literal_pair,
-                "`file contents_equals` expected value",
-            )?;
-            FileMatcher::ContentsEquals(expected)
-        }
-        Rule::file_text_equals => {
-            // file_text_equals = { "text_equals" ~ ws+ ~ inline_text_value_expression }
-            let expression_pair = predicate
-                .into_inner()
-                .next()
-                .expect("file_text_equals must have an inline_text_value_expression");
-            return Ok(text_expectation(
-                Subject::File(path),
-                TextOperation::Equals(parse_inline_text_value_expression(
-                    expression_pair,
-                    FILE_TEXT_EQUALS,
-                )?),
-            ));
-        }
-        rule => unreachable!("unexpected rule in file_predicate: {rule:?}"),
-    };
-
-    Ok(Expectation::File(FileExpectation { path, matcher }))
+    if predicate.as_rule() == Rule::file_exists {
+        return Ok(Expectation::File(FileExpectation {
+            path,
+            matcher: FileMatcher::Exists,
+        }));
+    }
+    Ok(Expectation::Represented(RepresentedExpectation {
+        subject: Subject::File(path),
+        expectation: parse_representation_expectation(predicate, &FILE_POSITIONS)?,
+    }))
 }
 
-/// Parses the heredoc-literal form of `file ... contains` / `file ...
-/// text_equals` / `stdout text_equals` / `stderr text_equals`, reachable only
+fn parse_file_subject(pair: pest::iterators::Pair<Rule>) -> Result<String, ParseError> {
+    parse_value_literal(pair).expect_kind(RequiredKind::WorkspacePath, "`file` checkpoint subject")
+}
+
+/// Parses the `<representation> <operation> <expected>` part shared by every
+/// subject.
+fn parse_representation_expectation(
+    pair: pest::iterators::Pair<Rule>,
+    positions: &ExpectedPositions,
+) -> Result<RepresentationExpectation, ParseError> {
+    // text_expectation  = { "text" ~ ws+ ~ (text_equals | text_contains) }
+    // bytes_expectation = { "bytes" ~ ws+ ~ bytes_equals }
+    let operation = pair
+        .into_inner()
+        .next()
+        .expect("a representation must have an operation");
+    let rule = operation.as_rule();
+    let expected = operation
+        .into_inner()
+        .next()
+        .expect("an operation must have an expected value");
+
+    Ok(match rule {
+        Rule::text_equals => RepresentationExpectation::Text(TextOperation::Equals(
+            parse_inline_text_value_expression(expected, positions.text_equals)?,
+        )),
+        Rule::text_contains => RepresentationExpectation::Text(TextOperation::Contains(
+            parse_inline_text_value_expression(expected, positions.text_contains)?,
+        )),
+        Rule::bytes_equals => RepresentationExpectation::Bytes(BytesOperation::Equals(
+            parse_file_contents_reference(expected, positions.bytes_equals)?,
+        )),
+        rule => unreachable!("unexpected operation rule: {rule:?}"),
+    })
+}
+
+/// Parses the heredoc-literal form of a `text` expectation, reachable only
 /// through `multi_assert` (see `heredoc_assertion_line` in the grammar).
 fn parse_heredoc_expectation(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, ParseError> {
-    // heredoc_expectation = { file_exp_heredoc | file_text_equals_heredoc
-    //                         | stdout_text_equals_heredoc | stderr_text_equals_heredoc }
-    let inner = pair
+    // heredoc_expectation = { stdout_heredoc_exp | stderr_heredoc_exp | file_heredoc_exp }
+    let expectation = pair
         .into_inner()
         .next()
         .expect("heredoc_expectation must have inner rule");
-
-    match inner.as_rule() {
-        Rule::file_exp_heredoc | Rule::file_text_equals_heredoc => {
-            // file_exp_heredoc         = { "file" ~ ws+ ~ value_literal ~ ws+ ~ "contains"    ~ ws+ ~ heredoc_text_value_expression }
-            // file_text_equals_heredoc = { "file" ~ ws+ ~ value_literal ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
-            let rule = inner.as_rule();
-            let mut inner = inner.into_inner();
-            let path_pair = inner.next().expect("file heredoc rule must have a path");
-            let path = parse_value_literal(path_pair)
-                .expect_kind(RequiredKind::WorkspacePath, "`file` checkpoint subject")?;
-
-            let expression_pair = inner
-                .next()
-                .expect("file heredoc rule must have a heredoc_text_value_expression");
-            let expected = parse_heredoc_text_value_expression(expression_pair)?;
-
-            let operation = if rule == Rule::file_exp_heredoc {
-                TextOperation::Contains(expected)
-            } else {
-                TextOperation::Equals(expected)
-            };
-            Ok(text_expectation(Subject::File(path), operation))
-        }
-        Rule::stdout_text_equals_heredoc | Rule::stderr_text_equals_heredoc => {
-            // stdout_text_equals_heredoc = { "stdout" ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
-            // stderr_text_equals_heredoc = { "stderr" ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
-            let rule = inner.as_rule();
-            let expression_pair = inner.into_inner().next().expect(
-                "output text_equals heredoc rule must have a heredoc_text_value_expression",
-            );
-            Ok(text_expectation(
-                stream_subject(rule == Rule::stdout_text_equals_heredoc),
-                TextOperation::Equals(parse_heredoc_text_value_expression(expression_pair)?),
-            ))
-        }
+    let rule = expectation.as_rule();
+    let mut inner = expectation.into_inner();
+    let subject = match rule {
+        Rule::stdout_heredoc_exp => Subject::Stdout,
+        Rule::stderr_heredoc_exp => Subject::Stderr,
+        Rule::file_heredoc_exp => Subject::File(parse_file_subject(
+            inner.next().expect("file_heredoc_exp must have a path"),
+        )?),
         rule => unreachable!("unexpected rule in heredoc_expectation: {rule:?}"),
-    }
+    };
+
+    // text_heredoc_expectation = { "text" ~ ws+ ~ (text_equals_heredoc | text_contains_heredoc) }
+    let operation = inner
+        .next()
+        .expect("a heredoc expectation must have a text_heredoc_expectation")
+        .into_inner()
+        .next()
+        .expect("text_heredoc_expectation must have an operation");
+    let operation_rule = operation.as_rule();
+    let expected = parse_heredoc_text_value_expression(
+        operation
+            .into_inner()
+            .next()
+            .expect("a heredoc operation must have a heredoc_text_value_expression"),
+    )?;
+    let operation = match operation_rule {
+        Rule::text_equals_heredoc => TextOperation::Equals(expected),
+        Rule::text_contains_heredoc => TextOperation::Contains(expected),
+        rule => unreachable!("unexpected rule in text_heredoc_expectation: {rule:?}"),
+    };
+    Ok(Expectation::Represented(RepresentedExpectation {
+        subject,
+        expectation: RepresentationExpectation::Text(operation),
+    }))
 }
 
 fn parse_dir_exp(pair: pest::iterators::Pair<Rule>) -> Result<Expectation, ParseError> {

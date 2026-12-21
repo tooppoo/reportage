@@ -5,6 +5,6 @@ case "Write step (string)" {
 
   assert {
     exit 0
-    stdout text_equals "hello\n"
+    stdout text equals "hello\n"
   }
 }

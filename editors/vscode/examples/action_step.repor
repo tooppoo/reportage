@@ -3,6 +3,6 @@ case "Action step" {
 
   assert {
     exit 0
-    stdout contains "two"
+    stdout text contains "two"
   }
 }

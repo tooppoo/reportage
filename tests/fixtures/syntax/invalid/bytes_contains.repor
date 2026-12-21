@@ -1,0 +1,5 @@
+# Each representation has its own operations, and `bytes` has no `contains`.
+case "c" {
+  $ echo hello
+  assert { stdout bytes contains "hello" }
+}

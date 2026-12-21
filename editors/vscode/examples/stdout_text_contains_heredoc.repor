@@ -1,0 +1,10 @@
+case "Stdout text contains (heredoc)" {
+  $ printf 'alpha\nbeta\ngamma\n'
+
+  assert {
+    stdout text contains ```
+    alpha
+    beta
+    ```
+  }
+}

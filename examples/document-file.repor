@@ -23,6 +23,6 @@ case "file contains text" {
   $ echo "FizzBuzz" > test.txt
 
   assert {
-    file <"test.txt"> contains "FizzBuzz"
+    file <"test.txt"> text contains "FizzBuzz"
   }
 }

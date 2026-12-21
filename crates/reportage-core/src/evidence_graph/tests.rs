@@ -115,7 +115,7 @@ fn nested_expectations_read_the_checkpoint_exit_status_and_expected_fixture() {
              "expectationSources": [
                  {"source": "all { ... }", "sourceRange": {"startLine": 3, "endLine": 6}},
                  {"source": "exit 0", "sourceRange": {"startLine": 4, "endLine": 4}},
-                 {"source": "file <\"out.txt\"> contents_equals @\"expected.txt\"", "sourceRange": {"startLine": 5, "endLine": 5}},
+                 {"source": "file <\"out.txt\"> bytes equals @\"expected.txt\"", "sourceRange": {"startLine": 5, "endLine": 5}},
              ]},
         ]),
         json!([action("action-1", step("case", 0), 0)]),

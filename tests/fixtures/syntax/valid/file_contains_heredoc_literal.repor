@@ -5,7 +5,7 @@ case "file contains heredoc literal" {
     ```
   $ true
   assert {
-    file <"out/result.json"> contains ```
+    file <"out/result.json"> text contains ```
     hello
     world
     ```

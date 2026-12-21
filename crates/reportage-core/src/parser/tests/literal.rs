@@ -1,8 +1,8 @@
 use super::*;
 use crate::model::{
-    Expectation, FileContentsReference, FileMatcher, FixtureReferenceError, OutputExpectation,
-    OutputMatcher, RepresentationExpectation, RepresentedExpectation, RequiredLiteralKind, Step,
-    Subject, TextLiteral, TextOperation, TextValueExpression, ValueLiteralKind, WorkspacePathError,
+    BytesOperation, Expectation, FileContentsReference, FixtureReferenceError,
+    RepresentationExpectation, RepresentedExpectation, RequiredLiteralKind, Step, Subject,
+    TextLiteral, TextOperation, TextValueExpression, ValueLiteralKind, WorkspacePathError,
 };
 
 // ─── Workspace path literal / literal kind mismatch (#93) ──────────────
@@ -62,7 +62,7 @@ fn file_subject_fixture_reference_is_kind_mismatch() {
 
 #[test]
 fn heredoc_file_contains_subject_string_literal_is_kind_mismatch() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file \"out.txt\" contains ```\n    hi\n    ```\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file \"out.txt\" text contains ```\n    hi\n    ```\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -138,8 +138,7 @@ fn write_content_workspace_path_literal_is_kind_mismatch() {
 
 #[test]
 fn stdout_contains_workspace_path_literal_is_kind_mismatch() {
-    let src =
-        "case \"x\" {\n  $ true\n  assert {\n    stdout contains <\"expected.stdout\">\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains <\"expected.stdout\">\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -150,19 +149,17 @@ fn stdout_contains_workspace_path_literal_is_kind_mismatch() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`stdout contains` expected text"));
+    assert!(message.contains("`stdout text contains` expected text"));
     assert!(message.contains("TextValue"));
-    // v0's grammar only wires the heredoc TextValue form into `write`
-    // content and `file contains`; the suggestion here must not steer
-    // the author toward a heredoc literal the grammar would reject.
-    assert!(message.contains("use \"expected.stdout\" instead"));
-    assert!(!message.contains("heredoc"));
+    assert!(
+        message
+            .contains("use a string literal or heredoc literal (e.g. \"expected.stdout\") instead")
+    );
 }
 
 #[test]
 fn stderr_contains_fixture_reference_is_kind_mismatch() {
-    let src =
-        "case \"x\" {\n  $ true\n  assert {\n    stderr contains @\"expected.stderr\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stderr text contains @\"expected.stderr\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -173,14 +170,16 @@ fn stderr_contains_fixture_reference_is_kind_mismatch() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`stderr contains` expected text"));
-    assert!(message.contains("use \"expected.stderr\" instead"));
-    assert!(!message.contains("heredoc"));
+    assert!(message.contains("`stderr text contains` expected text"));
+    assert!(
+        message
+            .contains("use a string literal or heredoc literal (e.g. \"expected.stderr\") instead")
+    );
 }
 
 #[test]
 fn file_contains_expected_workspace_path_literal_is_kind_mismatch() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contains <\"expected.txt\">\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text contains <\"expected.txt\">\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -191,7 +190,7 @@ fn file_contains_expected_workspace_path_literal_is_kind_mismatch() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`file contains` expected text"));
+    assert!(message.contains("`file text contains` expected text"));
 }
 
 #[test]
@@ -251,45 +250,44 @@ fn whitespace_between_path_marker_and_quote_is_syntax_error() {
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
-// ─── Fixture reference literal / contents_equals / text_equals (#92) ───
+// ─── Fixture reference literal / bytes equals / text equals (#92) ───
 
 #[test]
-fn file_contents_equals_accepts_workspace_path_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals <\"expected.txt\">\n  }\n}\n";
+fn file_bytes_equals_accepts_workspace_path_literal() {
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals <\"expected.txt\">\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
-    let Expectation::File(file_exp) = &block.expectations()[0] else {
-        panic!("expected file expectation");
-    };
-    assert!(matches!(
-        file_exp.matcher,
-        FileMatcher::ContentsEquals(FileContentsReference::Workspace(_))
-    ));
+    assert!(
+        matches!(&block.expectations()[0], Expectation::Represented(RepresentedExpectation { subject: Subject::File(path), expectation: RepresentationExpectation::Bytes(BytesOperation::Equals(FileContentsReference::Workspace(_))) }) if path == "out.txt")
+    );
 }
 
 #[test]
-fn file_contents_equals_accepts_fixture_reference_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"expected.txt\"\n  }\n}\n";
+fn file_bytes_equals_accepts_fixture_reference_literal() {
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"expected.txt\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
-    let Expectation::File(file_exp) = &block.expectations()[0] else {
-        panic!("expected file expectation");
-    };
-    match &file_exp.matcher {
-        FileMatcher::ContentsEquals(FileContentsReference::Fixture(fixture)) => {
+    match &block.expectations()[0] {
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::File(_),
+            expectation:
+                RepresentationExpectation::Bytes(BytesOperation::Equals(
+                    FileContentsReference::Fixture(fixture),
+                )),
+        }) => {
             assert_eq!(fixture.as_str(), "expected.txt");
         }
-        other => panic!("expected fixture contents_equals, got {other:?}"),
+        other => panic!("expected fixture bytes equals, got {other:?}"),
     }
 }
 
 #[test]
-fn file_contents_equals_rejects_string_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals \"expected.txt\"\n  }\n}\n";
+fn file_bytes_equals_rejects_string_literal() {
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals \"expected.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -300,15 +298,15 @@ fn file_contents_equals_rejects_string_literal() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`file contents_equals` expected value"));
+    assert!(message.contains("`file bytes equals` expected value"));
     assert!(message.contains("workspace path literal or fixture reference literal"));
 }
 
 #[test]
-fn file_contents_equals_subject_fixture_reference_is_kind_mismatch() {
+fn file_bytes_equals_subject_fixture_reference_is_kind_mismatch() {
     // The `file` checkpoint subject requires a WorkspacePath, never a
     // FixtureReference, regardless of which predicate follows it.
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file @\"actual.txt\" contents_equals @\"expected.txt\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file @\"actual.txt\" bytes equals @\"expected.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -322,7 +320,7 @@ fn file_contents_equals_subject_fixture_reference_is_kind_mismatch() {
 
 #[test]
 fn file_text_equals_accepts_string_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text_equals \"expected\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text equals \"expected\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
@@ -338,13 +336,13 @@ fn file_text_equals_accepts_string_literal() {
             assert_eq!(path, "out.txt");
             assert_eq!(value, "expected");
         }
-        other => panic!("expected quoted text_equals, got {other:?}"),
+        other => panic!("expected quoted text equals, got {other:?}"),
     }
 }
 
 #[test]
 fn file_text_equals_rejects_fixture_reference() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text_equals @\"expected.txt\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text equals @\"expected.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -355,12 +353,12 @@ fn file_text_equals_rejects_fixture_reference() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`file text_equals` expected text"));
+    assert!(message.contains("`file text equals` expected text"));
 }
 
 #[test]
 fn file_text_equals_rejects_workspace_path_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text_equals <\"expected.txt\">\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text equals <\"expected.txt\">\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -371,13 +369,13 @@ fn file_text_equals_rejects_workspace_path_literal() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`file text_equals` expected text"));
+    assert!(message.contains("`file text equals` expected text"));
     assert!(message.contains("string literal or heredoc literal"));
 }
 
 #[test]
 fn file_text_equals_accepts_heredoc_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text_equals ```\n    hello\n    world\n    ```\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> text equals ```\n    hello\n    world\n    ```\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
@@ -393,13 +391,13 @@ fn file_text_equals_accepts_heredoc_literal() {
             assert_eq!(path, "out.txt");
             assert_eq!(value, "hello\nworld\n");
         }
-        other => panic!("expected heredoc text_equals, got {other:?}"),
+        other => panic!("expected heredoc text equals, got {other:?}"),
     }
 }
 
 #[test]
 fn heredoc_file_text_equals_subject_string_literal_is_kind_mismatch() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file \"out.txt\" text_equals ```\n    hi\n    ```\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file \"out.txt\" text equals ```\n    hi\n    ```\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -412,7 +410,7 @@ fn heredoc_file_text_equals_subject_string_literal_is_kind_mismatch() {
 
 #[test]
 fn stdout_text_equals_accepts_string_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text_equals \"hello\\n\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text equals \"hello\\n\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
@@ -425,13 +423,13 @@ fn stdout_text_equals_accepts_string_literal() {
                     TextLiteral::Quoted(value),
                 ))),
         }) => assert_eq!(value, "hello\n"),
-        other => panic!("expected quoted stdout text_equals, got {other:?}"),
+        other => panic!("expected quoted stdout text equals, got {other:?}"),
     }
 }
 
 #[test]
 fn stderr_text_equals_accepts_heredoc_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stderr text_equals ```\n    warn\n    line\n    ```\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stderr text equals ```\n    warn\n    line\n    ```\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
@@ -444,7 +442,7 @@ fn stderr_text_equals_accepts_heredoc_literal() {
                     TextLiteral::Heredoc(value),
                 ))),
         }) => assert_eq!(value, "warn\nline\n"),
-        other => panic!("expected heredoc stderr text_equals, got {other:?}"),
+        other => panic!("expected heredoc stderr text equals, got {other:?}"),
     }
 }
 
@@ -452,7 +450,7 @@ fn stderr_text_equals_accepts_heredoc_literal() {
 fn stdout_text_equals_heredoc_parses_alongside_other_expectations() {
     // The heredoc form is a separate heredoc_assertion_line alternative (see the grammar);
     // an ordinary expectation line following the heredoc must still parse.
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text_equals ```\n    hello\n    ```\n    exit 0\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text equals ```\n    hello\n    ```\n    exit 0\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
@@ -473,7 +471,7 @@ fn stdout_text_equals_heredoc_parses_alongside_other_expectations() {
 #[test]
 fn stdout_text_equals_workspace_path_literal_is_kind_mismatch() {
     let src =
-        "case \"x\" {\n  $ true\n  assert {\n    stdout text_equals <\"expected.txt\">\n  }\n}\n";
+        "case \"x\" {\n  $ true\n  assert {\n    stdout text equals <\"expected.txt\">\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -484,14 +482,14 @@ fn stdout_text_equals_workspace_path_literal_is_kind_mismatch() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`stdout text_equals` expected text"));
+    assert!(message.contains("`stdout text equals` expected text"));
     assert!(message.contains("string literal or heredoc literal"));
 }
 
 #[test]
 fn stderr_text_equals_fixture_reference_is_kind_mismatch() {
     let src =
-        "case \"x\" {\n  $ true\n  assert {\n    stderr text_equals @\"expected.txt\"\n  }\n}\n";
+        "case \"x\" {\n  $ true\n  assert {\n    stderr text equals @\"expected.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -502,42 +500,50 @@ fn stderr_text_equals_fixture_reference_is_kind_mismatch() {
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`stderr text_equals` expected text"));
+    assert!(message.contains("`stderr text equals` expected text"));
 }
 
 #[test]
-fn stdout_contents_equals_accepts_fixture_reference_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contents_equals @\"stdout.snapshot\"\n  }\n}\n";
+fn stdout_bytes_equals_accepts_fixture_reference_literal() {
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout bytes equals @\"stdout.snapshot\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stdout(OutputExpectation {
-            matcher: OutputMatcher::ContentsEquals(FileContentsReference::Fixture(_)),
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::Stdout,
+            expectation: RepresentationExpectation::Bytes(BytesOperation::Equals(
+                FileContentsReference::Fixture(_)
+            )),
         })
     ));
 }
 
 #[test]
-fn stderr_contents_equals_accepts_workspace_path_literal() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stderr contents_equals <\"expected.txt\">\n  }\n}\n";
+fn stderr_bytes_equals_accepts_workspace_path_literal() {
+    let src =
+        "case \"x\" {\n  $ true\n  assert {\n    stderr bytes equals <\"expected.txt\">\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected assertion block");
     };
     assert!(matches!(
         &block.expectations()[0],
-        Expectation::Stderr(OutputExpectation {
-            matcher: OutputMatcher::ContentsEquals(FileContentsReference::Workspace(_)),
+        Expectation::Represented(RepresentedExpectation {
+            subject: Subject::Stderr,
+            expectation: RepresentationExpectation::Bytes(BytesOperation::Equals(
+                FileContentsReference::Workspace(_)
+            )),
         })
     ));
 }
 
 #[test]
 fn fixture_reference_empty_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"\"\n  }\n}\n";
+    let src =
+        "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -551,7 +557,7 @@ fn fixture_reference_empty_path_is_rejected() {
 
 #[test]
 fn fixture_reference_absolute_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"/etc/passwd\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"/etc/passwd\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -565,7 +571,7 @@ fn fixture_reference_absolute_path_is_rejected() {
 
 #[test]
 fn fixture_reference_dot_segment_leading_parent_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"../escape.txt\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"../escape.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -582,7 +588,7 @@ fn fixture_reference_dot_segment_leading_parent_path_is_rejected() {
 
 #[test]
 fn fixture_reference_dot_segment_leading_current_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"./escape.txt\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"./escape.txt\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -599,7 +605,7 @@ fn fixture_reference_dot_segment_leading_current_path_is_rejected() {
 
 #[test]
 fn fixture_reference_dot_segment_middle_current_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"snapshots/./stdout.json\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"snapshots/./stdout.json\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
@@ -616,7 +622,7 @@ fn fixture_reference_dot_segment_middle_current_path_is_rejected() {
 
 #[test]
 fn fixture_reference_dot_segment_middle_parent_path_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> contents_equals @\"snapshots/../stdout.json\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"out.txt\"> bytes equals @\"snapshots/../stdout.json\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,

@@ -3,6 +3,6 @@
 case "c" {
   $ true
   assert {
-    stdout contains &"a & b"
+    stdout text contains &"a & b"
   }
 }

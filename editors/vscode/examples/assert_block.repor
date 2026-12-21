@@ -3,6 +3,6 @@ case "Assert (block)" {
 
   assert {
     exit 0
-    stdout contains "ok"
+    stdout text contains "ok"
   }
 }

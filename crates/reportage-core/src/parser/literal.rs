@@ -64,19 +64,16 @@ pub(super) struct ValueLiteral {
 pub(super) enum RequiredKind {
     /// The position requires a `<"...">` workspace path literal.
     WorkspacePath,
-    /// The position requires a TextValue and its grammar accepts both the
-    /// inline forms and the heredoc forms (a `write` step's content, every
-    /// `text_equals` expected text, `file contains` expected text).
-    TextValueStringOrHeredoc,
-    /// The position requires a TextValue and its grammar accepts the inline
-    /// forms only (`stdout` / `stderr contains` expected text).
-    TextValueStringOnly,
+    /// The position requires a TextValue (a `write` step's content, every
+    /// `text` expectation's expected text). Its grammar accepts both the
+    /// inline forms and the heredoc forms.
+    TextValue,
     /// The position requires a plain `"..."` string literal
     /// (`dir contains` entry name).
     StringLiteral,
     /// The position requires a `FileContentsReference`: a `<"...">`
     /// workspace path literal or an `@"..."` fixture reference literal
-    /// (a `contents_equals` expected value). See #92.
+    /// (a `bytes equals` expected value).
     FileContentsReference,
 }
 
@@ -85,9 +82,7 @@ impl RequiredKind {
     fn required_literal_kind(self) -> RequiredLiteralKind {
         match self {
             RequiredKind::WorkspacePath => RequiredLiteralKind::WorkspacePath,
-            RequiredKind::TextValueStringOrHeredoc | RequiredKind::TextValueStringOnly => {
-                RequiredLiteralKind::TextValue
-            }
+            RequiredKind::TextValue => RequiredLiteralKind::TextValue,
             RequiredKind::StringLiteral => RequiredLiteralKind::StringLiteral,
             RequiredKind::FileContentsReference => RequiredLiteralKind::FileContentsReference,
         }
@@ -159,9 +154,9 @@ impl ValueLiteral {
             RequiredKind::WorkspacePath => self.kind == ValueLiteralKind::WorkspacePath,
             // TextValue's other form, the heredoc literal, is a distinct
             // grammar rule and never reaches this check.
-            RequiredKind::TextValueStringOrHeredoc
-            | RequiredKind::TextValueStringOnly
-            | RequiredKind::StringLiteral => self.kind == ValueLiteralKind::StringLiteral,
+            RequiredKind::TextValue | RequiredKind::StringLiteral => {
+                self.kind == ValueLiteralKind::StringLiteral
+            }
             RequiredKind::FileContentsReference => {
                 matches!(
                     self.kind,
@@ -175,15 +170,13 @@ impl ValueLiteral {
 
         let suggestion = match expected {
             RequiredKind::WorkspacePath => format!("<{}>", self.quoted_source),
-            RequiredKind::TextValueStringOrHeredoc => {
+            RequiredKind::TextValue => {
                 format!(
                     "a string literal or heredoc literal (e.g. {})",
                     self.quoted_source
                 )
             }
-            RequiredKind::TextValueStringOnly | RequiredKind::StringLiteral => {
-                self.quoted_source.clone()
-            }
+            RequiredKind::StringLiteral => self.quoted_source.clone(),
             RequiredKind::FileContentsReference => {
                 format!(
                     "a workspace path literal or fixture reference literal (e.g. <{0}> or @{0})",
@@ -267,7 +260,7 @@ pub(super) fn parse_value_literal(pair: pest::iterators::Pair<Rule>) -> ValueLit
 }
 
 /// Parses a `value_literal` pair into a [`FileContentsReference`] (a
-/// `contents_equals` expected value): a `<"...">` workspace path literal or
+/// `bytes equals` expected value): a `<"...">` workspace path literal or
 /// an `@"..."` fixture reference literal, each validated against its own
 /// lexical policy at construction time. Any other literal kind (a plain
 /// `"..."` string literal) is rejected as a `LiteralKindMismatch` via

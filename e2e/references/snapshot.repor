@@ -2,7 +2,7 @@
 # renamed from `reportage docs` in issue #166), on top of the substring/exit-code assertions
 # in url-index.repor.
 #
-# `contents_equals` compares bytes with no normalization (see
+# `bytes equals` compares bytes with no normalization (see
 # docs/adr/20260707T012055Z_contents-equals-evaluation.md), but the runtime version and the
 # tag derived from it (identical to the version, no `v` prefix) are baked into every line of
 # `reportage references`'s output. Each case therefore normalizes the captured output with a
@@ -22,7 +22,7 @@ case "references prints the recorded human-readable URL index" {
   $ sed -E 's/[0-9]+\.[0-9]+\.[0-9]+/X.Y.Z/g' raw.txt > normalized.txt
   assert {
     exit 0
-    file <"normalized.txt"> contents_equals @"human.snapshot.txt"
+    file <"normalized.txt"> bytes equals @"human.snapshot.txt"
   }
 }
 
@@ -35,6 +35,6 @@ case "references --format=json prints the recorded JSON index" {
   $ sed -E 's/[0-9]+\.[0-9]+\.[0-9]+/X.Y.Z/g' raw.json > normalized.json
   assert {
     exit 0
-    file <"normalized.json"> contents_equals @"json.snapshot.json"
+    file <"normalized.json"> bytes equals @"json.snapshot.json"
   }
 }

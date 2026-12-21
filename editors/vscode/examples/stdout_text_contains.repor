@@ -1,0 +1,5 @@
+case "Stdout text contains" {
+  $ printf 'alpha beta\n'
+
+  assert { stdout text contains "beta" }
+}
