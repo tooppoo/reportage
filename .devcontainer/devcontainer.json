@@ -16,7 +16,7 @@
       "version": "1.24"
     },
     "ghcr.io/devcontainers/features/node:2": {
-      "version": "26.15.0",
+      "version": "26.15.1",
       "pnpmVersion": "12.28.0"
     },
     "ghcr.io/tooppoo/catalog-devcontainer-features/git-kura:0": {},
