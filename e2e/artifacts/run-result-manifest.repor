@@ -16,16 +16,16 @@ case "manifest records a passing run with verifiable evidence references" {
   assert {
     exit 0
     file <".reportage/runs/run-result-pass/result.json"> exists
-    file <".reportage/runs/run-result-pass/result.json"> contains "\"schemaVersion\": 3"
-    file <".reportage/runs/run-result-pass/result.json"> contains "\"status\": \"passed\""
-    file <".reportage/runs/run-result-pass/result.json"> contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
+    file <".reportage/runs/run-result-pass/result.json"> text contains "\"schemaVersion\": 3"
+    file <".reportage/runs/run-result-pass/result.json"> text contains "\"status\": \"passed\""
+    file <".reportage/runs/run-result-pass/result.json"> text contains "\"artifactRef\": \"test-1/action-1/stdout.bin\""
     # SHA-256 of the captured "hello\n": the manifest must reference evidence by digest, never inline the bytes.
-    file <".reportage/runs/run-result-pass/result.json"> contains "\"sha256\": \"5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03\""
+    file <".reportage/runs/run-result-pass/result.json"> text contains "\"sha256\": \"5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03\""
     not {
-      file <".reportage/runs/run-result-pass/result.json"> contains "\"encoding\": \"base64\""
+      file <".reportage/runs/run-result-pass/result.json"> text contains "\"encoding\": \"base64\""
     }
     file <".reportage/runs/run-result-pass/test-1/action-1/stdout.bin"> exists
-    file <".reportage/runs/run-result-pass/test-1/action-1/stdout.bin"> contains "hello"
+    file <".reportage/runs/run-result-pass/test-1/action-1/stdout.bin"> text contains "hello"
   }
 }
 
@@ -43,9 +43,9 @@ case "manifest records an assertion failure as status failed" {
 
   assert {
     exit 1
-    file <".reportage/runs/run-result-fail/result.json"> contains "\"status\": \"failed\""
-    file <".reportage/runs/run-result-fail/result.json"> contains "\"processExitCode\": 1"
-    file <".reportage/runs/run-result-fail/result.json"> contains "\"code\": \"assertion.exit.equals.mismatch\""
+    file <".reportage/runs/run-result-fail/result.json"> text contains "\"status\": \"failed\""
+    file <".reportage/runs/run-result-fail/result.json"> text contains "\"processExitCode\": 1"
+    file <".reportage/runs/run-result-fail/result.json"> text contains "\"code\": \"assertion.exit.equals.mismatch\""
   }
 }
 
@@ -58,9 +58,9 @@ case "manifest records a parse error as status error with a parse diagnostic" {
 
   assert {
     exit 2
-    file <".reportage/runs/run-result-error/result.json"> contains "\"status\": \"error\""
-    file <".reportage/runs/run-result-error/result.json"> contains "\"processExitCode\": 2"
-    file <".reportage/runs/run-result-error/result.json"> contains "\"category\": \"parse\""
+    file <".reportage/runs/run-result-error/result.json"> text contains "\"status\": \"error\""
+    file <".reportage/runs/run-result-error/result.json"> text contains "\"processExitCode\": 2"
+    file <".reportage/runs/run-result-error/result.json"> text contains "\"category\": \"parse\""
   }
 }
 
@@ -85,8 +85,8 @@ case "manifest names the phase each action and assertion came from" {
 
   assert {
     exit 0
-    file <".reportage/runs/run-result-phase/result.json"> contains "\"phase\": \"before_each\""
-    file <".reportage/runs/run-result-phase/result.json"> contains "\"phase\": \"case\""
+    file <".reportage/runs/run-result-phase/result.json"> text contains "\"phase\": \"before_each\""
+    file <".reportage/runs/run-result-phase/result.json"> text contains "\"phase\": \"case\""
   }
 }
 
@@ -98,7 +98,7 @@ case "manifest names the bindings a write substituted without recording the writ
       let revision <- stdout_line
       write <"copy.txt"> &revision
       assert {
-        file <"copy.txt"> text_equals &revision
+        file <"copy.txt"> text equals &revision
       }
     }
     ```
@@ -108,7 +108,7 @@ case "manifest names the bindings a write substituted without recording the writ
   assert {
     exit 0
     not {
-      file <".reportage/runs/run-result-write-bindings/result.json"> contains "abc123"
+      file <".reportage/runs/run-result-write-bindings/result.json"> text contains "abc123"
     }
   }
 
@@ -116,6 +116,6 @@ case "manifest names the bindings a write substituted without recording the writ
 
   assert {
     exit 0
-    stdout contains "\"revision\""
+    stdout text contains "\"revision\""
   }
 }

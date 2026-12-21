@@ -436,7 +436,7 @@
               }
             },
             {
-              "source": "stdout contains \"hello\"",
+              "source": "stdout text contains \"hello\"",
               "sourceRange": {
                 "endLine": 11,
                 "startLine": 11
@@ -450,14 +450,14 @@
               }
             },
             {
-              "source": "stdout text_equals ```\n    hello\n    world\n    ```\n",
+              "source": "stdout text equals ```\n    hello\n    world\n    ```\n",
               "sourceRange": {
                 "endLine": 16,
                 "startLine": 13
               }
             },
             {
-              "source": "stderr text_equals \"\"",
+              "source": "stderr text equals \"\"",
               "sourceRange": {
                 "endLine": 17,
                 "startLine": 17
@@ -471,14 +471,14 @@
               }
             },
             {
-              "source": "file <\"data.txt\"> contains \"world\"",
+              "source": "file <\"data.txt\"> text contains \"world\"",
               "sourceRange": {
                 "endLine": 19,
                 "startLine": 19
               }
             },
             {
-              "source": "file <\"data.txt\"> text_equals ```\n    hello\n    world\n    ```\n",
+              "source": "file <\"data.txt\"> text equals ```\n    hello\n    world\n    ```\n",
               "sourceRange": {
                 "endLine": 23,
                 "startLine": 20
@@ -513,7 +513,7 @@
               }
             },
             {
-              "source": "all {\n      exit 0\n      stdout contains \"world\"\n    }",
+              "source": "all {\n      exit 0\n      stdout text contains \"world\"\n    }",
               "sourceRange": {
                 "endLine": 32,
                 "startLine": 29
@@ -527,7 +527,7 @@
               }
             },
             {
-              "source": "stdout contains \"world\"",
+              "source": "stdout text contains \"world\"",
               "sourceRange": {
                 "endLine": 31,
                 "startLine": 31
@@ -657,7 +657,7 @@
         {
           "expectationSources": [
             {
-              "source": "all {\n      exit 0\n      stdout contains \"absent\"\n    }",
+              "source": "all {\n      exit 0\n      stdout text contains \"absent\"\n    }",
               "sourceRange": {
                 "endLine": 47,
                 "startLine": 44
@@ -671,7 +671,7 @@
               }
             },
             {
-              "source": "stdout contains \"absent\"",
+              "source": "stdout text contains \"absent\"",
               "sourceRange": {
                 "endLine": 46,
                 "startLine": 46

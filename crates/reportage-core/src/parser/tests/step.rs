@@ -65,21 +65,21 @@ fn write_step_dot_segment_path_is_rejected() {
 
 #[test]
 fn invalid_workspace_path_message_names_its_own_position_not_write_step() {
-    // `WorkspacePath::parse` backs both a `write` step's target path and a `contents_equals`
+    // `WorkspacePath::parse` backs both a `write` step's target path and a `bytes equals`
     // expected `<"...">` value. The Display message must name whichever position the raw
     // path actually came from, not hardcode "write step path" regardless of origin.
-    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"actual.txt\"> contents_equals <\"../expected.txt\">\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    file <\"actual.txt\"> bytes equals <\"../expected.txt\">\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(
         err,
         ParseError::InvalidWorkspacePath {
             reason: WorkspacePathError::DotSegment,
-            position: "`file contents_equals` expected value",
+            position: "`file bytes equals` expected value",
             ..
         }
     ));
     let message = err.to_string();
-    assert!(message.contains("`file contents_equals` expected value"));
+    assert!(message.contains("`file bytes equals` expected value"));
     assert!(!message.contains("write step"));
 }
 
@@ -245,7 +245,7 @@ fn parse_before_each_with_write_steps() {
 
 #[test]
 fn binding_capture_parses_with_source_and_span() {
-    let src = "case \"x\" {\n  $ printf value\n  let output <- stdout_line\n  assert {\n    stdout text_equals &output\n  }\n}\n";
+    let src = "case \"x\" {\n  $ printf value\n  let output <- stdout_line\n  assert {\n    stdout text equals &output\n  }\n}\n";
     let file = parse(src).unwrap();
     let Step::Binding(binding) = &file.cases()[0].case().steps[1] else {
         panic!("expected binding step");
@@ -270,14 +270,14 @@ fn duplicate_binding_is_rejected_before_execution() {
 
 #[test]
 fn undefined_and_use_before_declaration_have_distinct_diagnostics() {
-    let undefined = "case \"x\" {\n  $ true\n  assert { stdout text_equals &missing }\n}\n";
+    let undefined = "case \"x\" {\n  $ true\n  assert { stdout text equals &missing }\n}\n";
     let error = parse(undefined).unwrap_err();
     assert_eq!(error.code(), DiagnosticCode::SemanticBindingUndefined);
     let location = error.to_diagnostic().location.unwrap();
     assert_eq!(location.line, 3);
     assert!(location.column.is_some());
 
-    let early = "case \"x\" {\n  $ true\n  assert { stdout text_equals &later }\n  let later <- stdout\n}\n";
+    let early = "case \"x\" {\n  $ true\n  assert { stdout text equals &later }\n  let later <- stdout\n}\n";
     let error = parse(early).unwrap_err();
     assert_eq!(
         error.code(),
@@ -310,7 +310,7 @@ fn invalid_binding_identifier_is_rejected() {
     assert!(location.column.is_some());
 
     for reference in [
-        "case \"x\" {\n  $ true\n  assert { stdout contains &1value }\n}\n",
+        "case \"x\" {\n  $ true\n  assert { stdout text contains &1value }\n}\n",
         "case \"x\" {\n  $ true\n  assert { exit &1value }\n}\n",
         "case \"x\" {\n  $ true\n  assert { file &1value exists }\n}\n",
     ] {

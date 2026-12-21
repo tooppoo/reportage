@@ -16,7 +16,7 @@ case "a passing run ends stdout with its counts and the result.json path" {
 
   assert {
     exit 0
-    stdout text_equals ```
+    stdout text equals ```
     PASS  inner.repor :: passes
 
     1 passed, 0 failed
@@ -47,7 +47,7 @@ case "a run with an assertion failure counts it as failed and still names the re
 
   assert {
     exit 1
-    stdout text_equals ```
+    stdout text equals ```
     PASS  inner.repor :: passes
     FAIL  inner.repor :: fails
 
@@ -56,7 +56,7 @@ case "a run with an assertion failure counts it as failed and still names the re
     ```
     file <".reportage/runs/summary-fail/result.json"> exists
     # The failure detail stays on stderr; only the summary is added to stdout.
-    stderr contains "expected exit 0, got 1"
+    stderr text contains "expected exit 0, got 1"
   }
 }
 
@@ -85,7 +85,7 @@ case "a case-level runtime error is counted as an error, not as a failure" {
 
   assert {
     exit 3
-    stdout text_equals ```
+    stdout text equals ```
     PASS  inner.repor :: passes
     ERROR  inner.repor :: writes twice
 
@@ -93,7 +93,7 @@ case "a case-level runtime error is counted as an error, not as a failure" {
     Results: .reportage/runs/summary-runtime-error/result.json
     ```
     file <".reportage/runs/summary-runtime-error/result.json"> exists
-    stderr contains "step.write.target_exists"
+    stderr text contains "step.write.target_exists"
   }
 }
 
@@ -107,12 +107,12 @@ case "a file-level parse error is counted as an error, not as a failure" {
   assert {
     exit 2
     # No case line precedes the summary, so stdout does not start with the separating blank line.
-    stdout text_equals ```
+    stdout text equals ```
     0 passed, 0 failed, 1 error
     Results: .reportage/runs/summary-error/result.json
     ```
     file <".reportage/runs/summary-error/result.json"> exists
-    stderr contains "PARSE ERROR  inner.repor"
+    stderr text contains "PARSE ERROR  inner.repor"
   }
 }
 
@@ -129,7 +129,7 @@ case "more than one error is counted in the plural" {
 
   assert {
     exit 2
-    stdout contains "0 passed, 0 failed, 2 errors\n"
+    stdout text contains "0 passed, 0 failed, 2 errors\n"
   }
 }
 
@@ -140,7 +140,7 @@ case "a no-op run reports zero counts and the result.json path" {
 
   assert {
     exit 0
-    stdout text_equals ```
+    stdout text equals ```
     NO-OP  no cases found; nothing was executed
 
     0 passed, 0 failed
@@ -165,10 +165,10 @@ case "the json format does not print the human run summary" {
   assert {
     exit 0
     not {
-      stdout contains "Results: "
+      stdout text contains "Results: "
     }
     not {
-      stdout contains "1 passed, 0 failed"
+      stdout text contains "1 passed, 0 failed"
     }
   }
 }

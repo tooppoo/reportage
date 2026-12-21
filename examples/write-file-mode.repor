@@ -20,7 +20,7 @@ case "run a fake command created by a write step" {
 
   assert {
     exit 0
-    stdout contains "fake git 1.0"
+    stdout text contains "fake git 1.0"
   }
 }
 
@@ -34,6 +34,6 @@ case "share a fixture with the group but not the world" {
 
   assert {
     exit 0
-    stdout text_equals "-rw-r-----\n"
+    stdout text equals "-rw-r-----\n"
   }
 }

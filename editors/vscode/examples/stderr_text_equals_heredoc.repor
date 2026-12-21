@@ -1,8 +1,8 @@
-case "Stderr text_equals (heredoc)" {
+case "Stderr text equals (heredoc)" {
   $ printf 'hello\n' 1>&2
 
   assert {
-    stderr text_equals ```
+    stderr text equals ```
     hello
     ```
   }

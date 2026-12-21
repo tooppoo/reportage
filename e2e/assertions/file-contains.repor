@@ -6,7 +6,7 @@ case "file contains succeeds when the substring is present" {
 
   assert {
     exit 0
-    file <"result.json"> contains "\"status\":\"passed\""
+    file <"result.json"> text contains "\"status\":\"passed\""
   }
 }
 
@@ -15,7 +15,7 @@ case "file contains fails when the substring is absent" {
     case "inner" {
       $ printf '{"status":"fail"}' > result.json
       assert {
-        file <"result.json"> contains "passed"
+        file <"result.json"> text contains "passed"
       }
     }
     ```
@@ -24,7 +24,7 @@ case "file contains fails when the substring is absent" {
 
   assert {
     exit 1
-    stderr contains "assertion.file.contains.mismatch"
+    stderr text contains "assertion.file.text.contains.mismatch"
   }
 }
 
@@ -33,7 +33,7 @@ case "file contains fails for a missing file" {
     case "inner" {
       $ true
       assert {
-        file <"missing.txt"> contains "anything"
+        file <"missing.txt"> text contains "anything"
       }
     }
     ```
@@ -50,7 +50,7 @@ case "a wrong-kind expected literal names both text forms file contains accepts"
     case "inner" {
       $ true
       assert {
-        file <"out.txt"> contains <"expected.txt">
+        file <"out.txt"> text contains <"expected.txt">
       }
     }
     ```
@@ -59,8 +59,8 @@ case "a wrong-kind expected literal names both text forms file contains accepts"
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
-    stderr contains "use a string literal or heredoc literal (e.g. \"expected.txt\") instead"
+    stderr text contains "semantic.literal.kind_mismatch"
+    stderr text contains "use a string literal or heredoc literal (e.g. \"expected.txt\") instead"
   }
 }
 
@@ -72,7 +72,7 @@ case "the heredoc literal that suggestion names is genuinely accepted" {
   $ true
 
   assert {
-    file <"expected.txt"> contains ```
+    file <"expected.txt"> text contains ```
       hello
       ```
   }

@@ -1,12 +1,13 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.file.text_equals",
+  "id": "assertion.file.text.equals",
   "category": "assertion",
-  "syntax": "file <ActualValue<WorkspacePath>> text_equals <ExpectedValue<TextValue>>",
+  "syntax": "file <ActualValue<WorkspacePath>> text equals <ExpectedValue<TextValue>>",
   "normative": {
     "checkpointField": "file",
-    "operator": "textEquals",
+    "representation": "text",
+    "operator": "equals",
     "expectedValueType": "utf8String",
     "matchSemantics": {
       "comparison": "byteExact"
@@ -15,12 +16,13 @@
   },
   "conformanceCases": [
     {
-      "description": "text_equals passes on a byte-for-byte match against a string literal",
-      "assertionSource": "file <\"actual.txt\"> text_equals \"hello\\n\"",
+      "description": "text equals passes on a byte-for-byte match against a string literal",
+      "assertionSource": "file <\"actual.txt\"> text equals \"hello\\n\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "hello\n"
       },
       "checkpoint": {
@@ -36,12 +38,13 @@
       "expectedResult": "pass"
     },
     {
-      "description": "text_equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
-      "assertionSource": "file <\"actual.txt\"> text_equals \"hello\"",
+      "description": "text equals fails on a missing trailing newline; comparison is byte-exact with no normalization",
+      "assertionSource": "file <\"actual.txt\"> text equals \"hello\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "hello"
       },
       "checkpoint": {
@@ -55,15 +58,16 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.text_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.file.text.equals.mismatch"
     },
     {
-      "description": "text_equals fails when actual is CRLF and expected is LF; no line-ending normalization is applied",
-      "assertionSource": "file <\"actual.txt\"> text_equals \"hello\\n\"",
+      "description": "text equals fails when actual is CRLF and expected is LF; no line-ending normalization is applied",
+      "assertionSource": "file <\"actual.txt\"> text equals \"hello\\n\"",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "hello\n"
       },
       "checkpoint": {
@@ -77,15 +81,16 @@
         }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.text_equals.mismatch"
+      "expectedDiagnosticCode": "assertion.file.text.equals.mismatch"
     },
     {
-      "description": "text_equals is an assertion failure, not a script error, when the actual file is missing",
-      "assertionSource": "file <\"missing.txt\"> text_equals \"hello\"",
+      "description": "text equals is an assertion failure, not a script error, when the actual file is missing",
+      "assertionSource": "file <\"missing.txt\"> text equals \"hello\"",
       "assertion": {
         "subject": "file",
         "path": "missing.txt",
-        "operator": "textEquals",
+        "representation": "text",
+        "operator": "equals",
         "expected": "hello"
       },
       "checkpoint": {
@@ -94,17 +99,17 @@
         "stderr": { "data": "", "encoding": "base64", "text": "" }
       },
       "expectedResult": "fail",
-      "expectedDiagnosticCode": "assertion.file.text_equals.actual_missing"
+      "expectedDiagnosticCode": "assertion.file.text.equals.actual_missing"
     },
     {
-      "description": "invalid: text_equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
-      "assertionSource": "file <\"actual.txt\"> text_equals <\"expected.txt\">",
+      "description": "invalid: text equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
+      "assertionSource": "file <\"actual.txt\"> text equals <\"expected.txt\">",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.literal.kind_mismatch"
     },
     {
-      "description": "invalid: text_equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
-      "assertionSource": "file <\"actual.txt\"> text_equals @\"expected.txt\"",
+      "description": "invalid: text equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert",
+      "assertionSource": "file <\"actual.txt\"> text equals @\"expected.txt\"",
       "expectedResult": "parseError",
       "expectedDiagnosticCode": "semantic.literal.kind_mismatch"
     }

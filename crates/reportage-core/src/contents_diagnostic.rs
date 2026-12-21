@@ -1,11 +1,11 @@
-//! Bounded, escaped diagnostic rendering for a `contents_equals` byte mismatch.
+//! Bounded, escaped diagnostic rendering for a `bytes equals` byte mismatch.
 //!
 //! `evaluator`'s [`crate::result::ContentsMismatch`] carries only bounded facts (lengths,
 //! first differing byte offset); this module turns those facts plus the full actual/expected
 //! byte buffers into a bounded, escaped context string suitable for CLI stdout/stderr and the
 //! `--format=json` renderer. Presentation only: comparison semantics (byte-for-byte equality)
 //! live in `result::ContentsEqualsComparison::compare`, not here. See docs/reference/semantic-diagnostics.md
-//! — `contents_equals` mismatch diagnostics.
+//! — `bytes equals` mismatch diagnostics.
 //!
 //! Neither renderer may print `actual` / `expected` in full; both must go through
 //! [`mismatch_context`] instead.
@@ -24,7 +24,7 @@ const MAX_LINE_CONTEXT_BYTES: usize = 2048;
 /// Half-width, in bytes, of the fallback byte window centered on the first differing offset.
 const BYTE_WINDOW_RADIUS: usize = 64;
 
-/// Bounded, escaped rendering of both sides of a `contents_equals` mismatch, plus the
+/// Bounded, escaped rendering of both sides of a `bytes equals` mismatch, plus the
 /// byte-line number (1-based, LF-delimited, CRLF not normalized) the first differing byte
 /// falls on.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,0 +1,5 @@
+case "File bytes equals" {
+  $ printf 'hello\n' > actual.txt
+
+  assert { file <"actual.txt"> bytes equals @"fixtures/expected.txt" }
+}

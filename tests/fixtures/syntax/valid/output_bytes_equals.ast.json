@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "c",
+      "span": {
+        "start": 0,
+        "end": 130
+      },
+      "steps": [
+        {
+          "kind": "action",
+          "command": "echo hello"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
+                "value": {
+                  "kind": "workspace",
+                  "path": "expected.txt"
+                }
+              }
+            },
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stderr"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
+                "value": {
+                  "kind": "fixture",
+                  "path": "fixtures/empty.txt"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

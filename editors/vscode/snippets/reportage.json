@@ -93,12 +93,21 @@
     ],
     "description": "Assert the process exit code"
   },
-  "Stdout contains": {
-    "prefix": "stdout-contains",
+  "Stdout text contains": {
+    "prefix": "stdout-text-contains",
     "body": [
-      "stdout contains \"${1:text}\""
+      "stdout text contains \"${1:text}\""
     ],
     "description": "Assert stdout contains the given text"
+  },
+  "Stdout text contains (heredoc)": {
+    "prefix": "stdout-text-contains-heredoc",
+    "body": [
+      "stdout text contains ```",
+      "\t${1:content}",
+      "```"
+    ],
+    "description": "Assert stdout contains a heredoc literal's content"
   },
   "Stdout empty": {
     "prefix": "stdout-empty",
@@ -107,35 +116,44 @@
     ],
     "description": "Assert stdout is empty"
   },
-  "Stdout contents_equals": {
-    "prefix": "stdout-contents-equals",
+  "Stdout bytes equals": {
+    "prefix": "stdout-bytes-equals",
     "body": [
-      "stdout contents_equals <\"${1:path}\">"
+      "stdout bytes equals <\"${1:path}\">"
     ],
     "description": "Assert stdout is byte-for-byte equal to a workspace file (use @\"...\" for a fixture reference)"
   },
-  "Stdout text_equals": {
+  "Stdout text equals": {
     "prefix": "stdout-text-equals",
     "body": [
-      "stdout text_equals \"${1:text}\""
+      "stdout text equals \"${1:text}\""
     ],
     "description": "Assert stdout is byte-for-byte equal to inline text"
   },
-  "Stdout text_equals (heredoc)": {
+  "Stdout text equals (heredoc)": {
     "prefix": "stdout-text-equals-heredoc",
     "body": [
-      "stdout text_equals ```",
+      "stdout text equals ```",
       "\t${1:content}",
       "```"
     ],
     "description": "Assert stdout is byte-for-byte equal to a heredoc literal's content"
   },
-  "Stderr contains": {
-    "prefix": "stderr-contains",
+  "Stderr text contains": {
+    "prefix": "stderr-text-contains",
     "body": [
-      "stderr contains \"${1:text}\""
+      "stderr text contains \"${1:text}\""
     ],
     "description": "Assert stderr contains the given text"
+  },
+  "Stderr text contains (heredoc)": {
+    "prefix": "stderr-text-contains-heredoc",
+    "body": [
+      "stderr text contains ```",
+      "\t${1:content}",
+      "```"
+    ],
+    "description": "Assert stderr contains a heredoc literal's content"
   },
   "Stderr empty": {
     "prefix": "stderr-empty",
@@ -144,24 +162,24 @@
     ],
     "description": "Assert stderr is empty"
   },
-  "Stderr contents_equals": {
-    "prefix": "stderr-contents-equals",
+  "Stderr bytes equals": {
+    "prefix": "stderr-bytes-equals",
     "body": [
-      "stderr contents_equals <\"${1:path}\">"
+      "stderr bytes equals <\"${1:path}\">"
     ],
     "description": "Assert stderr is byte-for-byte equal to a workspace file (use @\"...\" for a fixture reference)"
   },
-  "Stderr text_equals": {
+  "Stderr text equals": {
     "prefix": "stderr-text-equals",
     "body": [
-      "stderr text_equals \"${1:text}\""
+      "stderr text equals \"${1:text}\""
     ],
     "description": "Assert stderr is byte-for-byte equal to inline text"
   },
-  "Stderr text_equals (heredoc)": {
+  "Stderr text equals (heredoc)": {
     "prefix": "stderr-text-equals-heredoc",
     "body": [
-      "stderr text_equals ```",
+      "stderr text equals ```",
       "\t${1:content}",
       "```"
     ],
@@ -174,40 +192,40 @@
     ],
     "description": "Assert a file exists"
   },
-  "File contains": {
-    "prefix": "file-contains",
+  "File text contains": {
+    "prefix": "file-text-contains",
     "body": [
-      "file <\"${1:path}\"> contains \"${2:text}\""
+      "file <\"${1:path}\"> text contains \"${2:text}\""
     ],
     "description": "Assert a file contains the given text"
   },
-  "File contains (heredoc)": {
-    "prefix": "file-contains-heredoc",
+  "File text contains (heredoc)": {
+    "prefix": "file-text-contains-heredoc",
     "body": [
-      "file <\"${1:path}\"> contains ```",
+      "file <\"${1:path}\"> text contains ```",
       "\t${2:content}",
       "```"
     ],
     "description": "Assert a file contains a heredoc literal's content"
   },
-  "File contents_equals": {
-    "prefix": "file-contents-equals",
+  "File bytes equals": {
+    "prefix": "file-bytes-equals",
     "body": [
-      "file <\"${1:path}\"> contents_equals <\"${2:path}\">"
+      "file <\"${1:path}\"> bytes equals <\"${2:path}\">"
     ],
     "description": "Assert a file is byte-for-byte equal to a workspace file (use @\"...\" for a fixture reference)"
   },
-  "File text_equals": {
+  "File text equals": {
     "prefix": "file-text-equals",
     "body": [
-      "file <\"${1:path}\"> text_equals \"${2:text}\""
+      "file <\"${1:path}\"> text equals \"${2:text}\""
     ],
     "description": "Assert a file is byte-for-byte equal to inline text"
   },
-  "File text_equals (heredoc)": {
+  "File text equals (heredoc)": {
     "prefix": "file-text-equals-heredoc",
     "body": [
-      "file <\"${1:path}\"> text_equals ```",
+      "file <\"${1:path}\"> text equals ```",
       "\t${2:content}",
       "```"
     ],
@@ -266,6 +284,6 @@
     "body": [
       "@\"${1:path}\""
     ],
-    "description": "Fixture reference literal (test-definition-side file reference, contents_equals only)"
+    "description": "Fixture reference literal (test-definition-side file reference, bytes equals only)"
   }
 }

@@ -3,6 +3,6 @@ case "write literal ampersands and escaped markers" {
   let tag <- stdout_line
   write <"escaped.txt"> &"a \& b \&{tag} &{tag}\n"
   assert {
-    file <"escaped.txt"> text_equals &"a \& b \&{tag} &{tag}\n"
+    file <"escaped.txt"> text equals &"a \& b \&{tag} &{tag}\n"
   }
 }

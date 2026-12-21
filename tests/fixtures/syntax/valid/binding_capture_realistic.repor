@@ -6,7 +6,7 @@ case "reuse a resolved revision" {
   let resolved_revision <- stdout_line
   write <"revision.txt"> &resolved_revision
   assert {
-    file <"revision.txt"> text_equals &resolved_revision
-    stdout contains &resolved_revision
+    file <"revision.txt"> text equals &resolved_revision
+    stdout text contains &resolved_revision
   }
 }

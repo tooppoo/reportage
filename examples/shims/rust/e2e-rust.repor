@@ -4,7 +4,7 @@ case "sample-rust without arguments" {
 
   assert {
     exit 1
-    stdout contains "Unknown command"
+    stdout text contains "Unknown command"
     stderr empty
   }
 }
@@ -14,7 +14,7 @@ case "sample-rust with arguments" {
 
   assert {
     exit 2
-    stdout contains "sample: Unknown command"
+    stdout text contains "sample: Unknown command"
     stderr empty
   }
 }
@@ -24,7 +24,7 @@ case "sample-rust with greet 'hello'" {
 
   assert {
     exit 0
-    stdout contains "Hello, World!"
+    stdout text contains "Hello, World!"
     stderr empty
   }
 }
@@ -34,7 +34,7 @@ case "sample-rust with greet 'goodbye'" {
 
   assert {
     exit 0
-    stdout contains "Goodbye, World!"
+    stdout text contains "Goodbye, World!"
     stderr empty
   }
 }
@@ -44,7 +44,7 @@ case "sample-rust with greet 'fizzbuzz'" {
 
   assert {
     exit 2
-    stdout contains "sample: Unknown command"
+    stdout text contains "sample: Unknown command"
     stderr empty
   }
 }

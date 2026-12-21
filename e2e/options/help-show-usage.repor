@@ -4,9 +4,9 @@ case "with --help" {
 
   assert {
     exit 0
-    stdout contains "Usage: reportage [OPTIONS] [SUBCOMMAND]..."
+    stdout text contains "Usage: reportage [OPTIONS] [SUBCOMMAND]..."
     not {
-      stdout contains "--debug-run-id"
+      stdout text contains "--debug-run-id"
     }
   }
 }
@@ -18,8 +18,8 @@ case "--help points to the reference discovery command" {
 
   assert {
     exit 0
-    stdout contains "Run `reportage references` to list versioned documentation URLs."
-    stdout contains "Run `reportage references --format=json` for a machine-readable reference index."
+    stdout text contains "Run `reportage references` to list versioned documentation URLs."
+    stdout text contains "Run `reportage references --format=json` for a machine-readable reference index."
   }
 }
 
@@ -35,10 +35,10 @@ case "--help advertises both documentation generation subcommands" {
 
   assert {
     exit 0
-    stdout contains "docs            Generate documentation for a product"
-    stdout contains "docs-reportage  Generate Reportage-source documentation"
+    stdout text contains "docs            Generate documentation for a product"
+    stdout text contains "docs-reportage  Generate Reportage-source documentation"
     not {
-      stdout contains "Reserved for a future documentation generation command"
+      stdout text contains "Reserved for a future documentation generation command"
     }
   }
 }

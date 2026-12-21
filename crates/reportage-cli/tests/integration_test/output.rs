@@ -255,7 +255,7 @@ case "greets" {
   $ echo hello
   assert {
     exit 0
-    stdout contains "hello"
+    stdout text contains "hello"
   }
 }
 "#,

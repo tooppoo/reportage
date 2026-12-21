@@ -10,9 +10,9 @@ case "an interpolated string literal embeds a binding in expected text" {
   write <"lock.json"> &"{\"resolved_revision\": \"&{revision}\"}\n"
   assert {
     exit 0
-    file <"lock.json"> contains &"\"resolved_revision\": \"&{revision}\""
-    file <"lock.json"> text_equals &"{\"resolved_revision\": \"&{revision}\"}\n"
-    stdout contains &"&{revision}"
+    file <"lock.json"> text contains &"\"resolved_revision\": \"&{revision}\""
+    file <"lock.json"> text equals &"{\"resolved_revision\": \"&{revision}\"}\n"
+    stdout text contains &"&{revision}"
   }
 }
 
@@ -26,7 +26,7 @@ case "an interpolated heredoc literal renders a file from a binding" {
     ```
   assert {
     exit 0
-    file <"config.kdl"> text_equals &```
+    file <"config.kdl"> text equals &```
       provider {
         url "&{source_url}"
       }
@@ -39,7 +39,7 @@ case "the same binding can be referenced more than once in one literal" {
   let tag <- stdout_line
   write <"repeated.txt"> &"&{tag}-&{tag}"
   assert {
-    file <"repeated.txt"> text_equals "v1-v1"
+    file <"repeated.txt"> text equals "v1-v1"
   }
 }
 
@@ -50,7 +50,7 @@ case "several bindings can be referenced in one literal" {
   let second <- stdout_line
   write <"pair.txt"> &"&{first}/&{second}"
   assert {
-    file <"pair.txt"> text_equals "alpha/beta"
+    file <"pair.txt"> text equals "alpha/beta"
   }
 }
 
@@ -59,7 +59,7 @@ case "an empty binding value interpolates to nothing" {
   let empty <- stdout
   write <"empty.txt"> &"[&{empty}]"
   assert {
-    file <"empty.txt"> text_equals "[]"
+    file <"empty.txt"> text equals "[]"
   }
 }
 
@@ -72,7 +72,7 @@ case "a multi-line binding value is inserted exactly, without automatic indentat
     end
     ```
   assert {
-    file <"block.txt"> text_equals ```
+    file <"block.txt"> text equals ```
       start
         first
       second
@@ -87,7 +87,7 @@ case "a binding value that looks like a binding reference is not interpolated ag
   let literal_looking <- stdout_line
   write <"recursive.txt"> &"&{literal_looking}"
   assert {
-    file <"recursive.txt"> text_equals "x&{tag}y"
+    file <"recursive.txt"> text equals "x&{tag}y"
   }
 }
 
@@ -96,7 +96,7 @@ case "a binding value that looks like an escape sequence is not reinterpreted" {
   let path <- stdout_line
   write <"escape-like.txt"> &"&{path}"
   assert {
-    file <"escape-like.txt"> text_equals "C:\\temp\\new"
+    file <"escape-like.txt"> text equals "C:\\temp\\new"
   }
 }
 
@@ -108,8 +108,8 @@ case "an escaped ampersand is literal text in both interpolated forms" {
     a \& b \&{tag} &{tag}
     ```
   assert {
-    file <"escaped-string.txt"> text_equals "a & b &{tag} v1"
-    file <"escaped-heredoc.txt"> text_equals ```
+    file <"escaped-string.txt"> text equals "a & b &{tag} v1"
+    file <"escaped-heredoc.txt"> text equals ```
       a & b &{tag} v1
       ```
   }
@@ -124,7 +124,7 @@ case "an interpolated heredoc keeps every other backslash literal" {
     \\\&{tag}
     ```
   assert {
-    file <"backslashes.txt"> text_equals ```
+    file <"backslashes.txt"> text equals ```
       \d+ C:\temp
       \v1
       \&{tag}
@@ -140,10 +140,10 @@ case "a raw literal never interpolates a binding reference" {
     echo "&{tag}"
     ```
   assert {
-    file <"raw-string.txt"> text_equals "&{tag}"
-    file <"raw-heredoc.txt"> contains "&{tag}"
+    file <"raw-string.txt"> text equals "&{tag}"
+    file <"raw-heredoc.txt"> text contains "&{tag}"
     not {
-      file <"raw-string.txt"> contains "v1"
+      file <"raw-string.txt"> text contains "v1"
     }
   }
 }
@@ -154,7 +154,7 @@ case "an interpolated expectation still fails when the evidence does not match" 
       $ printf 'abc123\n'
       let revision <- stdout_line
       assert {
-        stdout contains &"missing-&{revision}"
+        stdout text contains &"missing-&{revision}"
       }
     }
     ```
@@ -173,7 +173,7 @@ case "an interpolated expectation is still evaluated after a failing target comm
       let message <- stderr_line
       assert {
         exit 7
-        stderr contains &"[&{message}]"
+        stderr text contains &"[&{message}]"
       }
     }
     ```
@@ -190,7 +190,7 @@ case "a failing target command whose interpolated expectation matches is a pass"
   let message <- stderr_line
   assert {
     exit 7
-    stderr contains &"&{message}"
+    stderr text contains &"&{message}"
   }
 }
 
@@ -199,7 +199,7 @@ case "an undefined binding inside an interpolated literal is a script error" {
     case "undefined binding reference" {
       $ true
       assert {
-        stdout contains &"&{never_declared}"
+        stdout text contains &"&{never_declared}"
       }
     }
     ```
@@ -208,7 +208,7 @@ case "an undefined binding inside an interpolated literal is a script error" {
 
   assert {
     exit 2
-    stderr contains "semantic.binding.undefined"
+    stderr text contains "semantic.binding.undefined"
   }
 }
 
@@ -217,7 +217,7 @@ case "an unescaped ampersand in an interpolated literal is a script error" {
     case "reserved ampersand" {
       $ true
       assert {
-        stdout contains &"a & b"
+        stdout text contains &"a & b"
       }
     }
     ```
@@ -226,7 +226,7 @@ case "an unescaped ampersand in an interpolated literal is a script error" {
 
   assert {
     exit 2
-    stderr contains "parse.interpolated_text.malformed_marker"
+    stderr text contains "parse.interpolated_text.malformed_marker"
   }
 }
 
@@ -235,7 +235,7 @@ case "an unterminated binding reference is a script error" {
     case "unterminated reference" {
       $ true
       assert {
-        stdout contains &"&{revision"
+        stdout text contains &"&{revision"
       }
     }
     ```
@@ -244,7 +244,7 @@ case "an unterminated binding reference is a script error" {
 
   assert {
     exit 2
-    stderr contains "parse.interpolated_text.unterminated_reference"
+    stderr text contains "parse.interpolated_text.unterminated_reference"
   }
 }
 
@@ -253,7 +253,7 @@ case "an empty binding name is a script error" {
     case "empty binding name" {
       $ true
       assert {
-        stdout contains &"&{}"
+        stdout text contains &"&{}"
       }
     }
     ```
@@ -262,7 +262,7 @@ case "an empty binding name is a script error" {
 
   assert {
     exit 2
-    stderr contains "parse.interpolated_text.empty_binding_name"
+    stderr text contains "parse.interpolated_text.empty_binding_name"
   }
 }
 
@@ -285,7 +285,7 @@ case "a before_each write cannot reference a case body binding" {
 
   assert {
     exit 2
-    stderr contains "semantic.binding.undefined"
+    stderr text contains "semantic.binding.undefined"
   }
 }
 
@@ -296,7 +296,7 @@ case "a failing interpolated assertion names the literal instead of quoting it" 
       let revision <- stdout_line
       write <"actual.txt"> "totally different"
       assert {
-        file <"actual.txt"> text_equals &"expected-&{revision}"
+        file <"actual.txt"> text equals &"expected-&{revision}"
       }
     }
     ```
@@ -305,7 +305,7 @@ case "a failing interpolated assertion names the literal instead of quoting it" 
 
   assert {
     exit 1
-    stderr contains "<interpolated string literal at line 6 referencing &revision>"
+    stderr text contains "<interpolated string literal at line 6 referencing &revision>"
   }
 }
 
@@ -325,7 +325,7 @@ case "a failing interpolated comparison still emits its bounded mismatch context
       let revision <- stdout_line
       write <"actual.txt"> "totally different"
       assert {
-        file <"actual.txt"> text_equals &"expected-&{revision}"
+        file <"actual.txt"> text equals &"expected-&{revision}"
       }
     }
     ```
@@ -334,6 +334,6 @@ case "a failing interpolated comparison still emits its bounded mismatch context
 
   assert {
     exit 1
-    stderr contains "expected-abc123"
+    stderr text contains "expected-abc123"
   }
 }

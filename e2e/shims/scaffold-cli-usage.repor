@@ -3,7 +3,7 @@ case "bare 'shim' without a further subcommand fails as a CLI usage error" {
 
   assert {
     exit 4
-    stderr contains "Usage: reportage shim <COMMAND>"
+    stderr text contains "Usage: reportage shim <COMMAND>"
   }
 }
 
@@ -12,8 +12,8 @@ case "'shim' with an unrecognized subcommand fails as a CLI usage error, showing
 
   assert {
     exit 4
-    stderr contains "error: unrecognized subcommand 'bogus-subcommand'"
-    stderr contains "Usage: reportage shim <COMMAND>"
+    stderr text contains "error: unrecognized subcommand 'bogus-subcommand'"
+    stderr text contains "Usage: reportage shim <COMMAND>"
   }
 }
 
@@ -22,7 +22,7 @@ case "'shim scaffold' with an unrecognized flag fails as a CLI usage error, show
 
   assert {
     exit 4
-    stderr contains "error: unexpected argument '--bogus-flag' found"
-    stderr contains "Usage: reportage shim scaffold"
+    stderr text contains "error: unexpected argument '--bogus-flag' found"
+    stderr text contains "Usage: reportage shim scaffold"
   }
 }

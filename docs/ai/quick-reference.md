@@ -13,7 +13,7 @@ case "always pass" {
 }
 ```
 
-A module is one or more `case "<name>" { ... }` blocks. Inside a case, an action (`$ <command>`) precedes an `assert { }` block, which contains one or more expectation expressions (`exit <code>`, `stdout empty`, `stdout contains <string>`, `stderr empty`, `stderr contains <string>`, file/dir assertions, and more).
+A module is one or more `case "<name>" { ... }` blocks. Inside a case, an action (`$ <command>`) precedes an `assert { }` block, which contains one or more expectation expressions (`exit <code>`, `stdout empty`, `stdout text contains <text>`, `stdout text equals <text>`, `stdout bytes equals <file>`, the same for `stderr` and `file <"path">`, dir assertions, and more).
 
 ## Where the rest of the syntax lives
 

@@ -170,4 +170,4 @@ fn logical_composition_wrapping_process_expectation_at_initial_checkpoint_is_scr
     assert!(matches!(result.cases[0].status, CaseStatus::ScriptError(_)));
 }
 
-// ─── `contents_equals` comparison evaluation (#87) ─────────────────────
+// ─── `bytes equals` comparison evaluation (#87) ─────────────────────

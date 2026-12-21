@@ -8,16 +8,16 @@ case "exercises file, dir, text, empty, and logical expectation shapes" {
   $ cat data.txt
   assert {
     exit 0
-    stdout contains "hello"
+    stdout text contains "hello"
     stderr empty
-    stdout text_equals ```
+    stdout text equals ```
     hello
     world
     ```
-    stderr text_equals ""
+    stderr text equals ""
     file <"data.txt"> exists
-    file <"data.txt"> contains "world"
-    file <"data.txt"> text_equals ```
+    file <"data.txt"> text contains "world"
+    file <"data.txt"> text equals ```
     hello
     world
     ```
@@ -28,7 +28,7 @@ case "exercises file, dir, text, empty, and logical expectation shapes" {
     }
     all {
       exit 0
-      stdout contains "world"
+      stdout text contains "world"
     }
     any {
       exit 1
@@ -43,7 +43,7 @@ case "a failing logical composition is attributed a diagnostic only at the compo
   assert {
     all {
       exit 0
-      stdout contains "absent"
+      stdout text contains "absent"
     }
   }
 }

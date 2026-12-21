@@ -76,7 +76,7 @@ Invalid UTF-8 and multi-line `_line` input are runtime step errors.
 
 A binding is visible only after its declaration and through the end of that concrete case.
 Declarations are immutable, cannot be repeated, do not cross case boundaries, and are not exported to shell actions.
-The `&name` form passes the complete typed value to `write` content and to `contains` or `text_equals` expected-text positions for file, stdout, and stderr assertions.
+The `&name` form passes the complete typed value to `write` content and to `text contains` or `text equals` expected-text positions for file, stdout, and stderr assertions.
 It is a direct reference, not interpolation or shell expansion.
 
 The parser validates duplicate declarations, undefined references, use before declaration, and capture before the first action before executing the case.
@@ -117,7 +117,7 @@ FileContentReference = WorkspacePath | FixtureReference
 - A **`TextValue`** is text content: something to write, or something to compare against. See "Text literal" below.
 - A **`WorkspacePath`** is a filesystem path resolved against the current concrete case's workspace root — the subject of `file` / `dir` checkpoints and the output path of `write`.
 - A **`FixtureReference`** refers to a static fixture / snapshot file near the `*.repor` file itself, resolved relative to that file's directory (see "Fixture reference value" below).
-- A **`FileContentReference`** is a reference that provides expected file content: a `WorkspacePath` or a `FixtureReference`. It is the expected-value category for `file <"path"> contents_equals` and `stdout` / `stderr contents_equals`.
+- A **`FileContentReference`** is a reference that provides expected file content: a `WorkspacePath` or a `FixtureReference`. It is the expected-value category for `file <"path"> bytes equals` and `stdout` / `stderr bytes equals`.
 
 There is **no implicit conversion** between these domains: a `TextValue` never converts to a `WorkspacePath` or `FixtureReference`, and vice versa. A `WorkspacePath` and a `FixtureReference` may hold the same string data internally, but they are distinct semantic types.
 
@@ -136,14 +136,14 @@ file "out.txt" exists
 Conversely, a `WorkspacePath` in a text position:
 
 ```reportage
-stdout contains <"expected.stdout">
+stdout text contains <"expected.stdout">
 ```
 
 ```text
-`stdout contains` expected text requires a TextValue, but <"expected.stdout"> is a WorkspacePath; use "expected.stdout" instead
+`stdout text contains` expected text requires a TextValue, but <"expected.stdout"> is a WorkspacePath; use a string literal or heredoc literal (e.g. "expected.stdout") instead
 ```
 
-The suggested replacement only names forms the position's grammar actually accepts: `write` content and `file contains` expected text suggest "a string literal or heredoc literal", while `stdout contains` / `stderr contains` — whose grammar only wires up the string literal form in v0 — suggest just the string literal, so following the suggestion can never itself produce a syntax error.
+The suggested replacement only names forms the position's grammar actually accepts, so following it can never itself produce a syntax error. Every `TextValue` position accepts both a string literal and a heredoc literal, and its suggestion names both.
 
 Literal kind validation and value validation are separate layers: `<"">`, `<"/abs">`, and `<"../up">` are correctly-kinded workspace path literals whose unescaped values still fail the existing workspace path policy (`semantic.workspace_path.*`). The inner quoted content of `<"...">` reuses the string literal escape rules; the workspace path policy applies to the value after unescaping.
 
@@ -155,7 +155,7 @@ The v0 constructs that take a path take a `WorkspacePath`:
 write <WorkspacePath> <TextValue>
 
 file <WorkspacePath> exists
-file <WorkspacePath> contains <TextValue>
+file <WorkspacePath> text contains <TextValue>
 
 dir <WorkspacePath> exists
 dir <WorkspacePath> contains <existing-dir-contains-expected>
@@ -165,51 +165,46 @@ dir <WorkspacePath> contains <existing-dir-contains-expected>
 
 The `file` / `dir` checkpoint subject accepts a `WorkspacePath` **only** — never a `FixtureReference`. A fixture reference will be usable as expected content (`FileContentReference`), not as a checkpoint subject: assertions observe the workspace under test, while fixtures supply what to compare it against.
 
-### `text_equals` and `contents_equals` positions
+### Content expectations: `text` and `bytes`
 
-`text_equals` and `contents_equals` follow these type rules:
+An expectation that compares a subject's content names, after the subject, the representation the content is compared in and then an operation of that representation:
 
 ```text
-file <WorkspacePath> text_equals <TextValue>
-file <WorkspacePath> contents_equals <FileContentReference>
-
-stdout contains <TextValue>
-stdout text_equals <TextValue>
-stdout contents_equals <FileContentReference>
-
-stderr contains <TextValue>
-stderr text_equals <TextValue>
-stderr contents_equals <FileContentReference>
+<subject> text equals <TextValue>
+<subject> text contains <TextValue>
+<subject> bytes equals <FileContentReference>
 ```
 
-`contents_equals` takes a `FileContentReference` as its expected value uniformly, regardless of subject — a reader who sees `contents_equals` always knows the expected side is `<"...">` or `@"..."`. `text_equals`, like `contains`, always takes a `TextValue`, uniformly across `file` / `stdout` / `stderr`.
+`<subject>` is `stdout`, `stderr`, or `file <WorkspacePath>`. Every subject accepts every form above, and no other pair of representation and operation exists: there is no `bytes contains`, and an operation is never written without its representation.
 
-Both positions share parsing, AST construction, and literal-kind validation (so a wrong-kind literal, e.g. `file <"out.txt"> text_equals @"expected.txt"` or `stdout text_equals <"expected.txt">`, is already a `semantic.literal.kind_mismatch`), and `contents_equals` additionally shares the fixture reference resolution/materialization mechanism described below. `contents_equals` evaluation and `text_equals` evaluation (both the string-literal and heredoc-literal forms) are implemented for `file`, `stdout`, and `stderr`.
+`bytes equals` takes a `FileContentReference` as its expected value uniformly, regardless of subject — a reader who sees `bytes equals` always knows the expected side is `<"...">` or `@"..."`. `text equals` and `text contains` always take a `TextValue`.
 
-See [ADR: Workspace Path Literal Syntax](../adr/20260706T160000Z_workspace-path-literal-syntax.md) for why the surface syntaxes are separated rather than contextually typed, [ADR: Fixture Reference Value Syntax](../adr/20260706T170000Z_fixture-reference-value-syntax.md) for the fixture reference literal itself, [ADR: `contents_equals` Comparison Evaluation](../adr/20260707T012055Z_contents-equals-evaluation.md) for `contents_equals`'s comparison semantics and diagnostics, [ADR: `text_equals` Evaluation](../adr/20260708T045332Z_text-equals-evaluation.md) for `text_equals`'s comparison semantics and diagnostics, and [ADR: `stdout` / `stderr` `text_equals` Evaluation](../adr/20260710T100918Z_output-text-equals-evaluation.md) for the captured-stream forms.
+All three share literal-kind validation (so a wrong-kind literal, e.g. `file <"out.txt"> text equals @"expected.txt"` or `stdout text equals <"expected.txt">`, is already a `semantic.literal.kind_mismatch`), and `bytes equals` additionally shares the fixture reference resolution/materialization mechanism described below.
 
-### `contents_equals` comparison semantics
+See [ADR: Workspace Path Literal Syntax](../adr/20260706T160000Z_workspace-path-literal-syntax.md) for why the surface syntaxes are separated rather than contextually typed, [ADR: Fixture Reference Value Syntax](../adr/20260706T170000Z_fixture-reference-value-syntax.md) for the fixture reference literal itself, [ADR: `contents_equals` Comparison Evaluation](../adr/20260707T012055Z_contents-equals-evaluation.md) for `bytes equals`'s comparison semantics and diagnostics, [ADR: `text_equals` Evaluation](../adr/20260708T045332Z_text-equals-evaluation.md) for `text equals`'s comparison semantics and diagnostics, [ADR: `stdout` / `stderr` `text_equals` Evaluation](../adr/20260710T100918Z_output-text-equals-evaluation.md) for the captured-stream forms, and [ADR: `representation × operation` syntax for content expectations](../adr/20261221T063558Z_representation-operation-syntax.md) for the shape of the syntax.
 
-`contents_equals` compares actual and expected bytes byte-for-byte. No normalization is ever applied: trailing newlines, CRLF vs. LF, leading/trailing whitespace, and Unicode normalization all participate in the comparison exactly as captured. Two empty inputs are equal.
+### `bytes equals` comparison semantics
+
+`bytes equals` compares actual and expected bytes byte-for-byte. No normalization is ever applied: trailing newlines, CRLF vs. LF, leading/trailing whitespace, and Unicode normalization all participate in the comparison exactly as captured. Two empty inputs are equal.
 
 The actual side and the expected side are classified differently when either cannot be read, because one names the subject under test and the other names the test definition's own expected value:
 
 - **Actual side** (`file`'s subject; `stdout` / `stderr`'s captured bytes): a missing, non-regular-file, or unreadable actual `file` is an **assertion failure** — the subject under test did not produce the expected output. `stdout` / `stderr` have no such failure mode; captured output is always available once an action has run.
-- **Expected side** (`contents_equals`'s `FileContentReference` operand): a missing, non-regular-file, or unreadable expected `WorkspacePath` is a **test-definition error** (`CaseStatus::ScriptError`, exit code 2, `semantic.file_contents_reference.*`), not an assertion failure — the expected value itself could not be sourced. An unresolvable `FixtureReference` is classified the same way, using the existing `semantic.fixture_reference.*` codes (see "Fixture reference value" below). A `contents_equals` expected-value error nested inside a `not` / `all` / `any` composition aborts the whole case immediately, exactly like a bare (non-composed) one — it is never swallowed as an ordinary failing child.
+- **Expected side** (`bytes equals`'s `FileContentReference` operand): a missing, non-regular-file, or unreadable expected `WorkspacePath` is a **test-definition error** (`CaseStatus::ScriptError`, exit code 2, `semantic.file_contents_reference.*`), not an assertion failure — the expected value itself could not be sourced. An unresolvable `FixtureReference` is classified the same way, using the existing `semantic.fixture_reference.*` codes (see "Fixture reference value" below). A `bytes equals` expected-value error nested inside a `not` / `all` / `any` composition aborts the whole case immediately, exactly like a bare (non-composed) one — it is never swallowed as an ordinary failing child.
 
 A mismatch's diagnostic is bounded: CLI stdout/stderr (`--format=json` and the human renderer) never print the full actual/expected bytes, only the actual/expected byte lengths, the first differing byte offset, the byte-line number it falls on (LF-delimited, CRLF not normalized), and an escaped, size-capped context window around it (falling back from line-context to a fixed byte window for a huge single line or binary-like content). Persisting the full mismatch bytes as run evidence is not required; the `.reportage/runs/<id>/result.json` artifact records only the same bounded mismatch information (actual/expected byte lengths, first-diff offset and line, escaped context windows) and never embeds the full actual/expected bytes — raw byte evidence is stored as separate artifact files and referenced by `artifactRef` / `sizeBytes` / `sha256` (see [ADR: Artifact Run Result as Canonical Manifest](../adr/20260708T130500Z_artifact-run-result-canonical-manifest.md)).
 
-### `text_equals` comparison semantics
+### `text equals` comparison semantics
 
-`text_equals` resolves its `<text_literal>` operand (a string literal or a heredoc literal) to a `TextValue`, encodes that `TextValue` as UTF-8 bytes, and compares those bytes against the actual side's bytes byte-for-byte, reusing exactly the same comparison and diagnostic machinery `contents_equals` uses. The actual side is the actual file's bytes for `file`, and the captured stream's raw bytes for `stdout` / `stderr`. No normalization is ever applied, for the same reasons given above. String literal and heredoc literal are transparent to this comparison: the same text written either way compares identically, because both resolve to the same `TextValue` before comparison ever runs (see [ADR: Heredoc Literal and Text Value](../adr/20260706T104151Z_heredoc-literal-and-text-value.md)).
+`text equals` resolves its `<text_literal>` operand (a string literal or a heredoc literal) to a `TextValue`, encodes that `TextValue` as UTF-8 bytes, and compares those bytes against the actual side's bytes byte-for-byte, reusing exactly the same comparison and diagnostic machinery `bytes equals` uses. The actual side is the actual file's bytes for `file`, and the captured stream's raw bytes for `stdout` / `stderr`. No normalization is ever applied, for the same reasons given above. String literal and heredoc literal are transparent to this comparison: the same text written either way compares identically, because both resolve to the same `TextValue` before comparison ever runs (see [ADR: Heredoc Literal and Text Value](../adr/20260706T104151Z_heredoc-literal-and-text-value.md)).
 
-Unlike `contents_equals`, `text_equals` has only one failure classification to make, not two: its expected value is always an inline `TextValue` already present in the parsed script, so there is nothing to resolve and no expected-side test-definition error is possible. The **actual side** of `file` is classified exactly like `contents_equals`'s actual side: a missing, non-regular-file, or unreadable actual `file` is an **assertion failure**, using its own `assertion.file.text_equals.actual_*` codes. A byte mismatch is likewise an assertion failure (`assertion.file.text_equals.mismatch` / `assertion.stdout.text_equals.mismatch` / `assertion.stderr.text_equals.mismatch`), with the same bounded, escaped diagnostic `contents_equals` produces. `stdout` / `stderr` have no actual-side `actual_*` failure modes: captured output is always available once an action has run, exactly as for `stdout` / `stderr contents_equals`.
+Unlike `bytes equals`, `text equals` has only one failure classification to make, not two: its expected value is always an inline `TextValue` already present in the parsed script, so there is nothing to resolve and no expected-side test-definition error is possible. The **actual side** of `file` is classified exactly like `bytes equals`'s actual side: a missing, non-regular-file, or unreadable actual `file` is an **assertion failure**, using its own `assertion.file.text.equals.actual_*` codes. A byte mismatch is likewise an assertion failure (`assertion.file.text.equals.mismatch` / `assertion.stdout.text.equals.mismatch` / `assertion.stderr.text.equals.mismatch`), with the same bounded, escaped diagnostic `bytes equals` produces. `stdout` / `stderr` have no actual-side `actual_*` failure modes: captured output is always available once an action has run, exactly as for `stdout` / `stderr bytes equals`.
 
 Diagnostic presentation, not comparison semantics, may differ by which literal form produced the expected `TextValue`: a mismatch's subject description renders a string literal compactly (the literal text itself) and a heredoc literal as a plain label, since the bounded mismatch context already carries a line number and an escaped window for either form. See [ADR: `text_equals` Evaluation](../adr/20260708T045332Z_text-equals-evaluation.md) and [ADR: `stdout` / `stderr` `text_equals` Evaluation](../adr/20260710T100918Z_output-text-equals-evaluation.md).
 
 ### Fixture reference value
 
-A `FixtureReference` (`@"<path>"`) names a static snapshot / fixture file kept alongside the referencing `*.repor` source file, for use as expected file contents in an assertion. It is only ever valid in a `FileContentsReference` expected position (`contents_equals`); everywhere else, including a `file` / `dir` checkpoint subject, `text_equals`, `write`, or a `*.repor` context outside any assertion block (e.g. an action line), it is rejected — either as a `semantic.literal.kind_mismatch` (a wrong-kind literal in a real argument position) or, for an action line, not interpreted as a fixture reference at all: `$ cat @"expected.json"` passes `@"expected.json"` to the shell verbatim, since Reportage never parses action bodies for embedded literals.
+A `FixtureReference` (`@"<path>"`) names a static snapshot / fixture file kept alongside the referencing `*.repor` source file, for use as expected file contents in an assertion. It is only ever valid in a `FileContentsReference` expected position (`bytes equals`); everywhere else, including a `file` / `dir` checkpoint subject, `text equals`, `write`, or a `*.repor` context outside any assertion block (e.g. an action line), it is rejected — either as a `semantic.literal.kind_mismatch` (a wrong-kind literal in a real argument position) or, for an action line, not interpreted as a fixture reference at all: `$ cat @"expected.json"` passes `@"expected.json"` to the shell verbatim, since Reportage never parses action bodies for embedded literals.
 
 **Path resolution.** A fixture path resolves relative to the directory containing the referencing `*.repor` file — never the repository root, and never the case workspace. `@"expected.json"` next to `cases/cli-json/run.repor` resolves to `cases/cli-json/expected.json`, regardless of where the suite is invoked from.
 
@@ -221,12 +216,12 @@ A `FixtureReference` (`@"<path>"`) names a static snapshot / fixture file kept a
 
 ## Text literal
 
-A `text_literal` is the syntax category `string literal | heredoc literal` — the two interchangeable ways v0 accepts multi-purpose text. Both a `write` step's content and a `file ... contains` expectation's expected text are written as a `text_literal`.
+A `text_literal` is the syntax category `string literal | heredoc literal` — the two interchangeable ways v0 accepts multi-purpose text. A `write` step's content and the expected text of `text equals` and `text contains` are written as a `text_literal`.
 
 - A **string literal** is an ordinary `"..."` string, subject to v0's escape rules (`\\`, `\"`, `\n`, `\t`; no raw newlines). See [ADR: String Literal Escape Sequences](../adr/20260701T214658Z_string-literal-escape-sequences.md).
 - A **heredoc literal** is a dedented, fenced ` ``` ... ``` ` block, introduced for the `write` step and now reusable wherever a `text_literal` is accepted. See "Heredoc literal" below for its grammar, and [ADR: Heredoc Literal and TextValue](../adr/20260706T104151Z_heredoc-literal-and-text-value.md) for why this construct is named "heredoc literal" (superseding the earlier internal names "fenced raw text block" / "fenced text literal") and how it relates to `text_literal`.
 
-Both forms resolve to the same `TextValue` at the semantic level: a `write` step writes a `TextValue`'s UTF-8 bytes to a file, and a `file ... contains` expectation checks whether a `TextValue`'s UTF-8 bytes occur as a substring of a file's bytes. Neither `write` nor `file ... contains` branches on which literal form produced the `TextValue` — the two forms are chosen for readability (a heredoc literal avoids `\n`-escaping multi-line content), not for any difference in runtime behavior.
+Both forms resolve to the same `TextValue` at the semantic level: a `write` step writes a `TextValue`'s UTF-8 bytes to a file, and a `text contains` expectation checks whether a `TextValue`'s UTF-8 bytes occur as a substring of its subject's bytes. None of these positions branches on which literal form produced the `TextValue` — the two forms are chosen for readability (a heredoc literal avoids `\n`-escaping multi-line content), not for any difference in runtime behavior.
 
 ### Heredoc literal
 
@@ -261,7 +256,7 @@ A `TextValue` argument position accepts one **text value expression**, which is 
 
 All three resolve to a `TextValue` before a consumer sees them, so `write` and every text matcher behave identically regardless of which form produced the value. Which form was written is retained for diagnostics and artifacts only.
 
-Positions differ in one respect: whether they accept the heredoc forms as well as the inline ones. `stdout contains` and `stderr contains` accept the inline forms only; `write` content, `file ... contains`, and every `text_equals` accept both. `contents_equals` takes a `FileContentsReference`, not a `TextValue`, so no text value expression is accepted there. See [Syntax reference](syntax.md) — `inline_text_value_expression` / `heredoc_text_value_expression`, and [ADR: Interpolated text literals](../adr/20260726T060000Z_interpolated-text-literal.md).
+Every one of these positions accepts the inline forms and the heredoc forms alike. `bytes equals` takes a `FileContentsReference`, not a `TextValue`, so no text value expression is accepted there. See [Syntax reference](syntax.md) — `inline_text_value_expression` / `heredoc_text_value_expression`, and [ADR: Interpolated text literals](../adr/20260726T060000Z_interpolated-text-literal.md).
 
 ### Interpolated text literal
 
@@ -272,7 +267,7 @@ $ git -C source-repo rev-parse main
 let head <- stdout_line
 
 assert {
-  file <"lock.json"> contains &"\"resolved_revision\": \"&{head}\""
+  file <"lock.json"> text contains &"\"resolved_revision\": \"&{head}\""
 }
 ```
 
@@ -402,7 +397,7 @@ Semantics:
 
 The mode is applied before the file becomes visible at its target path, so the file is never observable with a mode other than the requested one. If the mode cannot be applied, the step fails as a runtime step error and no file is created at the target path; see "Side-effecting step failure classification" below.
 
-A mode restrictive enough to make the file unreadable to the runner itself — `0o000`, or `0o200` where the runner is not the owner — does not change how a later file expectation behaves. Reading such a file for a `contains`, `text_equals`, or `contents_equals` comparison is an ordinary unmet precondition (`assertion.file.*.precondition_unmet`), the same category a missing file falls into, so it is an assertion failure rather than a `step.write.*` runtime step error.
+A mode restrictive enough to make the file unreadable to the runner itself — `0o000`, or `0o200` where the runner is not the owner — does not change how a later file expectation behaves. Reading such a file for a `text contains`, `text equals`, or `bytes equals` comparison is an ordinary unmet precondition (`assertion.file.*.precondition_unmet`), the same category a missing file falls into, so it is an assertion failure rather than a `step.write.*` runtime step error.
 
 ### Side-effecting step failure classification
 
@@ -454,10 +449,10 @@ Require only workspace state. Valid at the initial checkpoint.
 - `dir <"path"> exists`
 - `dir <"path"> contains "<name>"`
 - `file <"path"> exists`
-- `file <"path"> contains "<text>"`
+- `file <"path"> text contains "<text>"`
 - `file-count <glob> <op> <n>`
 
-`file-count` is conceptual / future syntax and is not part of v0. `dir <"path"> exists`, `dir <"path"> contains "<name>"`, `file <"path"> exists`, and `file <"path"> contains "<text>"` are implemented in v0; see "File assertions" and "Directory assertions" below.
+`file-count` is conceptual / future syntax and is not part of v0. `dir <"path"> exists`, `dir <"path"> contains "<name>"`, `file <"path"> exists`, and `file <"path"> text contains "<text>"` are implemented in v0; see "File assertions" and "Directory assertions" below.
 
 ### Process expectations
 
@@ -465,13 +460,12 @@ Require the last action result. A script error if used at a checkpoint with no l
 
 - `exit <code>`
 - `stdout empty`
-- `stdout contains <string>`
 - `stderr empty`
-- `stderr contains <string>`
+- `stdout` / `stderr` `text equals`, `text contains`, and `bytes equals`
 
 ### stdout/stderr evidence representation
 
-stdout and stderr are held and compared as raw process output bytes, not decoded text. `stdout contains <string>` / `stderr contains <string>` unescape the string literal to its UTF-8 bytes and match those bytes against the raw output as a byte-level substring search — there is no decoding of the actual output on either side of the comparison.
+stdout and stderr are held and compared as raw process output bytes, not decoded text. `stdout text contains` / `stderr text contains` resolve the expected text to its UTF-8 bytes and match those bytes against the raw output as a byte-level substring search — there is no decoding of the actual output on either side of the comparison.
 
 `stdout empty` / `stderr empty` pass only when the actual output is zero bytes. Whitespace, tabs, LF, CRLF, and bare CR are all output — a stream containing only whitespace is not empty.
 
@@ -488,26 +482,26 @@ In v0, structured output expectations use external `jq`.
 
 ## File assertions
 
-`file <"path"> exists` and `file <"path"> contains <text_literal>` are v0 workspace expectations. `file <"path">` is the subject; `exists` and `contains <text_literal>` are predicates on that subject. See [ADR: Adopt Subject-First File Assertion Syntax](../adr/20260704T112155Z_subject-first-file-assertion-syntax.md) for why this shape was chosen over an expectation-first form.
+`file <"path"> exists` and `file <"path"> text contains <text_literal>` are v0 workspace expectations. `file <"path">` is the subject; `exists` and `text contains <text_literal>` are predicates on that subject. See [ADR: Adopt Subject-First File Assertion Syntax](../adr/20260704T112155Z_subject-first-file-assertion-syntax.md) for why this shape was chosen over an expectation-first form.
 
 ```reportage
 assert {
   file <".reportage/runs/self-test/result.json"> exists
-  file <".reportage/runs/self-test/result.json"> contains "\"status\""
+  file <".reportage/runs/self-test/result.json"> text contains "\"status\""
 }
 ```
 
-`contains`'s expected text is a [`text_literal`](#text-literal): either an ordinary string literal (as above) or a heredoc literal, useful for multi-line expected content:
+`text contains`'s expected text is a [`text_literal`](#text-literal): either an ordinary string literal (as above) or a heredoc literal, useful for multi-line expected content:
 
 ```reportage
 assert {
-  file <"out/report.html"> contains ```
+  file <"out/report.html"> text contains ```
     <li>expected row</li>
     ```
 }
 ```
 
-A heredoc literal here follows the same grammar, dedent, and line-ending rules described in "Heredoc literal" above (it can only be used inside the multi-line `assert { ... }` form, for the same reason it cannot appear in a single-line assertion block). `write` and `file ... contains` share this one heredoc literal implementation; neither behaves differently based on which `text_literal` form produced the value being written or compared.
+A heredoc literal here follows the same grammar, dedent, and line-ending rules described in "Heredoc literal" above (it can only be used inside the multi-line `assert { ... }` form, for the same reason it cannot appear in a single-line assertion block). `write`, `text equals`, and `text contains` share this one heredoc literal implementation; none behaves differently based on which `text_literal` form produced the value being written or compared.
 
 Path resolution:
 
@@ -521,7 +515,7 @@ Path resolution:
 - Succeeds when the path resolves (following symlinks) to a regular file.
 - Fails when the path does not exist, or resolves to something other than a regular file (e.g. a directory).
 
-`contains` semantics:
+`text contains` semantics:
 
 - Succeeds when the path is a readable UTF-8 regular file whose content contains the expected text as a plain substring.
 - Fails when the path does not exist, is not a regular file, cannot be read, or is not valid UTF-8.

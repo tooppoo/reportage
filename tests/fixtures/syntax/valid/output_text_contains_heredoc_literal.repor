@@ -1,0 +1,13 @@
+case "c" {
+  $ printf 'a\nb\nc\n' | tee /dev/stderr
+  assert {
+    stdout text contains ```
+      a
+      b
+      ```
+    stderr text contains ```
+      b
+      c
+      ```
+  }
+}

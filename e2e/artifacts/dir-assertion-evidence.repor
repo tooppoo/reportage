@@ -99,7 +99,7 @@ case "invalid dir assertion path is rejected as a script error" {
 
   assert {
     exit 2
-    stderr contains "semantic.workspace_path.dot_segment"
+    stderr text contains "semantic.workspace_path.dot_segment"
   }
 }
 
@@ -116,7 +116,7 @@ case "invalid dir assertion path with a bare '.' segment is rejected as a script
 
   assert {
     exit 2
-    stderr contains "semantic.workspace_path.dot_segment"
+    stderr text contains "semantic.workspace_path.dot_segment"
   }
 }
 
@@ -135,7 +135,7 @@ case "invalid dir contains entry name is rejected as a script error" {
 
   assert {
     exit 2
-    stderr contains "semantic.dir_entry_name.path_separator"
+    stderr text contains "semantic.dir_entry_name.path_separator"
   }
 }
 
@@ -152,7 +152,7 @@ case "dir-exist subject must not be empty" {
 
   assert {
     exit 2
-    stderr contains "semantic.workspace_path.empty"
+    stderr text contains "semantic.workspace_path.empty"
   }
 }
 case "dir-contains subject must not be empty" {
@@ -168,7 +168,7 @@ case "dir-contains subject must not be empty" {
 
   assert {
     exit 2
-    stderr contains "semantic.workspace_path.empty"
+    stderr text contains "semantic.workspace_path.empty"
   }
 }
 
@@ -185,7 +185,7 @@ case "dir-exists subject could not be omitted" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }
 case "dir-contains subject could not be omitted" {
@@ -201,6 +201,6 @@ case "dir-contains subject could not be omitted" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }

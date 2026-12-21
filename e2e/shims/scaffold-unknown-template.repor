@@ -3,7 +3,7 @@ case "unknown template fails with a diagnostic naming the requested template" {
 
   assert {
     exit 2
-    stderr contains "unknown template 'does-not-exist'"
+    stderr text contains "unknown template 'does-not-exist'"
   }
 }
 
@@ -12,6 +12,6 @@ case "unknown template diagnostic lists the currently registered templates" {
 
   assert {
     exit 2
-    stderr contains "available templates are: golang, rust, typescript-c8-tsx"
+    stderr text contains "available templates are: golang, rust, typescript-c8-tsx"
   }
 }

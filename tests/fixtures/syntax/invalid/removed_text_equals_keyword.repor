@@ -1,0 +1,5 @@
+# The compound keyword is not part of the syntax: `stdout text equals`.
+case "c" {
+  $ echo hello
+  assert { stdout text_equals "hello\n" }
+}

@@ -4,7 +4,7 @@ case "--format=json reports schemaVersion and a passed status for a passing scri
       $ echo hello
       assert {
         exit 0
-        stdout contains "hello"
+        stdout text contains "hello"
       }
     }
     ```
@@ -13,8 +13,8 @@ case "--format=json reports schemaVersion and a passed status for a passing scri
 
   assert {
     exit 0
-    stdout contains "\"schemaVersion\": 2"
-    stdout contains "\"status\": \"passed\""
+    stdout text contains "\"schemaVersion\": 2"
+    stdout text contains "\"status\": \"passed\""
   }
 }
 
@@ -27,8 +27,8 @@ case "--format=json reports a real location for a parse error" {
 
   assert {
     exit 2
-    stdout contains "\"category\": \"parse\""
-    stdout contains "\"line\": 1"
+    stdout text contains "\"category\": \"parse\""
+    stdout text contains "\"line\": 1"
   }
 }
 
@@ -37,7 +37,7 @@ case "--format=json reports the assertion diagnostic code for an assertion failu
     case "greets wrong" {
       $ echo hello
       assert {
-        stdout contains "world"
+        stdout text contains "world"
       }
     }
     ```
@@ -46,8 +46,8 @@ case "--format=json reports the assertion diagnostic code for an assertion failu
 
   assert {
     exit 1
-    stdout contains "\"category\": \"assertion\""
-    stdout contains "\"code\": \"assertion.stdout.contains.mismatch\""
+    stdout text contains "\"category\": \"assertion\""
+    stdout text contains "\"code\": \"assertion.stdout.text.contains.mismatch\""
   }
 }
 
@@ -72,8 +72,8 @@ case "--format=json names the phase each action and assertion came from" {
 
   assert {
     exit 0
-    stdout contains "\"phase\": \"before_each\""
-    stdout contains "\"phase\": \"case\""
+    stdout text contains "\"phase\": \"before_each\""
+    stdout text contains "\"phase\": \"case\""
   }
 }
 
@@ -103,7 +103,7 @@ case "--format=json attributes a failing before_each assertion to the setup phas
 
   assert {
     exit 1
-    stdout contains "\"phase\": \"before_each\""
-    stdout contains "\"category\": \"assertion\""
+    stdout text contains "\"phase\": \"before_each\""
+    stdout text contains "\"category\": \"assertion\""
   }
 }

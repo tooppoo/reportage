@@ -1,5 +1,5 @@
 case "checks stdout before any action ran" {
   assert {
-    stdout contains "x"
+    stdout text contains "x"
   }
 }

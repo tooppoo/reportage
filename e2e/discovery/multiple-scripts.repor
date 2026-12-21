@@ -20,7 +20,7 @@ case "explicit multiple script arguments run all cases across every named file" 
 
   assert {
     exit 0
-    stdout contains "a.repor"
-    stdout contains "b.repor"
+    stdout text contains "a.repor"
+    stdout text contains "b.repor"
   }
 }

@@ -994,7 +994,7 @@ fn run_result_document() -> Value {
                 // closed shape; the source branch above is the one the hand-written cases mutate.
                 "origin": { "kind": "test", "test": "test-1" },
                 "location": null,
-                "code": "assertion.stdout.contains.mismatch"
+                "code": "assertion.stdout.text.contains.mismatch"
             }
         ],
         "tests": [

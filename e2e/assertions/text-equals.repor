@@ -1,29 +1,29 @@
 
-case "file text_equals passes on a byte-for-byte match against a string literal" {
+case "file text equals passes on a byte-for-byte match against a string literal" {
   $ printf 'hello\n' > actual.txt
 
   assert {
-    file <"actual.txt"> text_equals "hello\n"
+    file <"actual.txt"> text equals "hello\n"
   }
 }
 
-case "file text_equals passes on a byte-for-byte match against a heredoc literal" {
+case "file text equals passes on a byte-for-byte match against a heredoc literal" {
   $ printf 'hello\nworld\n' > actual.txt
 
   assert {
-    file <"actual.txt"> text_equals ```
+    file <"actual.txt"> text equals ```
     hello
     world
     ```
   }
 }
 
-case "file text_equals reports an assertion failure for a byte mismatch" {
+case "file text equals reports an assertion failure for a byte mismatch" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> text_equals "hellp"
+        file <"actual.txt"> text equals "hellp"
       }
     }
     ```
@@ -32,17 +32,17 @@ case "file text_equals reports an assertion failure for a byte mismatch" {
 
   assert {
     exit 1
-    stderr contains "assertion.file.text_equals.mismatch"
+    stderr text contains "assertion.file.text.equals.mismatch"
   }
 }
 
-case "not reports matching file text_equals bytes" {
+case "not reports matching file text equals bytes" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       assert {
         not {
-          file <"actual.txt"> text_equals "hello"
+          file <"actual.txt"> text equals "hello"
         }
       }
     }
@@ -52,16 +52,16 @@ case "not reports matching file text_equals bytes" {
 
   assert {
     exit 1
-    stderr contains "file \"actual.txt\" text_equals \"hello\" — bytes match"
+    stderr text contains "file \"actual.txt\" text equals \"hello\" — bytes match"
   }
 }
 
-case "file text_equals reports an assertion failure for a missing actual file" {
+case "file text equals reports an assertion failure for a missing actual file" {
   write <"inner.repor"> ```
     case "inner" {
       $ true
       assert {
-        file <"does-not-exist.txt"> text_equals "hello"
+        file <"does-not-exist.txt"> text equals "hello"
       }
     }
     ```
@@ -70,51 +70,51 @@ case "file text_equals reports an assertion failure for a missing actual file" {
 
   assert {
     exit 1
-    stderr contains "assertion.file.text_equals.actual_missing"
+    stderr text contains "assertion.file.text.equals.actual_missing"
   }
 }
 
-case "stdout text_equals passes on a byte-for-byte match against a string literal" {
+case "stdout text equals passes on a byte-for-byte match against a string literal" {
   $ printf 'hello\n'
 
   assert {
-    stdout text_equals "hello\n"
+    stdout text equals "hello\n"
   }
 }
 
-case "stdout and stderr text_equals pass against heredoc literals" {
+case "stdout and stderr text equals pass against heredoc literals" {
   $ sh -c 'printf "hello\nworld\n"; printf "warn\nline\n" >&2'
 
   assert {
-    stdout text_equals ```
+    stdout text equals ```
     hello
     world
     ```
-    stderr text_equals ```
+    stderr text equals ```
     warn
     line
     ```
   }
 }
 
-case "stderr text_equals passes when the target command fails" {
+case "stderr text equals passes when the target command fails" {
   # The target command's non-zero exit code and its captured stderr are independent
   # observations: the inner command failing is asserted via `exit 1`, while
-  # `stderr text_equals` still passes against the captured bytes.
+  # `stderr text equals` still passes against the captured bytes.
   $ sh -c 'printf "boom\n" >&2; exit 1'
 
   assert {
     exit 1
-    stderr text_equals "boom\n"
+    stderr text equals "boom\n"
   }
 }
 
-case "stdout text_equals reports an assertion failure for a byte mismatch" {
+case "stdout text equals reports an assertion failure for a byte mismatch" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello
       assert {
-        stdout text_equals "hellp"
+        stdout text equals "hellp"
       }
     }
     ```
@@ -123,17 +123,17 @@ case "stdout text_equals reports an assertion failure for a byte mismatch" {
 
   assert {
     exit 1
-    stderr contains "assertion.stdout.text_equals.mismatch"
+    stderr text contains "assertion.stdout.text.equals.mismatch"
   }
 }
 
-case "not reports matching stdout text_equals bytes" {
+case "not reports matching stdout text equals bytes" {
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello
       assert {
         not {
-          stdout text_equals "hello"
+          stdout text equals "hello"
         }
       }
     }
@@ -143,17 +143,17 @@ case "not reports matching stdout text_equals bytes" {
 
   assert {
     exit 1
-    stderr contains "stdout text_equals \"hello\" — bytes match"
+    stderr text contains "stdout text equals \"hello\" — bytes match"
   }
 }
 
-case "stderr text_equals reports an assertion failure for a missing trailing newline" {
+case "stderr text equals reports an assertion failure for a missing trailing newline" {
   # Comparison is byte-exact with no normalization: captured "warn\n" does not equal "warn".
   write <"inner.repor"> ```
     case "inner" {
       $ sh -c 'printf "warn\n" >&2'
       assert {
-        stderr text_equals "warn"
+        stderr text equals "warn"
       }
     }
     ```
@@ -162,18 +162,18 @@ case "stderr text_equals reports an assertion failure for a missing trailing new
 
   assert {
     exit 1
-    stderr contains "assertion.stderr.text_equals.mismatch"
+    stderr text contains "assertion.stderr.text.equals.mismatch"
   }
 }
 
-case "stdout text_equals rejects a workspace path literal as the expected value" {
+case "stdout text equals rejects a workspace path literal as the expected value" {
   # A workspace path literal (<"...">) names a file to compare against, not inline text;
-  # `contents_equals` is the expectation for comparing against a workspace file's contents.
+  # `bytes equals` is the expectation for comparing against a workspace file's contents.
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello
       assert {
-        stdout text_equals <"expected.txt">
+        stdout text equals <"expected.txt">
       }
     }
     ```
@@ -182,18 +182,18 @@ case "stdout text_equals rejects a workspace path literal as the expected value"
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
+    stderr text contains "semantic.literal.kind_mismatch"
   }
 }
 
-case "stderr text_equals rejects a fixture reference as the expected value" {
-  # A fixture reference (@"...") names test-definition-side content; text_equals only ever
+case "stderr text equals rejects a fixture reference as the expected value" {
+  # A fixture reference (@"...") names test-definition-side content; text equals only ever
   # accepts an inline TextValue, never a FileContentsReference.
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello
       assert {
-        stderr text_equals @"expected.txt"
+        stderr text equals @"expected.txt"
       }
     }
     ```
@@ -202,19 +202,19 @@ case "stderr text_equals rejects a fixture reference as the expected value" {
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
+    stderr text contains "semantic.literal.kind_mismatch"
   }
 }
 
-case "file text_equals rejects a fixture reference as the expected value" {
-  # A fixture reference (@"...") names test-definition-side content; text_equals only ever
-  # accepts an inline TextValue, never a FileContentsReference. See #87's contents_equals for
+case "file text equals rejects a fixture reference as the expected value" {
+  # A fixture reference (@"...") names test-definition-side content; text equals only ever
+  # accepts an inline TextValue, never a FileContentsReference. See #87's bytes equals for
   # comparing against a fixture file's contents instead.
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       assert {
-        file <"actual.txt"> text_equals @"expected.txt"
+        file <"actual.txt"> text equals @"expected.txt"
       }
     }
     ```
@@ -223,19 +223,19 @@ case "file text_equals rejects a fixture reference as the expected value" {
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
+    stderr text contains "semantic.literal.kind_mismatch"
   }
 }
 
-case "file text_equals rejects a workspace path literal as the expected value" {
+case "file text equals rejects a workspace path literal as the expected value" {
   # A workspace path literal (<"...">) names a file to compare against, not inline text;
-  # `contents_equals` is the expectation for comparing against a workspace file's contents.
+  # `bytes equals` is the expectation for comparing against a workspace file's contents.
   write <"inner.repor"> ```
     case "inner" {
       $ printf hello > actual.txt
       $ printf hello > expected.txt
       assert {
-        file <"actual.txt"> text_equals <"expected.txt">
+        file <"actual.txt"> text equals <"expected.txt">
       }
     }
     ```
@@ -244,6 +244,6 @@ case "file text_equals rejects a workspace path literal as the expected value" {
 
   assert {
     exit 2
-    stderr contains "semantic.literal.kind_mismatch"
+    stderr text contains "semantic.literal.kind_mismatch"
   }
 }

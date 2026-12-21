@@ -1,4 +1,4 @@
-case "File contains (heredoc)" {
+case "File text contains (heredoc)" {
   write <"notes.txt"> ```
     line one
     line two
@@ -7,7 +7,7 @@ case "File contains (heredoc)" {
   $ true
 
   assert {
-    file <"notes.txt"> contains ```
+    file <"notes.txt"> text contains ```
     line one
     ```
   }

@@ -1,7 +1,7 @@
 case "c" {
   $ printf 'abc123\n'
   assert {
-    stdout contains &"&{revision}"
+    stdout text contains &"&{revision}"
   }
   let revision <- stdout_line
   assert {

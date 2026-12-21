@@ -1,0 +1,5 @@
+# A text operation must name its representation: `stdout text contains`.
+case "c" {
+  $ echo hello
+  assert { stdout contains "hello" }
+}

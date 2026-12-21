@@ -36,7 +36,7 @@
       "name": "reads a file the setup action's directory holds",
       "span": {
         "start": 379,
-        "end": 517
+        "end": 522
       },
       "steps": [
         {

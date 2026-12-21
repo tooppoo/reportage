@@ -1,0 +1,5 @@
+# The compound keyword is not part of the syntax: `file <"..."> bytes equals`.
+case "c" {
+  $ true
+  assert { file <"actual.txt"> contents_equals @"expected.txt" }
+}

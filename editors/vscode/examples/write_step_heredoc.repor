@@ -8,6 +8,6 @@ case "Write step (heredoc)" {
 
   assert {
     exit 0
-    stdout contains "# Report"
+    stdout text contains "# Report"
   }
 }

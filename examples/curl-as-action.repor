@@ -14,7 +14,7 @@ case "action is shell, so it is possible HTTP request!" {
 
   assert {
     exit 0
-    stdout contains "Example Domain"
-    stdout contains "<!doctype html>"
+    stdout text contains "Example Domain"
+    stdout text contains "<!doctype html>"
   }
 }

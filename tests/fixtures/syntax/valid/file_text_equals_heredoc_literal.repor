@@ -1,11 +1,11 @@
-case "file text_equals heredoc literal" {
+case "file text equals heredoc literal" {
   write <"out/result.txt"> ```
     hello
     world
     ```
   $ true
   assert {
-    file <"out/result.txt"> text_equals ```
+    file <"out/result.txt"> text equals ```
     hello
     world
     ```

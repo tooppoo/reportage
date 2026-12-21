@@ -7,7 +7,7 @@ case "existing file is rejected without --force, naming --out and the concrete p
 
   assert {
     exit 2
-    stderr contains "--out path 'out.sh' already exists: use --force to overwrite it"
+    stderr text contains "--out path 'out.sh' already exists: use --force to overwrite it"
   }
 }
 
@@ -23,9 +23,9 @@ case "--force bypasses the exists check, reaching template resolution instead" {
 
   assert {
     exit 2
-    stderr contains "unknown template 'does-not-exist': available templates are: golang, rust, typescript-c8-tsx"
+    stderr text contains "unknown template 'does-not-exist': available templates are: golang, rust, typescript-c8-tsx"
     not {
-      stderr contains "already exists"
+      stderr text contains "already exists"
     }
   }
 }
@@ -37,7 +37,7 @@ case "existing directory is rejected even with --force, naming --out and the con
 
   assert {
     exit 2
-    stderr contains "--out path 'out.sh' is a directory: a shim file cannot be created there, with or without --force"
+    stderr text contains "--out path 'out.sh' is a directory: a shim file cannot be created there, with or without --force"
   }
 }
 
@@ -51,6 +51,6 @@ case "existing symlink is rejected even with --force, naming --out and the concr
 
   assert {
     exit 2
-    stderr contains "--out path 'out.sh' is a symlink: reportage refuses to write a shim file through a symlink, with or without --force"
+    stderr text contains "--out path 'out.sh' is a symlink: reportage refuses to write a shim file through a symlink, with or without --force"
   }
 }

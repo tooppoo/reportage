@@ -45,7 +45,7 @@
           "diagnosticRef": "diagnostic-1",
           "expectationSources": [
             {
-              "source": "stdout contains \"x\"",
+              "source": "stdout text contains \"x\"",
               "sourceRange": {
                 "endLine": 3,
                 "startLine": 3

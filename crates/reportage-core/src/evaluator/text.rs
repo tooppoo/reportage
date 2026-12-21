@@ -30,8 +30,8 @@ impl TextEvidence {
     }
 
     /// An empty expected text always matches, including against empty evidence
-    /// (`emptyExpectedAlwaysMatches`, pinned by `spec/language/semantics/assertion.stdout.contains.json`
-    /// and `assertion.stderr.contains.json`).
+    /// (`emptyExpectedAlwaysMatches`, pinned by `spec/language/semantics/assertion.stdout.text.contains.json`
+    /// and `assertion.stderr.text.contains.json`).
     fn contains(&self, expected: &TextValue) -> bool {
         let needle = expected.as_str().as_bytes();
         needle.is_empty() || self.0.windows(needle.len()).any(|w| w == needle)
@@ -141,7 +141,7 @@ fn contains_result(
     }
 }
 
-/// `file ... contains` publishes non-UTF-8 content as its own failure, which
+/// `file ... text contains` publishes non-UTF-8 content as its own failure, which
 /// the stream subjects do not. That is a contract of this one
 /// subject/operation pair, so it is applied here rather than in
 /// [`TextEvidence::interpret`], where it would change every text operation.

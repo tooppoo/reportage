@@ -20,9 +20,9 @@ case "an existing regular index.txt is replaced" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains "replacement content marker"
+    file <"out/index.txt"> text contains "replacement content marker"
     not {
-      file <"out/index.txt"> contains "stale content"
+      file <"out/index.txt"> text contains "stale content"
     }
   }
 }
@@ -45,7 +45,7 @@ case "unrelated files in the output directory are preserved" {
 
   assert {
     exit 0
-    file <"out/unrelated.txt"> contains "keep me"
+    file <"out/unrelated.txt"> text contains "keep me"
     file <"out/index.txt"> exists
   }
 }
@@ -71,8 +71,8 @@ case "index.txt as a directory is rejected and preserved" {
   assert {
     exit 2
     stdout empty
-    stderr contains "not a regular file"
-    file <"out/index.txt/inner.txt"> contains "inner file"
+    stderr text contains "not a regular file"
+    file <"out/index.txt/inner.txt"> text contains "inner file"
   }
 }
 
@@ -96,8 +96,8 @@ case "index.txt as a symlink is rejected and its target preserved" {
 
   assert {
     exit 2
-    stderr contains "not a regular file"
-    file <"real.txt"> contains "symlink target"
+    stderr text contains "not a regular file"
+    file <"real.txt"> text contains "symlink target"
   }
 }
 
@@ -120,8 +120,8 @@ case "an --out-dir that is a regular file is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "not a directory"
-    file <"blocker"> contains "a file where the output directory should be"
+    stderr text contains "not a directory"
+    file <"blocker"> text contains "a file where the output directory should be"
   }
 }
 
@@ -141,7 +141,7 @@ case "an --out-dir that is a symlink is rejected" {
 
   assert {
     exit 2
-    stderr contains "is a symlink"
+    stderr text contains "is a symlink"
   }
 }
 
@@ -186,6 +186,6 @@ case "output directory creation failure is an infrastructure error" {
   assert {
     exit 3
     stdout empty
-    stderr contains "cannot create output directory"
+    stderr text contains "cannot create output directory"
   }
 }

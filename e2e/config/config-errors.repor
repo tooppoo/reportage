@@ -6,7 +6,7 @@ case "a missing default reportage.kdl exits 2" {
 
   assert {
     exit 2
-    stderr contains "error: cannot read config 'reportage.kdl'"
+    stderr text contains "error: cannot read config 'reportage.kdl'"
     not {
       dir <".reportage"> exists
     }
@@ -18,7 +18,7 @@ case "a --config path that does not exist exits 2" {
 
   assert {
     exit 2
-    stderr contains "error: cannot read config 'missing.kdl'"
+    stderr text contains "error: cannot read config 'missing.kdl'"
     not {
       dir <".reportage"> exists
     }
@@ -43,9 +43,9 @@ case "a config that is not valid KDL exits 2 without running any test" {
 
   assert {
     exit 2
-    stderr contains "error: config parse error:"
+    stderr text contains "error: config parse error:"
     not {
-      stdout contains "must-not-run"
+      stdout text contains "must-not-run"
     }
     not {
       dir <".reportage"> exists
@@ -69,7 +69,7 @@ case "an unsupported config version exits 2" {
 
   assert {
     exit 2
-    stderr contains "error: unsupported config version 99; this build supports version 1"
+    stderr text contains "error: unsupported config version 99; this build supports version 1"
     not {
       dir <".reportage"> exists
     }
@@ -100,7 +100,7 @@ case "a dot segment in tests.path exits 2" {
 
   assert {
     exit 2
-    stderr contains "error: invalid path './inner.repor'"
+    stderr text contains "error: invalid path './inner.repor'"
     not {
       dir <".reportage"> exists
     }
@@ -113,7 +113,7 @@ case "a command exec target that is not a UTF-8 path exits 2" {
 
   assert {
     exit 2
-    stderr contains "error: invalid exec target for command 'tool':"
+    stderr text contains "error: invalid exec target for command 'tool':"
     not {
       dir <".reportage"> exists
     }

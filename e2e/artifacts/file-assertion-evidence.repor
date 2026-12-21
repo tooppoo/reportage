@@ -13,7 +13,7 @@ case "file-exist requir subject" {
 
   assert {
     exit 2
-    stderr contains "parse.syntax"
+    stderr text contains "parse.syntax"
   }
 }
 
@@ -36,7 +36,7 @@ case "file assertion verifies artifact evidence" {
   assert {
     exit 0
     file <".reportage/runs/file-assertion-selftest/result.json"> exists
-    file <".reportage/runs/file-assertion-selftest/result.json"> contains "\"status\": \"passed\""
+    file <".reportage/runs/file-assertion-selftest/result.json"> text contains "\"status\": \"passed\""
   }
 }
 
@@ -59,6 +59,6 @@ case "file assertion verifies failed-run artifact evidence" {
   assert {
     exit 1
     file <".reportage/runs/file-assertion-failure-selftest/result.json"> exists
-    file <".reportage/runs/file-assertion-failure-selftest/result.json"> contains "\"status\": \"failed\""
+    file <".reportage/runs/file-assertion-failure-selftest/result.json"> text contains "\"status\": \"failed\""
   }
 }

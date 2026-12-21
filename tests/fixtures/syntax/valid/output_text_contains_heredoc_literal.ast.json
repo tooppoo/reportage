@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "c",
+      "span": {
+        "start": 0,
+        "end": 179
+      },
+      "steps": [
+        {
+          "kind": "action",
+          "command": "printf 'a\\nb\\nc\\n' | tee /dev/stderr"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "contains",
+                "value": {
+                  "kind": "heredoc",
+                  "value": "a\nb\n"
+                }
+              }
+            },
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stderr"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "contains",
+                "value": {
+                  "kind": "heredoc",
+                  "value": "b\nc\n"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

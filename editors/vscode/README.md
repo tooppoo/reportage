@@ -136,7 +136,7 @@ case "Action step" {
 
   assert {
     exit 0
-    stdout contains "two"
+    stdout text contains "two"
   }
 }
 ````
@@ -160,7 +160,7 @@ case "Write step (string)" {
 
   assert {
     exit 0
-    stdout text_equals "hello\n"
+    stdout text equals "hello\n"
   }
 }
 ````
@@ -187,7 +187,7 @@ case "Write step (heredoc)" {
 
   assert {
     exit 0
-    stdout contains "# Report"
+    stdout text contains "# Report"
   }
 }
 ````
@@ -214,7 +214,7 @@ case "Write step (mode)" {
 
   assert {
     exit 0
-    stdout contains "from the fake tool"
+    stdout text contains "from the fake tool"
   }
 }
 ````
@@ -255,7 +255,7 @@ case "Assert (block)" {
 
   assert {
     exit 0
-    stdout contains "ok"
+    stdout text contains "ok"
   }
 }
 ````
@@ -283,22 +283,46 @@ From [examples/exit_expectation.repor](examples/exit_expectation.repor).
 
 </details>
 
-### Stdout contains
+### Stdout text contains
 
-`stdout-contains` — Assert stdout contains the given text
+`stdout-text-contains` — Assert stdout contains the given text
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "Stdout contains" {
+case "Stdout text contains" {
   $ printf 'alpha beta\n'
 
-  assert { stdout contains "beta" }
+  assert { stdout text contains "beta" }
 }
 ````
 
-From [examples/stdout_contains.repor](examples/stdout_contains.repor).
+From [examples/stdout_text_contains.repor](examples/stdout_text_contains.repor).
+
+</details>
+
+### Stdout text contains (heredoc)
+
+`stdout-text-contains-heredoc` — Assert stdout contains a heredoc literal's content
+
+<details>
+<summary>Example</summary>
+
+````reportage
+case "Stdout text contains (heredoc)" {
+  $ printf 'alpha\nbeta\ngamma\n'
+
+  assert {
+    stdout text contains ```
+    alpha
+    beta
+    ```
+  }
+}
+````
+
+From [examples/stdout_text_contains_heredoc.repor](examples/stdout_text_contains_heredoc.repor).
 
 </details>
 
@@ -321,27 +345,27 @@ From [examples/stdout_empty.repor](examples/stdout_empty.repor).
 
 </details>
 
-### Stdout contents_equals
+### Stdout bytes equals
 
-`stdout-contents-equals` — Assert stdout is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
+`stdout-bytes-equals` — Assert stdout is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "Stdout contents_equals" {
+case "Stdout bytes equals" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n'
 
-  assert { stdout contents_equals <"expected.txt"> }
+  assert { stdout bytes equals <"expected.txt"> }
 }
 ````
 
-From [examples/stdout_contents_equals.repor](examples/stdout_contents_equals.repor).
+From [examples/stdout_bytes_equals.repor](examples/stdout_bytes_equals.repor).
 
 </details>
 
-### Stdout text_equals
+### Stdout text equals
 
 `stdout-text-equals` — Assert stdout is byte-for-byte equal to inline text
 
@@ -349,10 +373,10 @@ From [examples/stdout_contents_equals.repor](examples/stdout_contents_equals.rep
 <summary>Example</summary>
 
 ````reportage
-case "Stdout text_equals" {
+case "Stdout text equals" {
   $ printf 'hello\n'
 
-  assert { stdout text_equals "hello\n" }
+  assert { stdout text equals "hello\n" }
 }
 ````
 
@@ -360,7 +384,7 @@ From [examples/stdout_text_equals.repor](examples/stdout_text_equals.repor).
 
 </details>
 
-### Stdout text_equals (heredoc)
+### Stdout text equals (heredoc)
 
 `stdout-text-equals-heredoc` — Assert stdout is byte-for-byte equal to a heredoc literal's content
 
@@ -368,11 +392,11 @@ From [examples/stdout_text_equals.repor](examples/stdout_text_equals.repor).
 <summary>Example</summary>
 
 ````reportage
-case "Stdout text_equals (heredoc)" {
+case "Stdout text equals (heredoc)" {
   $ printf 'hello\n'
 
   assert {
-    stdout text_equals ```
+    stdout text equals ```
     hello
     ```
   }
@@ -383,22 +407,46 @@ From [examples/stdout_text_equals_heredoc.repor](examples/stdout_text_equals_her
 
 </details>
 
-### Stderr contains
+### Stderr text contains
 
-`stderr-contains` — Assert stderr contains the given text
+`stderr-text-contains` — Assert stderr contains the given text
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "Stderr contains" {
+case "Stderr text contains" {
   $ printf 'warning: low disk\n' 1>&2
 
-  assert { stderr contains "warning" }
+  assert { stderr text contains "warning" }
 }
 ````
 
-From [examples/stderr_contains.repor](examples/stderr_contains.repor).
+From [examples/stderr_text_contains.repor](examples/stderr_text_contains.repor).
+
+</details>
+
+### Stderr text contains (heredoc)
+
+`stderr-text-contains-heredoc` — Assert stderr contains a heredoc literal's content
+
+<details>
+<summary>Example</summary>
+
+````reportage
+case "Stderr text contains (heredoc)" {
+  $ printf 'alpha\nbeta\ngamma\n' 1>&2
+
+  assert {
+    stderr text contains ```
+    alpha
+    beta
+    ```
+  }
+}
+````
+
+From [examples/stderr_text_contains_heredoc.repor](examples/stderr_text_contains_heredoc.repor).
 
 </details>
 
@@ -421,27 +469,27 @@ From [examples/stderr_empty.repor](examples/stderr_empty.repor).
 
 </details>
 
-### Stderr contents_equals
+### Stderr bytes equals
 
-`stderr-contents-equals` — Assert stderr is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
+`stderr-bytes-equals` — Assert stderr is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "Stderr contents_equals" {
+case "Stderr bytes equals" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n' 1>&2
 
-  assert { stderr contents_equals <"expected.txt"> }
+  assert { stderr bytes equals <"expected.txt"> }
 }
 ````
 
-From [examples/stderr_contents_equals.repor](examples/stderr_contents_equals.repor).
+From [examples/stderr_bytes_equals.repor](examples/stderr_bytes_equals.repor).
 
 </details>
 
-### Stderr text_equals
+### Stderr text equals
 
 `stderr-text-equals` — Assert stderr is byte-for-byte equal to inline text
 
@@ -449,10 +497,10 @@ From [examples/stderr_contents_equals.repor](examples/stderr_contents_equals.rep
 <summary>Example</summary>
 
 ````reportage
-case "Stderr text_equals" {
+case "Stderr text equals" {
   $ printf 'hello\n' 1>&2
 
-  assert { stderr text_equals "hello\n" }
+  assert { stderr text equals "hello\n" }
 }
 ````
 
@@ -460,7 +508,7 @@ From [examples/stderr_text_equals.repor](examples/stderr_text_equals.repor).
 
 </details>
 
-### Stderr text_equals (heredoc)
+### Stderr text equals (heredoc)
 
 `stderr-text-equals-heredoc` — Assert stderr is byte-for-byte equal to a heredoc literal's content
 
@@ -468,11 +516,11 @@ From [examples/stderr_text_equals.repor](examples/stderr_text_equals.repor).
 <summary>Example</summary>
 
 ````reportage
-case "Stderr text_equals (heredoc)" {
+case "Stderr text equals (heredoc)" {
   $ printf 'hello\n' 1>&2
 
   assert {
-    stderr text_equals ```
+    stderr text equals ```
     hello
     ```
   }
@@ -502,36 +550,36 @@ From [examples/file_exists.repor](examples/file_exists.repor).
 
 </details>
 
-### File contains
+### File text contains
 
-`file-contains` — Assert a file contains the given text
+`file-text-contains` — Assert a file contains the given text
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "File contains" {
+case "File text contains" {
   write <"notes.txt"> "remember the milk\n"
 
   $ true
 
-  assert { file <"notes.txt"> contains "milk" }
+  assert { file <"notes.txt"> text contains "milk" }
 }
 ````
 
-From [examples/file_contains.repor](examples/file_contains.repor).
+From [examples/file_text_contains.repor](examples/file_text_contains.repor).
 
 </details>
 
-### File contains (heredoc)
+### File text contains (heredoc)
 
-`file-contains-heredoc` — Assert a file contains a heredoc literal's content
+`file-text-contains-heredoc` — Assert a file contains a heredoc literal's content
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "File contains (heredoc)" {
+case "File text contains (heredoc)" {
   write <"notes.txt"> ```
     line one
     line two
@@ -540,37 +588,37 @@ case "File contains (heredoc)" {
   $ true
 
   assert {
-    file <"notes.txt"> contains ```
+    file <"notes.txt"> text contains ```
     line one
     ```
   }
 }
 ````
 
-From [examples/file_contains_heredoc.repor](examples/file_contains_heredoc.repor).
+From [examples/file_text_contains_heredoc.repor](examples/file_text_contains_heredoc.repor).
 
 </details>
 
-### File contents_equals
+### File bytes equals
 
-`file-contents-equals` — Assert a file is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
+`file-bytes-equals` — Assert a file is byte-for-byte equal to a workspace file (use @"..." for a fixture reference)
 
 <details>
 <summary>Example</summary>
 
 ````reportage
-case "File contents_equals" {
+case "File bytes equals" {
   $ printf 'hello\n' > actual.txt
 
-  assert { file <"actual.txt"> contents_equals @"fixtures/expected.txt" }
+  assert { file <"actual.txt"> bytes equals @"fixtures/expected.txt" }
 }
 ````
 
-From [examples/file_contents_equals.repor](examples/file_contents_equals.repor).
+From [examples/file_bytes_equals.repor](examples/file_bytes_equals.repor).
 
 </details>
 
-### File text_equals
+### File text equals
 
 `file-text-equals` — Assert a file is byte-for-byte equal to inline text
 
@@ -578,12 +626,12 @@ From [examples/file_contents_equals.repor](examples/file_contents_equals.repor).
 <summary>Example</summary>
 
 ````reportage
-case "File text_equals" {
+case "File text equals" {
   write <"greeting.txt"> "hello\n"
 
   $ true
 
-  assert { file <"greeting.txt"> text_equals "hello\n" }
+  assert { file <"greeting.txt"> text equals "hello\n" }
 }
 ````
 
@@ -591,7 +639,7 @@ From [examples/file_text_equals.repor](examples/file_text_equals.repor).
 
 </details>
 
-### File text_equals (heredoc)
+### File text equals (heredoc)
 
 `file-text-equals-heredoc` — Assert a file is byte-for-byte equal to a heredoc literal's content
 
@@ -599,11 +647,11 @@ From [examples/file_text_equals.repor](examples/file_text_equals.repor).
 <summary>Example</summary>
 
 ````reportage
-case "File text_equals (heredoc)" {
+case "File text equals (heredoc)" {
   $ printf 'hello\n' > actual.txt
 
   assert {
-    file <"actual.txt"> text_equals ```
+    file <"actual.txt"> text equals ```
     hello
     ```
   }
@@ -665,7 +713,7 @@ case "Not block" {
 
   assert {
     not {
-      stdout contains "missing"
+      stdout text contains "missing"
     }
   }
 }
@@ -689,7 +737,7 @@ case "All block" {
   assert {
     all {
       exit 0
-      stdout contains "alpha"
+      stdout text contains "alpha"
     }
   }
 }
@@ -712,8 +760,8 @@ case "Any block" {
 
   assert {
     any {
-      stdout contains "unused"
-      stdout contains "alpha"
+      stdout text contains "unused"
+      stdout text contains "alpha"
     }
   }
 }
@@ -749,7 +797,7 @@ From [examples/workspace_path_literal.repor](examples/workspace_path_literal.rep
 
 ### Fixture reference literal
 
-`fixture` — Fixture reference literal (test-definition-side file reference, contents_equals only)
+`fixture` — Fixture reference literal (test-definition-side file reference, bytes equals only)
 
 <details>
 <summary>Example</summary>
@@ -758,7 +806,7 @@ From [examples/workspace_path_literal.repor](examples/workspace_path_literal.rep
 case "Fixture reference literal" {
   $ printf 'hello\n' > actual.txt
 
-  assert { file <"actual.txt"> contents_equals @"fixtures/expected.txt" }
+  assert { file <"actual.txt"> bytes equals @"fixtures/expected.txt" }
 }
 ````
 

@@ -12,8 +12,8 @@ case "exact stdout is written without normalization" {
   let expected <- stdout
   write <"expected.txt"> &expected
   assert {
-    file <"expected.txt"> text_equals &expected
-    stdout text_equals &expected
+    file <"expected.txt"> text equals &expected
+    stdout text equals &expected
   }
 }
 
@@ -22,8 +22,8 @@ case "stdout_line removes one trailing line terminator" {
   let revision <- stdout_line
   write <"revision.txt"> &revision
   assert {
-    file <"revision.txt"> text_equals &revision
-    stdout contains &revision
+    file <"revision.txt"> text equals &revision
+    stdout text contains &revision
   }
 }
 
@@ -32,7 +32,7 @@ case "stderr_line can be captured after a failing action" {
   let message <- stderr_line
   assert {
     exit 7
-    stderr contains &message
+    stderr text contains &message
   }
 }
 
@@ -43,7 +43,7 @@ case "empty output is a valid exact and line value" {
   write <"exact.txt"> &exact
   write <"line.txt"> &line
   assert {
-    file <"exact.txt"> text_equals &exact
-    file <"line.txt"> text_equals &line
+    file <"exact.txt"> text equals &exact
+    file <"line.txt"> text equals &line
   }
 }

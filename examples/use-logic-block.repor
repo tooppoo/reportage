@@ -16,7 +16,7 @@ case "assert that all expectations match" {
   assert {
     all {
       exit 0
-      stdout contains "assert"
+      stdout text contains "assert"
     }
   }
 }
@@ -27,7 +27,7 @@ case "assert that any expectation matches" {
   assert {
     any {
       exit 1
-      stdout contains "assert"
+      stdout text contains "assert"
     }
   }
 }
@@ -59,7 +59,7 @@ case "composite logic blocks" {
       all {
         any {
           exit 1
-          stdout contains "composite"
+          stdout text contains "composite"
         }
         not {
           file <"nonexistent.file"> exists

@@ -1,0 +1,9 @@
+case "c" {
+  $ printf 'name: demo\n'
+  let line <- stdout_line
+  assert {
+    stdout text contains &```
+      &{line}
+      ```
+  }
+}

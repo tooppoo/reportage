@@ -68,7 +68,7 @@ reportage {
 
 // The source path attribution this test verified (discovered file names appearing in stdout)
 // is covered by e2e/discovery/config-driven.repor and e2e/discovery/aggregate-failure.repor,
-// which both assert `stdout contains` the discovered file names.
+// which both assert `stdout text contains` the discovered file names.
 
 #[test]
 fn file_read_error_exits_two_with_no_execution() {

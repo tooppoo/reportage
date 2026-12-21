@@ -15,16 +15,17 @@
       "workspacePathReadError": "semantic.file_contents_reference.read_error"
     },
     "fixtureVariantDiagnosticsOwnedBy": "value-reference.fixture-reference.resolve",
-    "usedBy": ["assertion.file.contents_equals"]
+    "usedBy": ["assertion.file.bytes.equals"]
   },
   "conformanceCases": [
     {
       "description": "resolves to bytes when the workspace variant points at an existing regular file",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {
@@ -42,11 +43,12 @@
     },
     {
       "description": "invalid: the workspace variant is a script error when the expected workspace path does not exist",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"missing-expected.txt\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"missing-expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "missing-expected.txt" }
       },
       "checkpoint": {
@@ -64,11 +66,12 @@
     },
     {
       "description": "invalid: the workspace variant is a script error when the expected workspace path is a directory, not a regular file",
-      "assertionSource": "file <\"actual.txt\"> contents_equals <\"expected.txt\">",
+      "assertionSource": "file <\"actual.txt\"> bytes equals <\"expected.txt\">",
       "assertion": {
         "subject": "file",
         "path": "actual.txt",
-        "operator": "contentsEquals",
+        "representation": "bytes",
+        "operator": "equals",
         "expected": { "kind": "workspacePath", "value": "expected.txt" }
       },
       "checkpoint": {

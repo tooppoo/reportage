@@ -58,3 +58,7 @@ Making string literal and heredoc literal transparent to the evaluator, while le
 
 - `text_equals` is not wired for `stdout` / `stderr` in this issue, mirroring `contents_equals`'s own `file`-only-for-fixtures asymmetry and `output_contains`'s existing string-literal-only restriction; extending it to captured output is a separate, future concern if it becomes concrete.
 - `write` step content, `file contains` expected text, and `file text_equals` expected text now all share the same `TextLiteral` → `TextValue` resolution path with no per-caller divergence, exactly as #86's `TextValue` doc comment anticipated.
+
+## Subsequent Decisions
+
+- [`representation × operation` syntax for content expectations](20261221T063558Z_representation-operation-syntax.md) replaces the `text_equals` syntax with `text equals` and renames its diagnostic codes. The comparison semantics are unchanged.

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use crate::result::ActionResult;
 
+mod bytes;
 mod execution;
 mod expectation;
 mod observation;
@@ -23,7 +24,7 @@ pub struct Checkpoint {
     pub workspace: WorkspaceState,
     pub last_action: Option<ActionResult>,
     /// Directory containing the `*.repor` file this case was loaded from, used to resolve a
-    /// `contents_equals` expected `FixtureReference` (`@"<path>"`) relative to it. See
+    /// `bytes equals` expected `FixtureReference` (`@"<path>"`) relative to it. See
     /// `fixture::resolve_fixture_source`.
     pub repor_dir: PathBuf,
 }

@@ -287,7 +287,7 @@ fn parse_stdout_contains() {
 case "out" {
   $ echo hello
   assert {
-stdout contains "hello"
+stdout text contains "hello"
   }
 }
 "#;
@@ -307,7 +307,7 @@ fn parse_stderr_contains() {
 case "err" {
   $ echo err >&2
   assert {
-stderr contains "err"
+stderr text contains "err"
   }
 }
 "#;
@@ -327,7 +327,7 @@ fn escaped_newline_unescapes_to_actual_newline() {
 case "x" {
   $ true
   assert {
-stdout contains "a\nb"
+stdout text contains "a\nb"
   }
 }
 "#;
@@ -349,7 +349,7 @@ fn escaped_backslash_then_n_stays_literal_backslash_n() {
 case "x" {
   $ true
   assert {
-stdout contains "a\\nb"
+stdout text contains "a\\nb"
   }
 }
 "#;
@@ -365,7 +365,7 @@ stdout contains "a\\nb"
 
 #[test]
 fn escaped_tab_unescapes_to_actual_tab() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\\tb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\\tb\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected AssertionBlock");
@@ -379,7 +379,7 @@ fn escaped_tab_unescapes_to_actual_tab() {
 #[test]
 fn escaped_quote_does_not_terminate_string() {
     let src =
-        "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"say \\\"hi\\\"\"\n  }\n}\n";
+        "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"say \\\"hi\\\"\"\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected AssertionBlock");
@@ -407,49 +407,51 @@ fn escaped_quote_in_case_name_does_not_terminate_string() {
 
 #[test]
 fn raw_newline_in_string_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\nb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\nb\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn crlf_raw_newline_in_string_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\r\nb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\r\nb\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn bare_cr_in_string_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\rb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\rb\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn unclosed_string_literal_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"never closed\n  }\n}\n";
+    let src =
+        "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"never closed\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn undefined_escape_sequence_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\\xb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\\xb\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn undefined_escape_r_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\\rb\"\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\\rb\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
 
 #[test]
 fn undefined_unicode_escape_is_rejected() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"a\\u{1245}b\"\n  }\n}\n";
+    let src =
+        "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"a\\u{1245}b\"\n  }\n}\n";
     let err = parse_script(src).unwrap_err();
     assert!(matches!(err, ParseError::Syntax { .. }));
 }
@@ -520,7 +522,7 @@ fn inline_comment_after_single_line_assertion_block_is_ignored() {
 
 #[test]
 fn hash_in_string_literal_is_not_treated_as_comment() {
-    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout contains \"hello # world\" # trailing comment\n  }\n}\n";
+    let src = "case \"x\" {\n  $ true\n  assert {\n    stdout text contains \"hello # world\" # trailing comment\n  }\n}\n";
     let script = parse_script(src).unwrap();
     let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
         panic!("expected AssertionBlock");

@@ -18,8 +18,8 @@ case "a pattern matching nothing is an error" {
   assert {
     exit 2
     stdout empty
-    stderr contains "missing/*.repor"
-    stderr contains "matched no eligible source"
+    stderr text contains "missing/*.repor"
+    stderr text contains "matched no eligible source"
     not {
       dir <"out"> exists
     }
@@ -37,7 +37,7 @@ case "a pattern matching only non-repor entries is an error" {
 
   assert {
     exit 2
-    stderr contains "matched no eligible source"
+    stderr text contains "matched no eligible source"
   }
 }
 
@@ -47,7 +47,7 @@ case "invalid glob syntax is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "invalid glob pattern"
+    stderr text contains "invalid glob pattern"
     not {
       dir <"out"> exists
     }
@@ -60,7 +60,7 @@ case "an absolute pattern is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "is absolute"
+    stderr text contains "is absolute"
   }
 }
 
@@ -70,7 +70,7 @@ case "a pattern escaping the working directory is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "escape the current working directory"
+    stderr text contains "escape the current working directory"
   }
 }
 
@@ -95,8 +95,8 @@ case "a parse error in any source fails the whole generation" {
   assert {
     exit 2
     stdout empty
-    stderr contains "src/bad.repor"
-    stderr contains "parse error"
+    stderr text contains "src/bad.repor"
+    stderr text contains "parse error"
     not {
       dir <"out"> exists
     }
@@ -120,7 +120,7 @@ case "symlinked sources are not eligible" {
 
   assert {
     exit 2
-    stderr contains "matched no eligible source"
+    stderr text contains "matched no eligible source"
   }
 }
 
@@ -139,7 +139,7 @@ case "a symlinked directory component is not eligible" {
 
   assert {
     exit 2
-    stderr contains "matched no eligible source"
+    stderr text contains "matched no eligible source"
   }
 }
 
@@ -162,8 +162,8 @@ case "an --index-file-name with a path separator is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "index file name"
-    stderr contains "must be a single file name"
+    stderr text contains "index file name"
+    stderr text contains "must be a single file name"
     not {
       dir <"out"> exists
     }
@@ -188,7 +188,7 @@ case "an --index-file-name that is not a file name is rejected" {
   assert {
     exit 2
     stdout empty
-    stderr contains "must be a single file name"
+    stderr text contains "must be a single file name"
     not {
       dir <"out"> exists
     }

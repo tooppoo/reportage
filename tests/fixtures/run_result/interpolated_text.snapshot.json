@@ -5,7 +5,7 @@
   "diagnostics": [
     {
       "category": "assertion",
-      "code": "assertion.stdout.text_equals.mismatch",
+      "code": "assertion.stdout.text.equals.mismatch",
       "id": "diagnostic-1",
       "location": null,
       "message": "stdout contents did not match expected bytes (first differing byte at offset 0, line 1)",
@@ -96,7 +96,7 @@
             "actualSizeBytes": 7,
             "expected": "<interpolated string literal at line 6 referencing &revision>",
             "expectedSource": {
-              "column": 21,
+              "column": 26,
               "form": "string",
               "kind": "interpolated",
               "line": 6,
@@ -104,7 +104,7 @@
                 {
                   "actionIndex": 0,
                   "captureMode": "line",
-                  "column": 23,
+                  "column": 28,
                   "line": 6,
                   "name": "revision",
                   "stream": "stdout"
@@ -160,14 +160,14 @@
         {
           "expectationSources": [
             {
-              "source": "stdout text_equals &\"&{revision}\\n\"",
+              "source": "stdout text equals &\"&{revision}\\n\"",
               "sourceRange": {
                 "endLine": 5,
                 "startLine": 5
               }
             },
             {
-              "source": "stdout contains &\"&{revision}\"",
+              "source": "stdout text contains &\"&{revision}\"",
               "sourceRange": {
                 "endLine": 6,
                 "startLine": 6
@@ -290,7 +290,7 @@
         {
           "expectationSources": [
             {
-              "source": "stdout text_equals &\"other-&{revision}\"",
+              "source": "stdout text equals &\"other-&{revision}\"",
               "sourceRange": {
                 "endLine": 14,
                 "startLine": 14

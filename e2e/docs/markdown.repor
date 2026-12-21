@@ -30,17 +30,17 @@ case "markdown format generates index.md with a TOC, anchors, and step blocks" {
 
   assert {
     exit 0
-    stdout contains "generated: out/index.md"
+    stdout text contains "generated: out/index.md"
     file <"out/index.md"> exists
-    file <"out/index.md"> contains "# Documentation"
-    file <"out/index.md"> contains "## Contents"
-    file <"out/index.md"> contains "- [Filesystem](#group-1-filesystem)"
-    file <"out/index.md"> contains "<a id=\"example-1-1-1-file-creation\"></a>"
-    file <"out/index.md"> contains "#### File creation"
-    file <"out/index.md"> contains "**Verified outcome**"
-    file <"out/index.md"> contains "- `test.txt` exists"
+    file <"out/index.md"> text contains "# Documentation"
+    file <"out/index.md"> text contains "## Contents"
+    file <"out/index.md"> text contains "- [Filesystem](#group-1-filesystem)"
+    file <"out/index.md"> text contains "<a id=\"example-1-1-1-file-creation\"></a>"
+    file <"out/index.md"> text contains "#### File creation"
+    file <"out/index.md"> text contains "**Verified outcome**"
+    file <"out/index.md"> text contains "- `test.txt` exists"
     not {
-      file <"out/index.md"> contains "Source: src/a.repor"
+      file <"out/index.md"> text contains "Source: src/a.repor"
     }
   }
 }
@@ -62,10 +62,10 @@ case "--title applies to both plain and markdown formats" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains "Project documentation"
-    file <"out/index.md"> contains "# Project documentation"
+    file <"out/index.txt"> text contains "Project documentation"
+    file <"out/index.md"> text contains "# Project documentation"
     not {
-      file <"out/index.md"> contains "# Documentation"
+      file <"out/index.md"> text contains "# Documentation"
     }
   }
 }
@@ -86,7 +86,7 @@ case "omitting --format still generates plain text" {
 
   assert {
     exit 0
-    stdout contains "generated: out/index.txt"
+    stdout text contains "generated: out/index.txt"
     file <"out/index.txt"> exists
     not {
       file <"out/index.md"> exists
@@ -114,7 +114,7 @@ case "index.txt and index.md coexist in the same out-dir" {
     exit 0
     file <"out/index.txt"> exists
     file <"out/index.md"> exists
-    file <"out/index.txt"> contents_equals <"plain-before.txt">
+    file <"out/index.txt"> bytes equals <"plain-before.txt">
   }
 }
 
@@ -136,9 +136,9 @@ case "an existing regular index.md is replaced" {
 
   assert {
     exit 0
-    file <"out/index.md"> contains "replacement content marker"
+    file <"out/index.md"> text contains "replacement content marker"
     not {
-      file <"out/index.md"> contains "stale content"
+      file <"out/index.md"> text contains "stale content"
     }
   }
 }
@@ -164,8 +164,8 @@ case "index.md as a directory is rejected and preserved" {
   assert {
     exit 2
     stdout empty
-    stderr contains "not a regular file"
-    file <"out/index.md/inner.txt"> contains "inner file"
+    stderr text contains "not a regular file"
+    file <"out/index.md/inner.txt"> text contains "inner file"
   }
 }
 
@@ -189,8 +189,8 @@ case "index.md as a symlink is rejected and its target preserved" {
 
   assert {
     exit 2
-    stderr contains "not a regular file"
-    file <"real.md"> contains "symlink target"
+    stderr text contains "not a regular file"
+    file <"real.md"> text contains "symlink target"
   }
 }
 
@@ -212,9 +212,9 @@ case "an empty --title is accepted and replaces the default title" {
   assert {
     exit 0
     file <"out/index.md"> exists
-    file <"out/index.md"> contains "# \n\n## Contents"
+    file <"out/index.md"> text contains "# \n\n## Contents"
     not {
-      file <"out/index.md"> contains "# Documentation"
+      file <"out/index.md"> text contains "# Documentation"
     }
   }
 }
@@ -237,11 +237,11 @@ case "the default title differs between the two subcommands" {
 
   assert {
     exit 0
-    file <"out/product.md"> contains "# Documentation\n"
+    file <"out/product.md"> text contains "# Documentation\n"
     not {
-      file <"out/product.md"> contains "# Reportage Documentation"
+      file <"out/product.md"> text contains "# Reportage Documentation"
     }
-    file <"out/source.md"> contains "# Reportage Documentation\n"
+    file <"out/source.md"> text contains "# Reportage Documentation\n"
   }
 }
 
@@ -252,7 +252,7 @@ case "backticks in an expected value do not break the code span" {
     case "quotes a path" {
       $ demo init
       assert {
-        stdout contains "created `demo.kdl`"
+        stdout text contains "created `demo.kdl`"
       }
     }
     ```
@@ -261,7 +261,7 @@ case "backticks in an expected value do not break the code span" {
 
   assert {
     exit 0
-    file <"out/index.md"> contains "- standard output contains `` created `demo.kdl` ``"
+    file <"out/index.md"> text contains "- standard output contains `` created `demo.kdl` ``"
   }
 }
 
@@ -279,13 +279,13 @@ case "a zero-case source appears in markdown without example sections" {
 
   assert {
     exit 0
-    file <"out/index.md"> contains "- [Case-less](#section-1-1-case-less)"
-    file <"out/index.md"> contains "### Case-less"
+    file <"out/index.md"> text contains "- [Case-less](#section-1-1-case-less)"
+    file <"out/index.md"> text contains "### Case-less"
     not {
-      file <"out/index.md"> contains "####"
+      file <"out/index.md"> text contains "####"
     }
     not {
-      file <"out/index.md"> contains "**Verified outcome**"
+      file <"out/index.md"> text contains "**Verified outcome**"
     }
   }
 }
@@ -311,8 +311,8 @@ case "markdown syntax in metadata is not escaped" {
 
   assert {
     exit 0
-    file <"out/index.md"> contains "### **Bold** <em>html</em>"
-    file <"out/index.md"> contains "A description with [a link](https://example.com)."
+    file <"out/index.md"> text contains "### **Bold** <em>html</em>"
+    file <"out/index.md"> text contains "A description with [a link](https://example.com)."
   }
 }
 
@@ -329,7 +329,7 @@ case "a parse error fails markdown generation before any output" {
   assert {
     exit 2
     stdout empty
-    stderr contains "src/broken.repor"
+    stderr text contains "src/broken.repor"
     not {
       dir <"out"> exists
     }

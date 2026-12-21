@@ -8,7 +8,7 @@ case "config-driven mode invokes a registered command by id" {
       $ reportage-selftest-registered-command
       assert {
         exit 0
-        stdout contains "registered-command-output"
+        stdout text contains "registered-command-output"
       }
     }
     ```
@@ -33,7 +33,7 @@ case "config-driven mode invokes a registered command by id" {
 
   assert {
     exit 0
-    stdout contains "PASS"
+    stdout text contains "PASS"
   }
 }
 
@@ -72,7 +72,7 @@ case "explicit script mode does not register working-directory config commands" 
   assert {
     exit 1
     not {
-      stdout contains "must-not-run"
+      stdout text contains "must-not-run"
     }
   }
 }

@@ -9,7 +9,7 @@ before_each {
   $ echo setup > from-setup.txt
   assert {
     exit 0
-    file <"from-setup.txt"> contains "setup"
+    file <"from-setup.txt"> text contains "setup"
   }
 }
 
@@ -21,6 +21,6 @@ case "sees the setup workspace before acting, then acts" {
   $ echo body
   assert {
     exit 0
-    stdout contains "body"
+    stdout text contains "body"
   }
 }

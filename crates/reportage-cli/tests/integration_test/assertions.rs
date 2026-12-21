@@ -61,7 +61,7 @@ fn file_contains_fails_for_directory() {
 case "file contains directory" {
   $ mkdir -p a-directory
   assert {
-    file <"a-directory"> contains "anything"
+    file <"a-directory"> text contains "anything"
   }
 }
 "#,
@@ -86,7 +86,7 @@ fn file_contains_fails_for_non_utf8_content() {
 case "file contains non-utf8" {
   $ printf '\377\376\000\377' > binary.dat
   assert {
-    file <"binary.dat"> contains "anything"
+    file <"binary.dat"> text contains "anything"
   }
 }
 "#,
@@ -99,13 +99,13 @@ case "file contains non-utf8" {
 }
 
 // The combined-evidence pattern (a process expectation alongside `file exists` and
-// `file contains` in one assertion block) is covered by
+// `file text contains` in one assertion block) is covered by
 // e2e/artifacts/file-assertion-evidence.repor.
 
-// --- `contents_equals` assertions (#87) ---
+// --- `bytes equals` assertions (#87) ---
 //
 // The representative workspace-file pass scenario lives in
-// e2e/assertions/contents-equals.repor ("file contents_equals passes against a workspace
+// e2e/assertions/bytes-equals.repor ("file bytes equals passes against a workspace
 // expected file").
 
 #[test]
@@ -115,11 +115,11 @@ fn file_contents_equals_fails_on_byte_mismatch_against_workspace_expected_file()
         &dir,
         "test.repor",
         r#"
-case "file contents_equals workspace mismatch" {
+case "file bytes equals workspace mismatch" {
   $ printf hello > expected.txt
   $ printf world > actual.txt
   assert {
-    file <"actual.txt"> contents_equals <"expected.txt">
+    file <"actual.txt"> bytes equals <"expected.txt">
   }
 }
 "#,
@@ -129,7 +129,7 @@ case "file contents_equals workspace mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.file.contents_equals.mismatch",
+            "assertion.file.bytes.equals.mismatch",
         ));
 }
 
@@ -141,10 +141,10 @@ fn file_contents_equals_fails_on_byte_mismatch_against_fixture_expected_file() {
         &dir,
         "test.repor",
         r#"
-case "file contents_equals fixture mismatch" {
+case "file bytes equals fixture mismatch" {
   $ printf world > actual.txt
   assert {
-    file <"actual.txt"> contents_equals @"expected.txt"
+    file <"actual.txt"> bytes equals @"expected.txt"
   }
 }
 "#,
@@ -159,10 +159,10 @@ fn file_contents_equals_missing_actual_is_assertion_failure() {
         &dir,
         "test.repor",
         r#"
-case "file contents_equals missing actual" {
+case "file bytes equals missing actual" {
   $ printf hello > expected.txt
   assert {
-    file <"does-not-exist.txt"> contents_equals <"expected.txt">
+    file <"does-not-exist.txt"> bytes equals <"expected.txt">
   }
 }
 "#,
@@ -172,11 +172,11 @@ case "file contents_equals missing actual" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.file.contents_equals.actual_missing",
+            "assertion.file.bytes.equals.actual_missing",
         ));
 }
 
-// The missing-expected-workspace-path script error is covered by e2e/assertions/contents-equals.repor ("file contents_equals reports a script error for a missing expected workspace path"), which checks the same `semantic.file_contents_reference.missing` diagnostic code.
+// The missing-expected-workspace-path script error is covered by e2e/assertions/bytes-equals.repor ("file bytes equals reports a script error for a missing expected workspace path"), which checks the same `semantic.file_contents_reference.missing` diagnostic code.
 
 #[test]
 fn file_contents_equals_missing_fixture_is_a_script_error() {
@@ -185,10 +185,10 @@ fn file_contents_equals_missing_fixture_is_a_script_error() {
         &dir,
         "test.repor",
         r#"
-case "file contents_equals missing fixture" {
+case "file bytes equals missing fixture" {
   $ printf hello > actual.txt
   assert {
-    file <"actual.txt"> contents_equals @"does-not-exist.txt"
+    file <"actual.txt"> bytes equals @"does-not-exist.txt"
   }
 }
 "#,
@@ -202,8 +202,8 @@ case "file contents_equals missing fixture" {
         ));
 }
 
-// The stdout-vs-fixture pass scenario is covered by e2e/assertions/contents-equals.repor
-// ("stdout contents_equals passes against a fixture reference").
+// The stdout-vs-fixture pass scenario is covered by e2e/assertions/bytes-equals.repor
+// ("stdout bytes equals passes against a fixture reference").
 
 #[test]
 fn stderr_contents_equals_fails_on_mismatch_against_workspace_expected_file() {
@@ -212,11 +212,11 @@ fn stderr_contents_equals_fails_on_mismatch_against_workspace_expected_file() {
         &dir,
         "test.repor",
         r#"
-case "stderr contents_equals workspace mismatch" {
+case "stderr bytes equals workspace mismatch" {
   $ printf oops > expected.txt
   $ printf nope 1>&2
   assert {
-    stderr contents_equals <"expected.txt">
+    stderr bytes equals <"expected.txt">
   }
 }
 "#,
@@ -226,7 +226,7 @@ case "stderr contents_equals workspace mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.stderr.contents_equals.mismatch",
+            "assertion.stderr.bytes.equals.mismatch",
         ));
 }
 
@@ -237,11 +237,11 @@ fn stdout_contents_equals_fails_on_mismatch_against_workspace_expected_file() {
         &dir,
         "test.repor",
         r#"
-case "stdout contents_equals workspace mismatch" {
+case "stdout bytes equals workspace mismatch" {
   $ printf hello > expected.txt
   $ printf world
   assert {
-    stdout contents_equals <"expected.txt">
+    stdout bytes equals <"expected.txt">
   }
 }
 "#,
@@ -251,7 +251,7 @@ case "stdout contents_equals workspace mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.stdout.contents_equals.mismatch",
+            "assertion.stdout.bytes.equals.mismatch",
         ));
 }
 
@@ -262,11 +262,11 @@ fn file_contents_equals_actual_directory_is_assertion_failure() {
         &dir,
         "test.repor",
         r#"
-case "file contents_equals actual is a directory" {
+case "file bytes equals actual is a directory" {
   $ mkdir -p a-dir
   $ printf hello > expected.txt
   assert {
-    file <"a-dir"> contents_equals <"expected.txt">
+    file <"a-dir"> bytes equals <"expected.txt">
   }
 }
 "#,
@@ -276,11 +276,11 @@ case "file contents_equals actual is a directory" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.file.contents_equals.actual_not_regular_file",
+            "assertion.file.bytes.equals.actual_not_regular_file",
         ));
 }
 
-// --- `text_equals` assertions (#88) ---
+// --- `text equals` assertions (#88) ---
 //
 // Representative pass scenarios (quoted-string and heredoc literals) and the quoted-string
 // mismatch scenario live in e2e/assertions/text-equals.repor.
@@ -288,7 +288,7 @@ case "file contents_equals actual is a directory" {
 #[test]
 fn file_text_equals_fails_on_heredoc_byte_mismatch() {
     // Mirrors `file_text_equals_fails_on_byte_mismatch`, but with a heredoc expected value: a
-    // failing heredoc-form text_equals must report the same diagnostic code as the quoted-string
+    // failing heredoc-form text equals must report the same diagnostic code as the quoted-string
     // form, and its human-rendered subject description must use the heredoc literal label
     // instead of the compact quoted-literal rendering (see `format_text_equals_source`).
     let dir = TempDir::new().unwrap();
@@ -296,10 +296,10 @@ fn file_text_equals_fails_on_heredoc_byte_mismatch() {
         &dir,
         "test.repor",
         r#"
-case "file text_equals heredoc mismatch" {
+case "file text equals heredoc mismatch" {
   $ printf 'hello\nworld\n' > actual.txt
   assert {
-    file <"actual.txt"> text_equals ```
+    file <"actual.txt"> text equals ```
     hello
     WORLD
     ```
@@ -312,16 +312,16 @@ case "file text_equals heredoc mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.file.text_equals.mismatch",
+            "assertion.file.text.equals.mismatch",
         ))
         .stderr(predicates::str::contains(
-            "text_equals <heredoc literal> — bytes differ",
+            "text equals <heredoc literal> — bytes differ",
         ));
 }
 
 // The missing-actual-file assertion failure is covered by e2e/assertions/text-equals.repor
-// ("file text_equals reports an assertion failure for a missing actual file"), which checks
-// the same `assertion.file.text_equals.actual_missing` diagnostic code.
+// ("file text equals reports an assertion failure for a missing actual file"), which checks
+// the same `assertion.file.text.equals.actual_missing` diagnostic code.
 
 #[test]
 fn file_text_equals_actual_directory_is_assertion_failure() {
@@ -330,10 +330,10 @@ fn file_text_equals_actual_directory_is_assertion_failure() {
         &dir,
         "test.repor",
         r#"
-case "file text_equals actual is a directory" {
+case "file text equals actual is a directory" {
   $ mkdir -p a-dir
   assert {
-    file <"a-dir"> text_equals "hello"
+    file <"a-dir"> text equals "hello"
   }
 }
 "#,
@@ -343,15 +343,15 @@ case "file text_equals actual is a directory" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.file.text_equals.actual_not_regular_file",
+            "assertion.file.text.equals.actual_not_regular_file",
         ));
 }
 
-// Both `text_equals` kind-mismatch script errors (rejecting a fixture reference and rejecting
+// Both `text equals` kind-mismatch script errors (rejecting a fixture reference and rejecting
 // a workspace path literal as the expected value) are covered by e2e/assertions/text-equals.repor,
 // which checks the same `semantic.literal.kind_mismatch` diagnostic code for each case.
 
-// --- stdout / stderr `text_equals` assertions ---
+// --- stdout / stderr `text equals` assertions ---
 //
 // Representative pass scenarios (quoted-string and heredoc literals), the quoted-string
 // mismatch scenarios, and both kind-mismatch script errors live in
@@ -360,18 +360,18 @@ case "file text_equals actual is a directory" {
 #[test]
 fn stdout_text_equals_fails_on_heredoc_byte_mismatch() {
     // Mirrors `file_text_equals_fails_on_heredoc_byte_mismatch` for a captured stream: a failing
-    // heredoc-form stdout text_equals must report its own stream-scoped diagnostic code, and its
-    // human-rendered subject description must use the `text_equals` operator keyword and the
+    // heredoc-form stdout text equals must report its own stream-scoped diagnostic code, and its
+    // human-rendered subject description must use the `text equals` operator keyword and the
     // heredoc literal label (see `format_text_equals_source` / `print_byte_comparison_detail`).
     let dir = TempDir::new().unwrap();
     let script = write_script(
         &dir,
         "test.repor",
         r#"
-case "stdout text_equals heredoc mismatch" {
+case "stdout text equals heredoc mismatch" {
   $ printf 'hello\nworld\n'
   assert {
-    stdout text_equals ```
+    stdout text equals ```
     hello
     WORLD
     ```
@@ -384,10 +384,10 @@ case "stdout text_equals heredoc mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.stdout.text_equals.mismatch",
+            "assertion.stdout.text.equals.mismatch",
         ))
         .stderr(predicates::str::contains(
-            "stdout text_equals <heredoc literal> — bytes differ",
+            "stdout text equals <heredoc literal> — bytes differ",
         ));
 }
 
@@ -398,10 +398,10 @@ fn stderr_text_equals_mismatch_reports_stream_scoped_code_and_quoted_source() {
         &dir,
         "test.repor",
         r#"
-case "stderr text_equals quoted mismatch" {
+case "stderr text equals quoted mismatch" {
   $ sh -c 'printf "warn\n" >&2'
   assert {
-    stderr text_equals "other\n"
+    stderr text equals "other\n"
   }
 }
 "#,
@@ -411,10 +411,10 @@ case "stderr text_equals quoted mismatch" {
         .assert()
         .code(1)
         .stderr(predicates::str::contains(
-            "assertion.stderr.text_equals.mismatch",
+            "assertion.stderr.text.equals.mismatch",
         ))
         .stderr(predicates::str::contains(
-            "stderr text_equals \"other\\n\" — bytes differ",
+            "stderr text equals \"other\\n\" — bytes differ",
         ));
 }
 

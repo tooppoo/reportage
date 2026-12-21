@@ -1,4 +1,4 @@
-case "contents_equals matches a workspace expected file" {
+case "bytes equals matches a workspace expected file" {
   write <"expected.txt"> ```
     hello
     ```
@@ -7,27 +7,27 @@ case "contents_equals matches a workspace expected file" {
     ```
   $ cat actual.txt
   assert {
-    file <"actual.txt"> contents_equals <"expected.txt">
-    stdout contents_equals <"expected.txt">
+    file <"actual.txt"> bytes equals <"expected.txt">
+    stdout bytes equals <"expected.txt">
   }
 }
 
-case "contents_equals records a bounded mismatch" {
+case "bytes equals records a bounded mismatch" {
   write <"expected.txt"> ```
     hello
     ```
   $ printf 'hellp\n'
   assert {
-    stdout contents_equals <"expected.txt">
+    stdout bytes equals <"expected.txt">
   }
 }
 
-case "contents_equals records an unread actual side" {
+case "bytes equals records an unread actual side" {
   write <"expected.txt"> ```
     hello
     ```
   $ true
   assert {
-    file <"missing.txt"> contents_equals <"expected.txt">
+    file <"missing.txt"> bytes equals <"expected.txt">
   }
 }

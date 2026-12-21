@@ -1,10 +1,10 @@
 {
   "cases": [
     {
-      "name": "fixture reference and contents_equals / text_equals literal positions",
+      "name": "fixture reference and bytes equals / text equals literal positions",
       "span": {
         "start": 0,
-        "end": 423
+        "end": 408
       },
       "steps": [
         {
@@ -23,10 +23,14 @@
           "kind": "assertion_block",
           "expectations": [
             {
-              "kind": "file",
-              "path": "actual.txt",
-              "matcher": {
-                "kind": "contents_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "actual.txt"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "workspace",
                   "path": "expected-workspace.txt"
@@ -34,10 +38,14 @@
               }
             },
             {
-              "kind": "file",
-              "path": "actual.txt",
-              "matcher": {
-                "kind": "contents_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "file",
+                "path": "actual.txt"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "fixture",
                   "path": "expected-fixture.txt"
@@ -60,9 +68,13 @@
               }
             },
             {
-              "kind": "stdout",
-              "matcher": {
-                "kind": "contents_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "fixture",
                   "path": "stdout.snapshot"
@@ -70,9 +82,13 @@
               }
             },
             {
-              "kind": "stderr",
-              "matcher": {
-                "kind": "contents_equals",
+              "kind": "represented",
+              "subject": {
+                "kind": "stderr"
+              },
+              "representation": "bytes",
+              "operation": {
+                "kind": "equals",
                 "value": {
                   "kind": "workspace",
                   "path": "expected-workspace.txt"

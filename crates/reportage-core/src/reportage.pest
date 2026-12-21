@@ -175,8 +175,8 @@ command     = @{ ("\\" ~ nl | (!nl ~ ANY))* }
 // of the two forms of a `text_literal` (see "Text literals" below), the
 // other being an ordinary `quoted_string`. It is reusable wherever a
 // `text_literal` is accepted: `write <"path"> <text_literal>`
-// (write_step_heredoc) and `file <"path"> contains <text_literal>`
-// (file_exp_heredoc). See docs/reference/semantics.md — Text literal and Write step.
+// (write_step_heredoc) and every `text` expectation
+// (text_heredoc_expectation). See docs/reference/semantics.md — Text literal and Write step.
 //
 // The opening fence's backtick run is pushed onto pest's match stack so the
 // closing fence can be recognized dynamically: PEEK requires at least that
@@ -281,12 +281,12 @@ single_assert = { ws* ~ expectation ~ ws* }
 // way an empty assertion block is.
 //
 // A heredoc literal (see "Heredoc literal" above) cannot fit inside
-// single_assert's one-physical-line span, so `file ... contains
-// <heredoc literal>` is only reachable via multi_assert, through the
+// single_assert's one-physical-line span, so an expectation whose expected
+// text is a heredoc literal is only reachable via multi_assert, through the
 // heredoc_assertion_line alternative below — never through single_assert.
 // `not` / `all` / `any` blocks get this for free since they already reuse
 // multi_assert. assertion_line is tried first (the common case, every other
-// expectation and the quoted_string form of file contains) so an ordinary
+// expectation and the inline forms of text expectations) so an ordinary
 // line never pays for a heredoc backtrack.
 multi_assert              = { trail ~ comment_line* ~ assertion_or_heredoc_line ~ (comment_line | assertion_or_heredoc_line)* ~ ws* }
 assertion_or_heredoc_line = _{ assertion_line | heredoc_assertion_line }
@@ -303,62 +303,51 @@ exit_code       = @{ ASCII_DIGIT+ }
 
 stdout_exp      = { "stdout" ~ ws+ ~ output_matcher }
 stderr_exp      = { "stderr" ~ ws+ ~ output_matcher }
-
-output_matcher  = { output_contains | output_contents_equals | output_text_equals | output_empty }
-output_contains = { "contains" ~ ws+ ~ inline_text_value_expression }
+// Silent, as is file_predicate below: a syntax error then names the
+// representations an author can write here instead of this grouping.
+output_matcher  = _{ text_expectation | bytes_expectation | output_empty }
 output_empty    = { "empty" }
 
-// `stdout` / `stderr contents_equals @"<path>"` / `contents_equals <"path">`:
-// byte-for-byte comparison against a `FileContentsReference` (a workspace
-// path literal or a fixture reference literal), parsed as the kind-agnostic
-// `value_literal` (see "Value literals" below). See #92 and
-// docs/adr/20260706T170000Z_fixture-reference-value-syntax.md.
-output_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
-
-// `stdout text_equals "<text>"` / `stderr text_equals "<text>"`:
-// byte-for-byte comparison of the captured stream's bytes against inline
-// expected text (a `TextValue`), mirroring file_text_equals. This rule only
-// wires the string-literal form; the heredoc-literal forms are
-// stdout_text_equals_heredoc / stderr_text_equals_heredoc below.
-// See docs/adr/20260710T100918Z_output-text-equals-evaluation.md.
-output_text_equals = { "text_equals" ~ ws+ ~ inline_text_value_expression }
-
-// `file <"path"> exists` / `file <"path"> contains "<text>"`.
-// Subject-first: `file <"path">` is the common subject, `exists` / `contains`
-// are predicates on that subject. The subject is a workspace path literal,
-// parsed as a kind-agnostic `value_literal` (see "Value literals" below). See
-// docs/adr/20260704T112155Z_subject-first-file-assertion-syntax.md.
+// `file <"path"> exists` / `file <"path"> text contains "<text>"`.
+// Subject-first: `file <"path">` is the common subject, and what follows is a
+// predicate on that subject. The subject is a workspace path literal, parsed
+// as a kind-agnostic `value_literal` (see "Value literals" below).
 file_exp        = { "file" ~ ws+ ~ value_literal ~ ws+ ~ file_predicate }
-file_predicate  = { file_contains | file_contents_equals | file_text_equals | file_exists }
+file_predicate  = _{ text_expectation | bytes_expectation | file_exists }
 file_exists     = { "exists" }
-file_contains   = { "contains" ~ ws+ ~ inline_text_value_expression }
 
-// `file <"path"> contents_equals @"<path>"` / `contents_equals <"path">`:
-// byte-for-byte comparison against a `FileContentsReference` (a workspace
-// path literal or a fixture reference literal). `file <"path"> text_equals
-// "<text>"`: byte-for-byte comparison against inline expected text (a
-// `TextValue`); this rule only wires the string-literal form, mirroring
-// `output_contains` — the heredoc-literal form is file_text_equals_heredoc
-// below. Both positions parse the kind-agnostic `value_literal` (see "Value
-// literals" below). See #88, #92, and
-// docs/adr/20260706T170000Z_fixture-reference-value-syntax.md.
-file_contents_equals = { "contents_equals" ~ ws+ ~ value_literal }
-file_text_equals     = { "text_equals" ~ ws+ ~ inline_text_value_expression }
+// ─── Represented expectations ─────────────────────────────────────────────────
+//
+// `<subject> <representation> <operation> <expected>`: the representation
+// names the domain the subject's evidence is compared in, and the operation is
+// the judgment made there. `stdout`, `stderr`, and `file` share these rules, so
+// an operation is available on all three subjects or on none. Each
+// representation lists its own operations: `bytes contains` is not expressible.
+//
+// `text` operations take a `TextValue`. `bytes equals` takes a
+// `FileContentsReference` (a workspace path literal or a fixture reference
+// literal), parsed as the kind-agnostic `value_literal` (see "Value literals"
+// below).
+text_expectation  = { "text" ~ ws+ ~ (text_equals | text_contains) }
+text_equals       = { "equals" ~ ws+ ~ inline_text_value_expression }
+text_contains     = { "contains" ~ ws+ ~ inline_text_value_expression }
 
-// `file <"path"> contains <heredoc literal>` / `file <"path"> text_equals
-// <heredoc literal>` / `stdout text_equals <heredoc literal>` / `stderr
-// text_equals <heredoc literal>`: the heredoc-literal forms of file_contains,
-// file_text_equals, and output_text_equals. Deliberately separate rules from
-// file_exp/file_predicate and stdout_exp/stderr_exp, not variants folded into
-// file_predicate/output_matcher, because they must not be followed by the
-// generic `trail` the way every other expectation is (see
-// heredoc_assertion_line above) — the heredoc literal already consumed its
-// own trailing line. Reachable only through multi_assert. See #88.
-heredoc_expectation        = { file_exp_heredoc | file_text_equals_heredoc | stdout_text_equals_heredoc | stderr_text_equals_heredoc }
-file_exp_heredoc           = { "file" ~ ws+ ~ value_literal ~ ws+ ~ "contains" ~ ws+ ~ heredoc_text_value_expression }
-file_text_equals_heredoc   = { "file" ~ ws+ ~ value_literal ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
-stdout_text_equals_heredoc = { "stdout" ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
-stderr_text_equals_heredoc = { "stderr" ~ ws+ ~ "text_equals" ~ ws+ ~ heredoc_text_value_expression }
+bytes_expectation = { "bytes" ~ ws+ ~ bytes_equals }
+bytes_equals      = { "equals" ~ ws+ ~ value_literal }
+
+// The heredoc-literal forms of the text expectations above. Deliberately
+// separate rules, not alternatives folded into output_matcher /
+// file_predicate, because they must not be followed by the generic `trail` the
+// way every other expectation is (see heredoc_assertion_line above) — the
+// heredoc literal already consumed its own trailing line. Reachable only
+// through multi_assert.
+heredoc_expectation      = { stdout_heredoc_exp | stderr_heredoc_exp | file_heredoc_exp }
+stdout_heredoc_exp       = { "stdout" ~ ws+ ~ text_heredoc_expectation }
+stderr_heredoc_exp       = { "stderr" ~ ws+ ~ text_heredoc_expectation }
+file_heredoc_exp         = { "file" ~ ws+ ~ value_literal ~ ws+ ~ text_heredoc_expectation }
+text_heredoc_expectation = { "text" ~ ws+ ~ (text_equals_heredoc | text_contains_heredoc) }
+text_equals_heredoc      = { "equals" ~ ws+ ~ heredoc_text_value_expression }
+text_contains_heredoc    = { "contains" ~ ws+ ~ heredoc_text_value_expression }
 
 // `dir <"path"> exists` / `dir <"path"> contains "<name>"`.
 // Subject-first, mirroring file_exp: `dir <"path">` is the common subject,
@@ -402,7 +391,7 @@ empty_composition_body = { trail? ~ (blank_line | comment_line)* ~ ws* }
 //   <"...">   workspace path literal    — case-workspace filesystem reference
 //   @"..."    fixture reference literal — test-definition-side file reference,
 //                                         valid only in a `FileContentsReference`
-//                                         expected position (`contents_equals`;
+//                                         expected position (`bytes equals`;
 //                                         see #92 and
 //                                         docs/adr/20260706T170000Z_fixture-reference-value-syntax.md)
 //
@@ -441,7 +430,7 @@ binding_reference         = { "&" ~ binding_identifier }
 // wrong-kind literal in a text position stays a semantic diagnostic rather than
 // a syntax error. `interpolated_string` is not part of that union: it only
 // exists where a `TextValue` is accepted, so writing it in a path, fixture
-// reference, `contents_equals`, `dir contains`, or documentation position is a
+// reference, `bytes equals`, `dir contains`, or documentation position is a
 // plain syntax error — exactly like a heredoc literal in those positions.
 inline_text_value_expression  = { interpolated_string | value_literal }
 heredoc_text_value_expression = { interpolated_heredoc | heredoc_literal }
@@ -480,13 +469,13 @@ interpolated_heredoc = { "&" ~ heredoc_literal }
 //
 // A quoted_string is one of the two forms of a `text_literal` (conceptually,
 // text_literal = string literal | heredoc literal — see "Heredoc literal"
-// above), the syntax category accepted by `write` and `file ... contains`.
+// above), the syntax category accepted by `write` and the `text` expectations.
 // There is no single combined `text_literal` grammar rule: because the two
 // forms have different line-ending rules (a heredoc literal self-terminates
 // its own trailing line; a quoted_string relies on the surrounding `trail`),
 // every position that accepts a text_literal is expressed as two ordered
 // grammar alternatives instead (write_step_string / write_step_heredoc;
-// file_contains / file_exp_heredoc). Both forms resolve to the same
+// text_expectation / text_heredoc_expectation). Both forms resolve to the same
 // TextValue at the semantic level; see [docs/reference/semantics.md](semantics.md) — Text literal.
 quoted_string = { "\"" ~ string_inner ~ "\"" }
 string_inner  = @{ string_char* }

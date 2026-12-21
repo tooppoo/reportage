@@ -3,7 +3,7 @@
 case "c" {
   $ true
   assert {
-    file <"out.txt"> contains &```
+    file <"out.txt"> text contains &```
       &{revision
       still body text
       ```

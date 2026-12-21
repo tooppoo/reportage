@@ -40,7 +40,7 @@ case "echoes backticks" {
 
   assert {
     exit 0
-    stdout contains "`````"
+    stdout text contains "`````"
   }
 }
 ``````

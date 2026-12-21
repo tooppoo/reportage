@@ -8,6 +8,6 @@ case "Write step (mode)" {
 
   assert {
     exit 0
-    stdout contains "from the fake tool"
+    stdout text contains "from the fake tool"
   }
 }

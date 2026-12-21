@@ -1,20 +1,20 @@
 document file {
-  title "text_equals"
+  title "text equals"
   group "Assertions"
   order 20
 
   description ```
-    `text_equals` requires the whole text to match a literal exactly, unlike `contains`, which only requires a substring.
+    `text equals` requires the whole text to match a literal exactly, unlike `text contains`, which only requires a substring.
     The expected value may be a string literal (with `\n` escapes) or a triple-backtick heredoc literal (one line per line, dedented to the closing fence).
     It applies to a workspace file with `file <"...">`, and to `stdout` / `stderr`.
     ```
 }
 
-case "file text_equals against a string literal" {
+case "file text equals against a string literal" {
   $ printf 'hello\n' > actual.txt
 
   assert {
-    file <"actual.txt"> text_equals "hello\n"
+    file <"actual.txt"> text equals "hello\n"
   }
 }
 
@@ -27,34 +27,34 @@ document case {
     ```
 }
 
-case "file text_equals against a heredoc literal" {
+case "file text equals against a heredoc literal" {
   $ printf 'hello\nworld\n' > actual.txt
 
   assert {
-    file <"actual.txt"> text_equals ```
+    file <"actual.txt"> text equals ```
     hello
     world
     ```
   }
 }
 
-case "stdout text_equals against a string literal" {
+case "stdout text equals against a string literal" {
   $ printf 'hello\n'
 
   assert {
-    stdout text_equals "hello\n"
+    stdout text equals "hello\n"
   }
 }
 
-case "stdout and stderr text_equals against heredoc literals" {
+case "stdout and stderr text equals against heredoc literals" {
   $ sh -c 'printf "hello\nworld\n"; printf "warn\nline\n" >&2'
 
   assert {
-    stdout text_equals ```
+    stdout text equals ```
     hello
     world
     ```
-    stderr text_equals ```
+    stderr text equals ```
     warn
     line
     ```

@@ -1,6 +1,6 @@
 case "comment marker in string literal" {
   $ echo "hello # world"
   assert {
-    stdout contains "hello # world" # trailing comment after a string containing #
+    stdout text contains "hello # world" # trailing comment after a string containing #
   }
 }

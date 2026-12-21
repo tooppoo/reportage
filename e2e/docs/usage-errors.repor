@@ -8,7 +8,7 @@ case "a missing --out-dir is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "--out-dir"
+    stderr text contains "--out-dir"
   }
 }
 
@@ -18,7 +18,7 @@ case "a missing pattern is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "PATTERN"
+    stderr text contains "PATTERN"
   }
 }
 
@@ -28,7 +28,7 @@ case "an unknown --format value is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "no-such-format"
+    stderr text contains "no-such-format"
   }
 }
 
@@ -38,7 +38,7 @@ case "an unknown option is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "--no-such-option"
+    stderr text contains "--no-such-option"
   }
 }
 
@@ -50,11 +50,11 @@ case "docs --help prints the real interface" {
 
   assert {
     exit 0
-    stdout contains "Generate documentation for a product that is tested with reportage"
-    stdout contains "docs-reportage"
-    stdout contains "--out-dir"
-    stdout contains "--format"
-    stdout contains "--layout"
+    stdout text contains "Generate documentation for a product that is tested with reportage"
+    stdout text contains "docs-reportage"
+    stdout text contains "--out-dir"
+    stdout text contains "--format"
+    stdout text contains "--layout"
   }
 }
 

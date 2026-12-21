@@ -1,0 +1,158 @@
+case "every subject accepts every representation and operation" {
+  write <"expected.txt"> ```
+    alpha
+    beta
+    ```
+
+  $ cat expected.txt | tee actual.txt /dev/stderr
+
+  assert {
+    stdout text equals "alpha\nbeta\n"
+    stdout text contains "alpha"
+    stdout bytes equals <"expected.txt">
+    stderr text equals "alpha\nbeta\n"
+    stderr text contains "beta"
+    stderr bytes equals <"expected.txt">
+    file <"actual.txt"> text equals "alpha\nbeta\n"
+    file <"actual.txt"> text contains "alpha"
+    file <"actual.txt"> bytes equals <"expected.txt">
+  }
+}
+
+case "stdout and stderr text contains accept a heredoc literal" {
+  $ printf 'alpha\nbeta\ngamma\n' | tee /dev/stderr
+
+  assert {
+    stdout text contains ```
+      alpha
+      beta
+      ```
+    stderr text contains ```
+      beta
+      gamma
+      ```
+    not {
+      stdout text contains ```
+        gamma
+        alpha
+        ```
+    }
+  }
+}
+
+case "text contains accepts a binding and interpolated text" {
+  $ printf 'item: demo\n'
+  let line <- stdout_line
+  $ printf 'first\nitem: demo\n'
+
+  assert {
+    stdout text contains &line
+    stdout text contains &"first\n&{line}"
+    stdout text contains &```
+      first
+      &{line}
+      ```
+  }
+}
+
+case "a mismatch code names the subject, the representation, and the operation" {
+  write <"inner.repor"> ```
+    case "stdout text contains" {
+      $ printf actual
+      assert { stdout text contains "other" }
+    }
+    case "stderr text equals" {
+      $ printf actual >&2
+      assert { stderr text equals "other" }
+    }
+    case "file bytes equals" {
+      write <"actual.txt"> "actual"
+      write <"other.txt"> "other"
+      assert { file <"actual.txt"> bytes equals <"other.txt"> }
+    }
+    ```
+
+  $ reportage inner.repor
+
+  assert {
+    exit 1
+    stderr text contains "assertion.stdout.text.contains.mismatch"
+    stderr text contains "assertion.stderr.text.equals.mismatch"
+    stderr text contains "assertion.file.bytes.equals.mismatch"
+  }
+}
+
+case "an unresolvable expected file is a script error that logical composition does not invert" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ printf actual
+      assert {
+        not { stdout bytes equals <"missing.txt"> }
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+
+  assert {
+    exit 2
+    stderr text contains "semantic.file_contents_reference.missing"
+    not { stderr text contains "assertion.stdout.bytes.equals" }
+  }
+}
+
+case "an operation without its representation is a syntax error" {
+  write <"bare-contains.repor"> ```
+    case "inner" {
+      $ true
+      assert { stdout contains "x" }
+    }
+    ```
+  write <"text-equals-keyword.repor"> ```
+    case "inner" {
+      $ true
+      assert { stdout text_equals "x" }
+    }
+    ```
+  write <"contents-equals-keyword.repor"> ```
+    case "inner" {
+      $ true
+      assert { file <"a.txt"> contents_equals <"b.txt"> }
+    }
+    ```
+
+  $ reportage bare-contains.repor
+  assert {
+    exit 2
+    stderr text contains "parse.syntax"
+  }
+
+  $ reportage text-equals-keyword.repor
+  assert {
+    exit 2
+    stderr text contains "parse.syntax"
+  }
+
+  $ reportage contents-equals-keyword.repor
+  assert {
+    exit 2
+    stderr text contains "parse.syntax"
+  }
+}
+
+case "bytes has no contains operation" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ printf x
+      assert { stdout bytes contains "x" }
+    }
+    ```
+
+  $ reportage inner.repor
+
+  assert {
+    exit 2
+    stderr text contains "parse.syntax"
+    stderr text contains "expected bytes_equals"
+  }
+}

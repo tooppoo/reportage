@@ -11,8 +11,8 @@ case "provenance" {
   $ printf 'runtime-value'
   let expected <- stdout_line
   assert {
-    stdout text_equals &expected
-    stdout contains &expected
+    stdout text equals &expected
+    stdout text contains &expected
   }
 }
 "#,
@@ -109,8 +109,8 @@ case "stop" {
   assert {
     exit 7
     any {
-      stdout contains "missing"
-      stderr contains "missing"
+      stdout text contains "missing"
+      stderr text contains "missing"
     }
   }
   $ true
@@ -161,7 +161,7 @@ case "stop" {
     assert_eq!(expectations[0]["status"], "passed");
     assert_eq!(expectations[1]["sourceRange"]["endLine"], 14);
     let child = &expectations[1]["children"][0];
-    assert_eq!(child["source"], r#"stdout contains "missing""#);
+    assert_eq!(child["source"], r#"stdout text contains "missing""#);
     assert_eq!(child["sourceRange"]["startLine"], 12);
     assert_eq!(child["actualRef"], events[4]["stdoutPath"]);
     assert_eq!(child["status"], "failed");

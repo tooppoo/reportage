@@ -94,7 +94,7 @@ subject × representation × operation
 ```
 
 - **Subject** says where the actual evidence comes from. It acquires raw evidence and never decodes, compares, or judges it.
-- **Representation** says which domain the evidence is compared in. It owns the actual-side decoding and parsing, once, for all of its operations.
+- **Representation** says which domain the evidence is compared in: `text`, whose expected value is inline text, or `bytes`, whose expected value is the content of a file. It owns the actual-side decoding and parsing, once, for all of its operations.
 - **Operation** is a side-effect-free judgment on the represented value. It owns its expected-input type, its comparison rule, and its mismatch detail.
 
 The axes separate responsibilities; they do not promise every combination. Each representation has its own operation type, so an unsupported pair cannot be constructed. A representation or operation enters the model together with its first implementation, never as a reserved variant. Expectations that have no representation, such as `exit`, `empty`, and `exists`, stay outside this model.
@@ -102,7 +102,8 @@ The axes separate responsibilities; they do not promise every combination. Each 
 These rules hold for every representation:
 
 - **The expected side comes first.** Resolve and validate the expected input before observing the subject, so an error in the test definition is never hidden by an actual-side failure. Such an error is not an assertion outcome, so logical composition must not invert it.
-- **`text` compares raw bytes.** It requires neither valid UTF-8 nor any normalization of the actual side. `file <"path"> contains` additionally reports non-UTF-8 content as a failure; that is a contract of this one combination, not of `text`.
+- **`text` compares raw bytes.** It requires neither valid UTF-8 nor any normalization of the actual side. `file <"path"> text contains` additionally reports non-UTF-8 content as a failure; that is a contract of this one combination, not of `text`.
+- **The syntax spells the axes.** An author writes `<subject> <representation> <operation>`, and the grammar rule of a representation is shared by every subject. There is no compound keyword and no alias.
 - **Published names are a projection.** Result kinds, JSON fields, and diagnostic codes are produced from the three axes when the result is built. A flat published name is no reason for a flat internal variant.
 
 A change that adds a representation or an operation must settle:
@@ -114,7 +115,7 @@ A change that adds a representation or an operation must settle:
 - whether logical composition accepts it;
 - the result and artifact contract, and the stable diagnostic codes, named `assertion.<subject>.<representation>.<operation>.<reason>`.
 
-The extension points are the model in [`model.rs`](../../crates/reportage-core/src/model.rs), the syntax mapping in [`parser/expectation.rs`](../../crates/reportage-core/src/parser/expectation.rs), and one evaluator module per representation, such as [`evaluator/text.rs`](../../crates/reportage-core/src/evaluator/text.rs), which also maps outcomes to result kinds. Diagnostic codes are derived from result kinds in [`result.rs`](../../crates/reportage-core/src/result.rs).
+The extension points are the model in [`model.rs`](../../crates/reportage-core/src/model.rs), the syntax mapping in [`parser/expectation.rs`](../../crates/reportage-core/src/parser/expectation.rs), and one evaluator module per representation, [`evaluator/text.rs`](../../crates/reportage-core/src/evaluator/text.rs) and [`evaluator/bytes.rs`](../../crates/reportage-core/src/evaluator/bytes.rs), which also map outcomes to result kinds. Diagnostic codes are derived from result kinds in [`result.rs`](../../crates/reportage-core/src/result.rs).
 
 ## Shims: transparent PATH proxies
 

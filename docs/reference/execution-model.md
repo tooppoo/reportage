@@ -185,7 +185,7 @@ case "invalid config" {
 
   assert {
     exit 2
-    stderr contains "unsupported config version"
+    stderr text contains "unsupported config version"
   }
 }
 ~~~

@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "targets": [
+    "core",
+    "cli",
+    "docs",
+    "tests"
+  ],
+  "links": [
+    "https://github.com/tooppoo/reportage/issues/234"
+  ],
+  "body": "Content expectations are now written `\u003csubject\u003e \u003crepresentation\u003e \u003coperation\u003e`, and the previous forms are syntax errors.\nThis is a breaking change to the `.repor` syntax. Replace `contains` with `text contains`, `text_equals` with `text equals`, and `contents_equals` with `bytes equals`, for `stdout`, `stderr`, and `file \u003c\"...\"\u003e`. `dir \u003c\"...\"\u003e contains` is unchanged. The comparison semantics are unchanged. An old form is reported as `parse.syntax` with exit code 2; there is no alias or deprecation period.\nThe diagnostic codes follow the syntax, which is also breaking for consumers that match them: `assertion.\u003csubject\u003e.contains.*` is now `assertion.\u003csubject\u003e.text.contains.*`, `assertion.\u003csubject\u003e.text_equals.*` is now `assertion.\u003csubject\u003e.text.equals.*`, and `assertion.\u003csubject\u003e.contents_equals.*` is now `assertion.\u003csubject\u003e.bytes.equals.*`, where `\u003csubject\u003e` is `stdout`, `stderr`, or `file`. The `kind` values and `schemaVersion` of `result.json` and `--format=json` are unchanged, so saved runs stay readable.\n`stdout text contains` and `stderr text contains` now accept a heredoc literal, as `file \u003c\"...\"\u003e text contains` already did."
+}

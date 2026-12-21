@@ -29,7 +29,7 @@ case "shim wins over ambient path" {
   $ mytool
   assert {
     exit 0
-    stdout contains "real-output"
+    stdout text contains "real-output"
   }
 }
 "#,

@@ -518,9 +518,9 @@ impl FixtureReference {
 /// near the `*.repor` source.
 ///
 /// `FileContentsReference` is not a `TextValue`; there is no implicit
-/// conversion between the two. It is the expected-value category for the
-/// `contents_equals` family (#87), never for `text_equals` (#88), which
-/// takes a `TextValue` instead.
+/// conversion between the two. It is the expected-value category for
+/// `bytes equals`, never for a `text` operation, which takes a `TextValue`
+/// instead.
 /// See docs/adr/20260706T170000Z_fixture-reference-value-syntax.md.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileContentsReference {
@@ -584,7 +584,7 @@ pub enum RequiredLiteralKind {
     StringLiteral,
     /// The position requires a [`FileContentsReference`]: a `<"...">`
     /// workspace path literal or an `@"..."` fixture reference literal (e.g.
-    /// a `contents_equals` expected value).
+    /// a `bytes equals` expected value).
     FileContentsReference,
 }
 
@@ -601,15 +601,15 @@ impl RequiredLiteralKind {
 }
 
 /// A `text_literal`: the syntax category `string literal | heredoc literal`,
-/// accepted by `write` and `file ... contains`. Kept as a syntax-preserving
+/// accepted by `write` and the `text` expectations. Kept as a syntax-preserving
 /// enum in the AST — rather than resolved to a plain value immediately at
 /// parse time — purely so diagnostics, AST snapshots, and docs generation
 /// can still tell which surface form a script used.
 ///
 /// Runtime evaluation must never match on this enum's variants: it should
 /// always go through [`TextLiteral::to_text_value`] and operate on the
-/// resulting [`TextValue`] instead, so that `write` and `file contains`
-/// behave identically regardless of which literal form produced the value.
+/// resulting [`TextValue`] instead, so that `write` and the `text`
+/// expectations behave identically regardless of which literal form produced the value.
 /// See docs/reference/semantics.md — Text literal, and the accompanying ADR.
 ///
 /// No parameter expansion or variable expansion is ever performed on either
@@ -638,16 +638,14 @@ impl TextLiteral {
 ///
 /// `TextValue` is not a display- or view-only wrapper: it is the actual
 /// value passed into runtime evaluation. `write` writes its UTF-8 bytes to
-/// the target file; `file ... contains` checks whether its UTF-8 bytes occur
-/// as a substring of the target file's bytes. Every text-consuming action or
+/// the target file; `text contains` checks whether its UTF-8 bytes occur
+/// as a substring of the subject's bytes. Every text-consuming action or
 /// expectation is meant to share this one type as its input, rather than
 /// each defining its own representation of "the text the script wrote."
 ///
 /// A `TextValue` is not, itself, an assertion-only comparison value: for
-/// `write` it is the content being written, and for `file contains` it is
-/// the expected content being compared against, and a future `file
-/// text_equals` or `stdout contains` could reuse the same type as either
-/// role requires. See docs/reference/semantics.md — Text literal, and the
+/// `write` it is the content being written, and for a `text` expectation it
+/// is the expected content being compared against. See docs/reference/semantics.md — Text literal, and the
 /// accompanying ADR.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextValue(String);
@@ -883,6 +881,7 @@ pub enum Subject {
 #[derive(Debug)]
 pub enum RepresentationExpectation {
     Text(TextOperation),
+    Bytes(BytesOperation),
 }
 
 /// An operation on evidence represented as `text`.
@@ -904,6 +903,15 @@ impl TextOperation {
     }
 }
 
+/// An operation on evidence represented as `bytes`.
+///
+/// The expected side is the content of another file, never inline text, so it
+/// is not a `TextOperation` even though both compare raw bytes.
+#[derive(Debug)]
+pub enum BytesOperation {
+    Equals(FileContentsReference),
+}
+
 /// Exit status expectation: `exit <code>`.
 #[derive(Debug)]
 pub struct ExitExpectation {
@@ -922,10 +930,6 @@ pub enum OutputMatcher {
     Empty,
     NotContains(String),
     Matches(String),
-    /// `stdout` / `stderr contents_equals <FileContentsReference>`: byte-for-byte
-    /// comparison against a workspace file or fixture file. See
-    /// `evaluator/expectation.rs`.
-    ContentsEquals(FileContentsReference),
 }
 
 /// File existence / content expectation.
@@ -941,10 +945,6 @@ pub enum FileMatcher {
     Exists,
     NotExists,
     Matches(String),
-    /// `file <"path"> contents_equals <FileContentsReference>`: byte-for-byte
-    /// comparison against a workspace file or fixture file. See
-    /// `evaluator/expectation.rs`.
-    ContentsEquals(FileContentsReference),
 }
 
 /// Directory existence / entry expectation.

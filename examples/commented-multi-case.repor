@@ -20,7 +20,7 @@ case "grep finds the expected line" {
   $ grep beta notes.txt
   assert {
     exit 0
-    stdout contains "beta" # inline comments may follow an expectation
+    stdout text contains "beta" # inline comments may follow an expectation
   }
 }
 

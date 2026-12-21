@@ -18,7 +18,7 @@
 //! `evaluator/expectation.rs` calls `resolve_fixture_source` /
 //! `materialize_fixture` from the file, `stdout`, and `stderr` expectation
 //! evaluation paths to read a fixture's bytes during a live
-//! `contents_equals` evaluation (#87). `text_equals` (#88) does not accept a
+//! `bytes equals` evaluation (#87). `text equals` (#88) does not accept a
 //! `FixtureReference` and so never calls into this module.
 
 use std::io;

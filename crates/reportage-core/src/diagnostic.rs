@@ -35,42 +35,42 @@ pub enum DiagnosticCode {
     AssertionFileExistsMissing,
     /// `file <"path"> exists` observed a path that is not a regular file (e.g. a directory).
     AssertionFileExistsNotAFile,
-    /// `file <"path"> contains "<text>"` observed a path that is not a readable UTF-8 regular file (missing, a directory, unreadable, or non-UTF-8 content).
-    AssertionFileContainsPreconditionUnmet,
-    /// `file <"path"> contains "<text>"` observed a readable UTF-8 regular file that does not contain the expected substring.
-    AssertionFileContainsMismatch,
-    /// `file <"path"> contents_equals <expected>` observed actual bytes that did not
+    /// `file <"path"> text contains "<text>"` observed a path that is not a readable UTF-8 regular file (missing, a directory, unreadable, or non-UTF-8 content).
+    AssertionFileTextContainsPreconditionUnmet,
+    /// `file <"path"> text contains "<text>"` observed a readable UTF-8 regular file that does not contain the expected substring.
+    AssertionFileTextContainsMismatch,
+    /// `file <"path"> bytes equals <expected>` observed actual bytes that did not
     /// byte-for-byte match the expected bytes.
-    AssertionFileContentsEqualsMismatch,
-    /// `file <"path"> contents_equals <expected>` observed a missing actual path.
-    AssertionFileContentsEqualsActualMissing,
-    /// `file <"path"> contents_equals <expected>` observed an actual path that is not a
+    AssertionFileBytesEqualsMismatch,
+    /// `file <"path"> bytes equals <expected>` observed a missing actual path.
+    AssertionFileBytesEqualsActualMissing,
+    /// `file <"path"> bytes equals <expected>` observed an actual path that is not a
     /// regular file (e.g. a directory).
-    AssertionFileContentsEqualsActualNotARegularFile,
-    /// `file <"path"> contents_equals <expected>` observed an actual regular file that
+    AssertionFileBytesEqualsActualNotARegularFile,
+    /// `file <"path"> bytes equals <expected>` observed an actual regular file that
     /// could not be read.
-    AssertionFileContentsEqualsActualUnreadable,
-    /// `stdout contents_equals <expected>` observed captured stdout that did not
+    AssertionFileBytesEqualsActualUnreadable,
+    /// `stdout bytes equals <expected>` observed captured stdout that did not
     /// byte-for-byte match the expected bytes.
-    AssertionStdoutContentsEqualsMismatch,
-    /// `stderr contents_equals <expected>` observed captured stderr that did not
+    AssertionStdoutBytesEqualsMismatch,
+    /// `stderr bytes equals <expected>` observed captured stderr that did not
     /// byte-for-byte match the expected bytes.
-    AssertionStderrContentsEqualsMismatch,
-    /// `file <"path"> text_equals <text_literal>` observed actual bytes that did not
+    AssertionStderrBytesEqualsMismatch,
+    /// `file <"path"> text equals <text_literal>` observed actual bytes that did not
     /// byte-for-byte match the expected `TextValue`'s UTF-8 bytes.
     AssertionFileTextEqualsMismatch,
-    /// `file <"path"> text_equals <text_literal>` observed a missing actual path.
+    /// `file <"path"> text equals <text_literal>` observed a missing actual path.
     AssertionFileTextEqualsActualMissing,
-    /// `file <"path"> text_equals <text_literal>` observed an actual path that is not a
+    /// `file <"path"> text equals <text_literal>` observed an actual path that is not a
     /// regular file (e.g. a directory).
     AssertionFileTextEqualsActualNotARegularFile,
-    /// `file <"path"> text_equals <text_literal>` observed an actual regular file that
+    /// `file <"path"> text equals <text_literal>` observed an actual regular file that
     /// could not be read.
     AssertionFileTextEqualsActualUnreadable,
-    /// `stdout text_equals <text_literal>` observed captured stdout that did not
+    /// `stdout text equals <text_literal>` observed captured stdout that did not
     /// byte-for-byte match the expected `TextValue`'s UTF-8 bytes.
     AssertionStdoutTextEqualsMismatch,
-    /// `stderr text_equals <text_literal>` observed captured stderr that did not
+    /// `stderr text equals <text_literal>` observed captured stderr that did not
     /// byte-for-byte match the expected `TextValue`'s UTF-8 bytes.
     AssertionStderrTextEqualsMismatch,
     /// A `dir <"path"> contains "<name>"` entry name was empty.
@@ -101,10 +101,10 @@ pub enum DiagnosticCode {
     SemanticExpectationRequiresAction,
     /// `exit <code>` observed an actual exit code that did not match the expected code.
     AssertionExitMismatch,
-    /// `stdout contains "<text>"` observed captured stdout that did not contain the expected substring.
-    AssertionStdoutContainsMismatch,
-    /// `stderr contains "<text>"` observed captured stderr that did not contain the expected substring.
-    AssertionStderrContainsMismatch,
+    /// `stdout text contains "<text>"` observed captured stdout that did not contain the expected substring.
+    AssertionStdoutTextContainsMismatch,
+    /// `stderr text contains "<text>"` observed captured stderr that did not contain the expected substring.
+    AssertionStderrTextContainsMismatch,
     /// `stdout is empty` observed non-empty captured stdout.
     AssertionStdoutNotEmpty,
     /// `stderr is empty` observed non-empty captured stderr.
@@ -121,7 +121,7 @@ pub enum DiagnosticCode {
     /// where the `file` subject requires a workspace path literal.
     /// See docs/reference/semantic-diagnostics.md.
     SemanticLiteralKindMismatch,
-    /// A heredoc literal (in a `write` step or a `file ... contains`
+    /// A heredoc literal (in a `write` step or a `file ... text contains`
     /// expectation) contains a non-blank body line that is indented less
     /// than the closing fence.
     ParseHeredocLiteralShallowIndent,
@@ -148,14 +148,14 @@ pub enum DiagnosticCode {
     /// `*.repor` file's directory once canonicalized (e.g. escaped via a symlink),
     /// even though the raw path contained no `.` / `..` segment.
     SemanticFixtureReferenceEscapesReporDirectory,
-    /// A `contents_equals` expected `WorkspacePath` does not exist. Unlike a missing
+    /// A `bytes equals` expected `WorkspacePath` does not exist. Unlike a missing
     /// `file` subject (an assertion failure), this is a test-definition error: the
     /// expected value itself could not be sourced.
     SemanticFileContentsReferenceMissing,
-    /// A `contents_equals` expected `WorkspacePath` exists but is not a regular file
+    /// A `bytes equals` expected `WorkspacePath` exists but is not a regular file
     /// (e.g. a directory). A test-definition error, not an assertion failure.
     SemanticFileContentsReferenceNotARegularFile,
-    /// A `contents_equals` expected `WorkspacePath` is a regular file but could not
+    /// A `bytes equals` expected `WorkspacePath` is a regular file but could not
     /// be read. A test-definition error, not an assertion failure.
     SemanticFileContentsReferenceReadError,
     /// A `write` step's target path already existed; create-only writes reject this.
@@ -211,14 +211,14 @@ impl DiagnosticCode {
         Self::SemanticFilePathDotSegment,
         Self::AssertionFileExistsMissing,
         Self::AssertionFileExistsNotAFile,
-        Self::AssertionFileContainsPreconditionUnmet,
-        Self::AssertionFileContainsMismatch,
-        Self::AssertionFileContentsEqualsMismatch,
-        Self::AssertionFileContentsEqualsActualMissing,
-        Self::AssertionFileContentsEqualsActualNotARegularFile,
-        Self::AssertionFileContentsEqualsActualUnreadable,
-        Self::AssertionStdoutContentsEqualsMismatch,
-        Self::AssertionStderrContentsEqualsMismatch,
+        Self::AssertionFileTextContainsPreconditionUnmet,
+        Self::AssertionFileTextContainsMismatch,
+        Self::AssertionFileBytesEqualsMismatch,
+        Self::AssertionFileBytesEqualsActualMissing,
+        Self::AssertionFileBytesEqualsActualNotARegularFile,
+        Self::AssertionFileBytesEqualsActualUnreadable,
+        Self::AssertionStdoutBytesEqualsMismatch,
+        Self::AssertionStderrBytesEqualsMismatch,
         Self::AssertionFileTextEqualsMismatch,
         Self::AssertionFileTextEqualsActualMissing,
         Self::AssertionFileTextEqualsActualNotARegularFile,
@@ -238,8 +238,8 @@ impl DiagnosticCode {
         Self::SemanticExpectationEmptyBlock,
         Self::SemanticExpectationRequiresAction,
         Self::AssertionExitMismatch,
-        Self::AssertionStdoutContainsMismatch,
-        Self::AssertionStderrContainsMismatch,
+        Self::AssertionStdoutTextContainsMismatch,
+        Self::AssertionStderrTextContainsMismatch,
         Self::AssertionStdoutNotEmpty,
         Self::AssertionStderrNotEmpty,
         Self::SemanticWorkspacePathEmpty,
@@ -296,38 +296,34 @@ impl DiagnosticCode {
             Self::SemanticFilePathDotSegment => "semantic.file_path.dot_segment",
             Self::AssertionFileExistsMissing => "assertion.file.exists.missing",
             Self::AssertionFileExistsNotAFile => "assertion.file.exists.not_regular_file",
-            Self::AssertionFileContainsPreconditionUnmet => {
-                "assertion.file.contains.precondition_unmet"
+            Self::AssertionFileTextContainsPreconditionUnmet => {
+                "assertion.file.text.contains.precondition_unmet"
             }
-            Self::AssertionFileContainsMismatch => "assertion.file.contains.mismatch",
-            Self::AssertionFileContentsEqualsMismatch => "assertion.file.contents_equals.mismatch",
-            Self::AssertionFileContentsEqualsActualMissing => {
-                "assertion.file.contents_equals.actual_missing"
+            Self::AssertionFileTextContainsMismatch => "assertion.file.text.contains.mismatch",
+            Self::AssertionFileBytesEqualsMismatch => "assertion.file.bytes.equals.mismatch",
+            Self::AssertionFileBytesEqualsActualMissing => {
+                "assertion.file.bytes.equals.actual_missing"
             }
-            Self::AssertionFileContentsEqualsActualNotARegularFile => {
-                "assertion.file.contents_equals.actual_not_regular_file"
+            Self::AssertionFileBytesEqualsActualNotARegularFile => {
+                "assertion.file.bytes.equals.actual_not_regular_file"
             }
-            Self::AssertionFileContentsEqualsActualUnreadable => {
-                "assertion.file.contents_equals.actual_unreadable"
+            Self::AssertionFileBytesEqualsActualUnreadable => {
+                "assertion.file.bytes.equals.actual_unreadable"
             }
-            Self::AssertionStdoutContentsEqualsMismatch => {
-                "assertion.stdout.contents_equals.mismatch"
-            }
-            Self::AssertionStderrContentsEqualsMismatch => {
-                "assertion.stderr.contents_equals.mismatch"
-            }
-            Self::AssertionFileTextEqualsMismatch => "assertion.file.text_equals.mismatch",
+            Self::AssertionStdoutBytesEqualsMismatch => "assertion.stdout.bytes.equals.mismatch",
+            Self::AssertionStderrBytesEqualsMismatch => "assertion.stderr.bytes.equals.mismatch",
+            Self::AssertionFileTextEqualsMismatch => "assertion.file.text.equals.mismatch",
             Self::AssertionFileTextEqualsActualMissing => {
-                "assertion.file.text_equals.actual_missing"
+                "assertion.file.text.equals.actual_missing"
             }
             Self::AssertionFileTextEqualsActualNotARegularFile => {
-                "assertion.file.text_equals.actual_not_regular_file"
+                "assertion.file.text.equals.actual_not_regular_file"
             }
             Self::AssertionFileTextEqualsActualUnreadable => {
-                "assertion.file.text_equals.actual_unreadable"
+                "assertion.file.text.equals.actual_unreadable"
             }
-            Self::AssertionStdoutTextEqualsMismatch => "assertion.stdout.text_equals.mismatch",
-            Self::AssertionStderrTextEqualsMismatch => "assertion.stderr.text_equals.mismatch",
+            Self::AssertionStdoutTextEqualsMismatch => "assertion.stdout.text.equals.mismatch",
+            Self::AssertionStderrTextEqualsMismatch => "assertion.stderr.text.equals.mismatch",
             Self::SemanticDirEntryNameEmpty => "semantic.dir_entry_name.empty",
             Self::SemanticDirEntryNamePathSeparator => "semantic.dir_entry_name.path_separator",
             Self::SemanticDirEntryNameDotEntry => "semantic.dir_entry_name.dot_entry",
@@ -345,8 +341,8 @@ impl DiagnosticCode {
             Self::SemanticExpectationEmptyBlock => "semantic.expectation.empty_block",
             Self::SemanticExpectationRequiresAction => "semantic.expectation.requires_action",
             Self::AssertionExitMismatch => "assertion.exit.equals.mismatch",
-            Self::AssertionStdoutContainsMismatch => "assertion.stdout.contains.mismatch",
-            Self::AssertionStderrContainsMismatch => "assertion.stderr.contains.mismatch",
+            Self::AssertionStdoutTextContainsMismatch => "assertion.stdout.text.contains.mismatch",
+            Self::AssertionStderrTextContainsMismatch => "assertion.stderr.text.contains.mismatch",
             Self::AssertionStdoutNotEmpty => "assertion.stdout.empty.not_empty",
             Self::AssertionStderrNotEmpty => "assertion.stderr.empty.not_empty",
             Self::SemanticWorkspacePathEmpty => "semantic.workspace_path.empty",

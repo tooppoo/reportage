@@ -1,0 +1,10 @@
+case "Stderr text contains (heredoc)" {
+  $ printf 'alpha\nbeta\ngamma\n' 1>&2
+
+  assert {
+    stderr text contains ```
+    alpha
+    beta
+    ```
+  }
+}

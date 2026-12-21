@@ -28,7 +28,7 @@ case "a write, a command, and an assertion become file, command, and verified ou
       $ demo init
       assert {
         exit 0
-        stdout contains "created"
+        stdout text contains "created"
         file <"demo.kdl"> exists
       }
     }
@@ -38,23 +38,23 @@ case "a write, a command, and an assertion become file, command, and verified ou
 
   assert {
     exit 0
-    stdout contains "generated: out/index.txt"
+    stdout text contains "generated: out/index.txt"
     file <"out/index.txt"> exists
-    file <"out/index.txt"> contains "Getting started"
-    file <"out/index.txt"> contains "Project setup"
-    file <"out/index.txt"> contains "How a project is created."
-    file <"out/index.txt"> contains "Initializing a project"
-    file <"out/index.txt"> contains "Creates the config file."
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains "Getting started"
+    file <"out/index.txt"> text contains "Project setup"
+    file <"out/index.txt"> text contains "How a project is created."
+    file <"out/index.txt"> text contains "Initializing a project"
+    file <"out/index.txt"> text contains "Creates the config file."
+    file <"out/index.txt"> text contains ```
       File
         demo.kdl
           name "demo"
       ```
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains ```
       Command
         demo init
       ```
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains ```
       Verified outcome
         the exit code is 0
         standard output contains "created"
@@ -86,7 +86,7 @@ case "multiple commands and checkpoints keep their order" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains ```
       Command
         first-command
 
@@ -126,7 +126,7 @@ case "before_each is projected as each example's preparation" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains ```
       Preparation
 
       File
@@ -142,7 +142,7 @@ case "before_each is projected as each example's preparation" {
         run-with-seed
       ```
     not {
-      file <"out/index.txt"> contains "before_each"
+      file <"out/index.txt"> text contains "before_each"
     }
   }
 }
@@ -169,19 +169,19 @@ case "no Reportage DSL wrapper appears in the product document" {
   assert {
     exit 0
     not {
-      file <"out/index.txt"> contains "case \"documented\" {"
+      file <"out/index.txt"> text contains "case \"documented\" {"
     }
     not {
-      file <"out/index.txt"> contains "assert {"
+      file <"out/index.txt"> text contains "assert {"
     }
     not {
-      file <"out/index.txt"> contains "before_each {"
+      file <"out/index.txt"> text contains "before_each {"
     }
     not {
-      file <"out/index.txt"> contains "write <"
+      file <"out/index.txt"> text contains "write <"
     }
     not {
-      file <"out/index.txt"> contains ".repor"
+      file <"out/index.txt"> text contains ".repor"
     }
   }
 }
@@ -224,8 +224,8 @@ case "a ** pattern collects nested sources into one document in order" {
 
   assert {
     exit 0
-    stdout contains "generated: out/index.txt"
-    file <"out/index.txt"> contains ```
+    stdout text contains "generated: out/index.txt"
+    file <"out/index.txt"> text contains ```
       Section
         First section
 
@@ -252,7 +252,7 @@ case "an empty expected value is named rather than quoted" {
     case "empty expected value" {
       $ run
       assert {
-        stdout contains ""
+        stdout text contains ""
       }
     }
     ```
@@ -261,7 +261,7 @@ case "an empty expected value is named rather than quoted" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains ```
+    file <"out/index.txt"> text contains ```
       Verified outcome
         standard output contains the empty string
       ```
@@ -284,9 +284,9 @@ case "documentation-free sources fall back to stem, Index group, and case names"
 
   assert {
     exit 0
-    file <"out/index.txt"> contains "Index"
-    file <"out/index.txt"> contains "fallback-source"
-    file <"out/index.txt"> contains "fallback case name"
+    file <"out/index.txt"> text contains "Index"
+    file <"out/index.txt"> text contains "fallback-source"
+    file <"out/index.txt"> text contains "fallback case name"
   }
 }
 
@@ -303,9 +303,9 @@ case "a source with zero cases still generates index.txt" {
 
   assert {
     exit 0
-    file <"out/index.txt"> contains "Case-less"
+    file <"out/index.txt"> text contains "Case-less"
     not {
-      file <"out/index.txt"> contains "Example"
+      file <"out/index.txt"> text contains "Example"
     }
   }
 }
@@ -326,7 +326,7 @@ case "explicit --format plain and --layout single-file match the defaults" {
 
   assert {
     exit 0
-    stdout contains "generated: out/index.txt"
+    stdout text contains "generated: out/index.txt"
     file <"out/index.txt"> exists
   }
 }
@@ -348,9 +348,9 @@ case "--index-file-name writes the document under the given name" {
 
   assert {
     exit 0
-    stdout contains "generated: out/readme.md"
+    stdout text contains "generated: out/readme.md"
     file <"out/readme.md"> exists
-    file <"out/readme.md"> contains "# Documentation"
+    file <"out/readme.md"> text contains "# Documentation"
     not {
       file <"out/index.md"> exists
     }
@@ -373,7 +373,7 @@ case "--index-file-name without an extension produces an extension-less file" {
 
   assert {
     exit 0
-    stdout contains "generated: out/overview"
+    stdout text contains "generated: out/overview"
     file <"out/overview"> exists
     not {
       file <"out/index.txt"> exists

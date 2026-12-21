@@ -1,0 +1,9 @@
+# `bytes equals` compares against a file, so it takes no inline text form.
+case "c" {
+  $ echo hello
+  assert {
+    stdout bytes equals ```
+      hello
+      ```
+  }
+}

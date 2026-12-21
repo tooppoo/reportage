@@ -771,7 +771,7 @@ fn expectation_json(
     value
 }
 
-/// JSON representation of a `contents_equals` expected value's source.
+/// JSON representation of a `bytes equals` expected value's source.
 fn expected_source_json(source: &ContentsEqualsExpectedSource) -> Value {
     match source {
         ContentsEqualsExpectedSource::Workspace(path) => json!({
@@ -785,7 +785,7 @@ fn expected_source_json(source: &ContentsEqualsExpectedSource) -> Value {
     }
 }
 
-/// JSON representation of a `text_equals` expected value's source. Unlike
+/// JSON representation of a `text equals` expected value's source. Unlike
 /// `expected_source_json` (a reference to another file), a raw literal's full inline text is
 /// included verbatim — it is already present in the script source, mirroring how `fileContains`'s
 /// `expected` field includes its full inline expected text.
@@ -892,7 +892,7 @@ fn contents_equals_observation_json(value: &mut Value, observation: &ContentsEqu
     }
 }
 
-/// Builds the `expectation` object for `stdout` / `stderr contents_equals`. `actualRef` reuses
+/// Builds the `expectation` object for `stdout` / `stderr bytes equals`. `actualRef` reuses
 /// the same per-action artifact reference `stdoutContains` / `stderrContains` already use (the
 /// captured stream is written to `<test_id>/<action_id>/<stream>.bin` regardless of which
 /// assertion reads it); no artifact reference is written for the expected side — persisting
@@ -916,7 +916,7 @@ fn stream_contents_equals_json(
     value
 }
 
-/// Builds the `expectation` object for `stdout` / `stderr text_equals`. Mirrors
+/// Builds the `expectation` object for `stdout` / `stderr text equals`. Mirrors
 /// `stream_contents_equals_json` — same `actualRef` per-action artifact reference, same
 /// comparison fields — differing only in the expected side's shape: an inline
 /// `TextExpectedSource`, not a reference to another file.
@@ -1079,7 +1079,7 @@ fn assertion_failure_message(kind: &ExpectationKind, code: DiagnosticCode) -> St
     }
 }
 
-/// Human-facing summary of a `contents_equals` mismatch, for the `diagnostics[]` entry's
+/// Human-facing summary of a `bytes equals` mismatch, for the `diagnostics[]` entry's
 /// `message` field. Bounded and escaped, like every other diagnostic derived from `comparison`
 /// — see `contents_equals_comparison_json`.
 fn contents_equals_mismatch_message(

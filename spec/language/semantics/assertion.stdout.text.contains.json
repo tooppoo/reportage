@@ -1,11 +1,12 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "id": "assertion.stdout.contains",
+  "id": "assertion.stdout.text.contains",
   "category": "assertion",
-  "syntax": "stdout contains <string>",
+  "syntax": "stdout text contains <string>",
   "normative": {
     "checkpointField": "stdout",
+    "representation": "text",
     "operator": "contains",
     "expectedValueType": "utf8String",
     "matchSemantics": {
@@ -18,9 +19,10 @@
   "conformanceCases": [
     {
       "description": "stdout contains the expected string",
-      "assertionSource": "stdout contains \"hello\"",
+      "assertionSource": "stdout text contains \"hello\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "hello"
       },
@@ -33,9 +35,10 @@
     },
     {
       "description": "stdout does not contain the expected string",
-      "assertionSource": "stdout contains \"hello\"",
+      "assertionSource": "stdout text contains \"hello\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "hello"
       },
@@ -48,9 +51,10 @@
     },
     {
       "description": "empty expected string always matches any stdout",
-      "assertionSource": "stdout contains \"\"",
+      "assertionSource": "stdout text contains \"\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": ""
       },
@@ -63,9 +67,10 @@
     },
     {
       "description": "empty expected string matches empty stdout",
-      "assertionSource": "stdout contains \"\"",
+      "assertionSource": "stdout text contains \"\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": ""
       },
@@ -78,9 +83,10 @@
     },
     {
       "description": "match is case-sensitive; uppercase does not match lowercase expected",
-      "assertionSource": "stdout contains \"hello\"",
+      "assertionSource": "stdout text contains \"hello\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "hello"
       },
@@ -93,9 +99,10 @@
     },
     {
       "description": "match finds the expected string as a substring in the middle of stdout",
-      "assertionSource": "stdout contains \"ell\"",
+      "assertionSource": "stdout text contains \"ell\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "ell"
       },
@@ -108,9 +115,10 @@
     },
     {
       "description": "line endings are not normalized; an LF expectation does not match CRLF-only stdout",
-      "assertionSource": "stdout contains \"a\\n\"",
+      "assertionSource": "stdout text contains \"a\\n\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "a\n"
       },
@@ -123,9 +131,10 @@
     },
     {
       "description": "non-UTF-8 stdout is not rejected; byte substring match still finds a valid-UTF-8 prefix",
-      "assertionSource": "stdout contains \"ok\"",
+      "assertionSource": "stdout text contains \"ok\"",
       "assertion": {
         "subject": "stdout",
+        "representation": "text",
         "operator": "contains",
         "expected": "ok"
       },

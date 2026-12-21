@@ -517,7 +517,7 @@ fn binding_provenance_numbers_actions_across_the_whole_concrete_case() {
     );
 }
 
-/// The binding name and provenance action index a `stdout text_equals &name`
+/// The binding name and provenance action index a `stdout text equals &name`
 /// expectation reports.
 fn binding_provenance(expectation: &ExpectationResult) -> (String, usize) {
     let ExpectationKind::StdoutTextEquals {
@@ -526,7 +526,7 @@ fn binding_provenance(expectation: &ExpectationResult) -> (String, usize) {
     } = &expectation.kind
     else {
         panic!(
-            "expected a binding-sourced stdout text_equals, got {:?}",
+            "expected a binding-sourced stdout text equals, got {:?}",
             expectation.kind
         );
     };

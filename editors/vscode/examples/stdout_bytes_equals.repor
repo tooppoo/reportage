@@ -1,0 +1,6 @@
+case "Stdout bytes equals" {
+  $ printf 'hello\n' > expected.txt
+  $ printf 'hello\n'
+
+  assert { stdout bytes equals <"expected.txt"> }
+}

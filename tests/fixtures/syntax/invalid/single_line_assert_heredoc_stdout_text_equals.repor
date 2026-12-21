@@ -1,6 +1,6 @@
-case "single line assert heredoc stdout text_equals" {
+case "single line assert heredoc stdout text equals" {
   $ true
-  assert { stdout text_equals ```
+  assert { stdout text equals ```
   hello
   ``` }
 }

@@ -86,35 +86,10 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | exit code 0 does not match expected 1 | `"exit 1"` | `{"expected":1,"operator":"equals","subject":"exit"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
 | non-zero exit code 42 matches expected 42 | `"exit 42"` | `{"expected":42,"operator":"equals","subject":"exit"}` | `{"exitCode":42,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
 
-## assertion.file.contains
+## assertion.file.bytes.equals
 
-- Source: `spec/language/semantics/assertion.file.contains.json`
-- Syntax form: `file <"path"> contains <text_literal>`
-- Category: `assertion`
-
-### Normative Fields
-
-| Field | Value |
-|---|---|
-| checkpointField | `"file"` |
-| expectedValueType | `"utf8String"` |
-| matchSemantics | `{"caseSensitive":true,"comparison":"textSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
-| operator | `"contains"` |
-
-### Conformance Cases
-
-| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
-|---|---|---|---|---|---|
-| file contains passes when the expected text is a substring of the file's decoded UTF-8 text | `"file <\\"actual.txt\\"> contains \\"world\\""` | `{"expected":"world","operator":"contains","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8gd29ybGQ=","encoding":"base64","text":"hello world"},"path":"actual.txt"}]}}` | `pass` | - |
-| file contains fails when the expected text is not a substring | `"file <\\"actual.txt\\"> contains \\"xyz\\""` | `{"expected":"xyz","operator":"contains","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8gd29ybGQ=","encoding":"base64","text":"hello world"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.contains.mismatch` |
-| empty expected text always matches an existing, readable, UTF-8 file | `"file <\\"actual.txt\\"> contains \\"\\""` | `{"expected":"","operator":"contains","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `pass` | - |
-| file contains fails when the file does not exist; missing/unreadable/non-UTF-8 are a single precondition-unmet failure category | `"file <\\"missing.txt\\"> contains \\"x\\""` | `{"expected":"x","operator":"contains","path":"missing.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.file.contains.precondition_unmet` |
-| match is case-sensitive; uppercase file content does not match a lowercase expected substring | `"file <\\"actual.txt\\"> contains \\"hello\\""` | `{"expected":"hello","operator":"contains","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"SEVMTE8=","encoding":"base64","text":"HELLO"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.contains.mismatch` |
-
-## assertion.file.contents_equals
-
-- Source: `spec/language/semantics/assertion.file.contents_equals.json`
-- Syntax form: `file <ActualValue<WorkspacePath>> contents_equals <ExpectedValue<FileContentsReference>>`
+- Source: `spec/language/semantics/assertion.file.bytes.equals.json`
+- Syntax form: `file <ActualValue<WorkspacePath>> bytes equals <ExpectedValue<FileContentsReference>>`
 - Category: `assertion`
 
 ### Normative Fields
@@ -124,20 +99,21 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | checkpointField | `"file"` |
 | expectedValueType | `"fileContentsReference"` |
 | matchSemantics | `{"comparison":"byteExact"}` |
-| operator | `"contentsEquals"` |
+| operator | `"equals"` |
 | referencedValueReferenceRule | `"value-reference.file-contents-reference.resolve"` |
+| representation | `"bytes"` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| contents_equals passes on a byte-for-byte match against a workspace expected file | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
-| contents_equals fails on a byte mismatch against a workspace expected file | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"d29ybGQ=","encoding":"base64","text":"world"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.contents_equals.mismatch` |
-| contents_equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.contents_equals.mismatch` |
-| contents_equals fails as an assertion failure, not a script error, when the actual file is missing | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.contents_equals.actual_missing` |
-| contents_equals passes against a fixture-file expected value, resolved relative to repor_dir | `"file <\\"actual.txt\\"> contents_equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirFiles":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
-| contents_equals is a script error, not an assertion failure, when the workspace expected value is missing | `"file <\\"actual.txt\\"> contents_equals <\\"missing-expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"missing-expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.missing` |
-| invalid: contents_equals rejects a bare string literal as the expected value | `"file <\\"actual.txt\\"> contents_equals \\"expected text\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| bytes equals passes on a byte-for-byte match against a workspace expected file | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
+| bytes equals fails on a byte mismatch against a workspace expected file | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"d29ybGQ=","encoding":"base64","text":"world"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.bytes.equals.mismatch` |
+| bytes equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.bytes.equals.mismatch` |
+| bytes equals fails as an assertion failure, not a script error, when the actual file is missing | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `fail` | `assertion.file.bytes.equals.actual_missing` |
+| bytes equals passes against a fixture-file expected value, resolved relative to repor_dir | `"file <\\"actual.txt\\"> bytes equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirFiles":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
+| bytes equals is a script error, not an assertion failure, when the workspace expected value is missing | `"file <\\"actual.txt\\"> bytes equals <\\"missing-expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"missing-expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.missing` |
+| invalid: bytes equals rejects a bare string literal as the expected value | `"file <\\"actual.txt\\"> bytes equals \\"expected text\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 
 ## assertion.file.exists
 
@@ -162,10 +138,36 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | file exists fails when the path does not exist | `"file <\\"missing.txt\\"> exists"` | `{"operator":"exists","path":"missing.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.file.exists.missing` |
 | file exists fails when the path is a directory, not a regular file | `"file <\\"adir\\"> exists"` | `{"operator":"exists","path":"adir","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"dirs":["adir"]}}` | `fail` | `assertion.file.exists.not_regular_file` |
 
-## assertion.file.text_equals
+## assertion.file.text.contains
 
-- Source: `spec/language/semantics/assertion.file.text_equals.json`
-- Syntax form: `file <ActualValue<WorkspacePath>> text_equals <ExpectedValue<TextValue>>`
+- Source: `spec/language/semantics/assertion.file.text.contains.json`
+- Syntax form: `file <"path"> text contains <text_literal>`
+- Category: `assertion`
+
+### Normative Fields
+
+| Field | Value |
+|---|---|
+| checkpointField | `"file"` |
+| expectedValueType | `"utf8String"` |
+| matchSemantics | `{"caseSensitive":true,"comparison":"textSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
+| operator | `"contains"` |
+| representation | `"text"` |
+
+### Conformance Cases
+
+| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
+|---|---|---|---|---|---|
+| file contains passes when the expected text is a substring of the file's decoded UTF-8 text | `"file <\\"actual.txt\\"> text contains \\"world\\""` | `{"expected":"world","operator":"contains","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8gd29ybGQ=","encoding":"base64","text":"hello world"},"path":"actual.txt"}]}}` | `pass` | - |
+| file contains fails when the expected text is not a substring | `"file <\\"actual.txt\\"> text contains \\"xyz\\""` | `{"expected":"xyz","operator":"contains","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8gd29ybGQ=","encoding":"base64","text":"hello world"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text.contains.mismatch` |
+| empty expected text always matches an existing, readable, UTF-8 file | `"file <\\"actual.txt\\"> text contains \\"\\""` | `{"expected":"","operator":"contains","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `pass` | - |
+| file contains fails when the file does not exist; missing/unreadable/non-UTF-8 are a single precondition-unmet failure category | `"file <\\"missing.txt\\"> text contains \\"x\\""` | `{"expected":"x","operator":"contains","path":"missing.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.file.text.contains.precondition_unmet` |
+| match is case-sensitive; uppercase file content does not match a lowercase expected substring | `"file <\\"actual.txt\\"> text contains \\"hello\\""` | `{"expected":"hello","operator":"contains","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"SEVMTE8=","encoding":"base64","text":"HELLO"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text.contains.mismatch` |
+
+## assertion.file.text.equals
+
+- Source: `spec/language/semantics/assertion.file.text.equals.json`
+- Syntax form: `file <ActualValue<WorkspacePath>> text equals <ExpectedValue<TextValue>>`
 - Category: `assertion`
 
 ### Normative Fields
@@ -176,45 +178,19 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | expectedValueType | `"utf8String"` |
 | matchSemantics | `{"comparison":"byteExact"}` |
 | noImplicitConversionFrom | `["fileContentsReference"]` |
-| operator | `"textEquals"` |
+| operator | `"equals"` |
+| representation | `"text"` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| text_equals passes on a byte-for-byte match against a string literal | `"file <\\"actual.txt\\"> text_equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"textEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"actual.txt"}]}}` | `pass` | - |
-| text_equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"file <\\"actual.txt\\"> text_equals \\"hello\\""` | `{"expected":"hello","operator":"textEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text_equals.mismatch` |
-| text_equals fails when actual is CRLF and expected is LF; no line-ending normalization is applied | `"file <\\"actual.txt\\"> text_equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"textEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8NCg==","encoding":"base64","text":"hello\\r\\n"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text_equals.mismatch` |
-| text_equals is an assertion failure, not a script error, when the actual file is missing | `"file <\\"missing.txt\\"> text_equals \\"hello\\""` | `{"expected":"hello","operator":"textEquals","path":"missing.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.file.text_equals.actual_missing` |
-| invalid: text_equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"file <\\"actual.txt\\"> text_equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-| invalid: text_equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"file <\\"actual.txt\\"> text_equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-
-## assertion.stderr.contains
-
-- Source: `spec/language/semantics/assertion.stderr.contains.json`
-- Syntax form: `stderr contains <string>`
-- Category: `assertion`
-
-### Normative Fields
-
-| Field | Value |
-|---|---|
-| checkpointField | `"stderr"` |
-| expectedValueType | `"utf8String"` |
-| matchSemantics | `{"caseSensitive":true,"comparison":"byteSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
-| operator | `"contains"` |
-
-### Conformance Cases
-
-| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
-|---|---|---|---|---|---|
-| stderr contains the expected string | `"stderr contains \\"error\\""` | `{"expected":"error","operator":"contains","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| stderr does not contain the expected string | `"stderr contains \\"error\\""` | `{"expected":"error","operator":"contains","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
-| empty expected string always matches any stderr | `"stderr contains \\"\\""` | `{"expected":"","operator":"contains","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| empty expected string matches empty stderr | `"stderr contains \\"\\""` | `{"expected":"","operator":"contains","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| match is case-sensitive; uppercase does not match lowercase expected | `"stderr contains \\"error\\""` | `{"expected":"error","operator":"contains","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"RVJST1IK","encoding":"base64","text":"ERROR\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
-| match finds the expected string as a substring in the middle of stderr | `"stderr contains \\"rro\\""` | `{"expected":"rro","operator":"contains","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| line endings are not normalized; an LF expectation does not match CRLF-only stderr | `"stderr contains \\"a\\\\n\\""` | `{"expected":"a\\n","operator":"contains","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"YQ0K","encoding":"base64","text":"a\\r\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
+| text equals passes on a byte-for-byte match against a string literal | `"file <\\"actual.txt\\"> text equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"equals","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"actual.txt"}]}}` | `pass` | - |
+| text equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"file <\\"actual.txt\\"> text equals \\"hello\\""` | `{"expected":"hello","operator":"equals","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text.equals.mismatch` |
+| text equals fails when actual is CRLF and expected is LF; no line-ending normalization is applied | `"file <\\"actual.txt\\"> text equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"equals","path":"actual.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8NCg==","encoding":"base64","text":"hello\\r\\n"},"path":"actual.txt"}]}}` | `fail` | `assertion.file.text.equals.mismatch` |
+| text equals is an assertion failure, not a script error, when the actual file is missing | `"file <\\"missing.txt\\"> text equals \\"hello\\""` | `{"expected":"hello","operator":"equals","path":"missing.txt","representation":"text","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.file.text.equals.actual_missing` |
+| invalid: text equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"file <\\"actual.txt\\"> text equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| invalid: text equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"file <\\"actual.txt\\"> text equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 
 ## assertion.stderr.empty
 
@@ -240,10 +216,38 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | stderr empty fails on a single newline byte; whitespace-only output is still output | `"stderr empty"` | `{"operator":"empty","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"Cg==","encoding":"base64","text":"\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stderr.empty.not_empty` |
 | stderr empty fails on a single space byte | `"stderr empty"` | `{"operator":"empty","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"IA==","encoding":"base64","text":" "},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stderr.empty.not_empty` |
 
-## assertion.stderr.text_equals
+## assertion.stderr.text.contains
 
-- Source: `spec/language/semantics/assertion.stderr.text_equals.json`
-- Syntax form: `stderr text_equals <ExpectedValue<TextValue>>`
+- Source: `spec/language/semantics/assertion.stderr.text.contains.json`
+- Syntax form: `stderr text contains <string>`
+- Category: `assertion`
+
+### Normative Fields
+
+| Field | Value |
+|---|---|
+| checkpointField | `"stderr"` |
+| expectedValueType | `"utf8String"` |
+| matchSemantics | `{"caseSensitive":true,"comparison":"byteSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
+| operator | `"contains"` |
+| representation | `"text"` |
+
+### Conformance Cases
+
+| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
+|---|---|---|---|---|---|
+| stderr contains the expected string | `"stderr text contains \\"error\\""` | `{"expected":"error","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| stderr does not contain the expected string | `"stderr text contains \\"error\\""` | `{"expected":"error","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
+| empty expected string always matches any stderr | `"stderr text contains \\"\\""` | `{"expected":"","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| empty expected string matches empty stderr | `"stderr text contains \\"\\""` | `{"expected":"","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| match is case-sensitive; uppercase does not match lowercase expected | `"stderr text contains \\"error\\""` | `{"expected":"error","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"RVJST1IK","encoding":"base64","text":"ERROR\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
+| match finds the expected string as a substring in the middle of stderr | `"stderr text contains \\"rro\\""` | `{"expected":"rro","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| line endings are not normalized; an LF expectation does not match CRLF-only stderr | `"stderr text contains \\"a\\\\n\\""` | `{"expected":"a\\n","operator":"contains","representation":"text","subject":"stderr"}` | `{"exitCode":1,"stderr":{"data":"YQ0K","encoding":"base64","text":"a\\r\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
+
+## assertion.stderr.text.equals
+
+- Source: `spec/language/semantics/assertion.stderr.text.equals.json`
+- Syntax form: `stderr text equals <ExpectedValue<TextValue>>`
 - Category: `assertion`
 
 ### Normative Fields
@@ -254,46 +258,19 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | expectedValueType | `"utf8String"` |
 | matchSemantics | `{"comparison":"byteExact"}` |
 | noImplicitConversionFrom | `["fileContentsReference"]` |
-| operator | `"textEquals"` |
+| operator | `"equals"` |
+| representation | `"text"` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| stderr text_equals passes on a byte-for-byte match against a string literal | `"stderr text_equals \\"warn\\\\n\\""` | `{"expected":"warn\\n","operator":"textEquals","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| stderr text_equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"stderr text_equals \\"warn\\""` | `{"expected":"warn","operator":"textEquals","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stderr.text_equals.mismatch` |
-| stderr text_equals passes when both captured stderr and the expected text are empty; two empty inputs are equal | `"stderr text_equals \\"\\""` | `{"expected":"","operator":"textEquals","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| stderr text_equals compares only stderr; identical bytes on stdout do not satisfy it | `"stderr text_equals \\"warn\\\\n\\""` | `{"expected":"warn\\n","operator":"textEquals","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"}}` | `fail` | `assertion.stderr.text_equals.mismatch` |
-| invalid: stderr text_equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stderr text_equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-| invalid: stderr text_equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stderr text_equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-
-## assertion.stdout.contains
-
-- Source: `spec/language/semantics/assertion.stdout.contains.json`
-- Syntax form: `stdout contains <string>`
-- Category: `assertion`
-
-### Normative Fields
-
-| Field | Value |
-|---|---|
-| checkpointField | `"stdout"` |
-| expectedValueType | `"utf8String"` |
-| matchSemantics | `{"caseSensitive":true,"comparison":"byteSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
-| operator | `"contains"` |
-
-### Conformance Cases
-
-| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
-|---|---|---|---|---|---|
-| stdout contains the expected string | `"stdout contains \\"hello\\""` | `{"expected":"hello","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
-| stdout does not contain the expected string | `"stdout contains \\"hello\\""` | `{"expected":"hello","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"}}` | `fail` | - |
-| empty expected string always matches any stdout | `"stdout contains \\"\\""` | `{"expected":"","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
-| empty expected string matches empty stdout | `"stdout contains \\"\\""` | `{"expected":"","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| match is case-sensitive; uppercase does not match lowercase expected | `"stdout contains \\"hello\\""` | `{"expected":"hello","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"SEVMTE8K","encoding":"base64","text":"HELLO\\n"}}` | `fail` | - |
-| match finds the expected string as a substring in the middle of stdout | `"stdout contains \\"ell\\""` | `{"expected":"ell","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
-| line endings are not normalized; an LF expectation does not match CRLF-only stdout | `"stdout contains \\"a\\\\n\\""` | `{"expected":"a\\n","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"YQ0K","encoding":"base64","text":"a\\r\\n"}}` | `fail` | - |
-| non-UTF-8 stdout is not rejected; byte substring match still finds a valid-UTF-8 prefix | `"stdout contains \\"ok\\""` | `{"expected":"ok","operator":"contains","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"b2vD","encoding":"base64"}}` | `pass` | - |
+| stderr text equals passes on a byte-for-byte match against a string literal | `"stderr text equals \\"warn\\\\n\\""` | `{"expected":"warn\\n","operator":"equals","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| stderr text equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"stderr text equals \\"warn\\""` | `{"expected":"warn","operator":"equals","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stderr.text.equals.mismatch` |
+| stderr text equals passes when both captured stderr and the expected text are empty; two empty inputs are equal | `"stderr text equals \\"\\""` | `{"expected":"","operator":"equals","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| stderr text equals compares only stderr; identical bytes on stdout do not satisfy it | `"stderr text equals \\"warn\\\\n\\""` | `{"expected":"warn\\n","operator":"equals","representation":"text","subject":"stderr"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"d2Fybgo=","encoding":"base64","text":"warn\\n"}}` | `fail` | `assertion.stderr.text.equals.mismatch` |
+| invalid: stderr text equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stderr text equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| invalid: stderr text equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stderr text equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 
 ## assertion.stdout.empty
 
@@ -319,10 +296,39 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | stdout empty fails on a single newline byte; whitespace-only output is still output | `"stdout empty"` | `{"operator":"empty","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"Cg==","encoding":"base64","text":"\\n"}}` | `fail` | `assertion.stdout.empty.not_empty` |
 | stdout empty fails on a single space byte | `"stdout empty"` | `{"operator":"empty","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"IA==","encoding":"base64","text":" "}}` | `fail` | `assertion.stdout.empty.not_empty` |
 
-## assertion.stdout.text_equals
+## assertion.stdout.text.contains
 
-- Source: `spec/language/semantics/assertion.stdout.text_equals.json`
-- Syntax form: `stdout text_equals <ExpectedValue<TextValue>>`
+- Source: `spec/language/semantics/assertion.stdout.text.contains.json`
+- Syntax form: `stdout text contains <string>`
+- Category: `assertion`
+
+### Normative Fields
+
+| Field | Value |
+|---|---|
+| checkpointField | `"stdout"` |
+| expectedValueType | `"utf8String"` |
+| matchSemantics | `{"caseSensitive":true,"comparison":"byteSubstring","emptyExpectedAlwaysMatches":true,"lineEndingNormalization":false}` |
+| operator | `"contains"` |
+| representation | `"text"` |
+
+### Conformance Cases
+
+| Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
+|---|---|---|---|---|---|
+| stdout contains the expected string | `"stdout text contains \\"hello\\""` | `{"expected":"hello","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
+| stdout does not contain the expected string | `"stdout text contains \\"hello\\""` | `{"expected":"hello","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"ZXJyb3IK","encoding":"base64","text":"error\\n"}}` | `fail` | - |
+| empty expected string always matches any stdout | `"stdout text contains \\"\\""` | `{"expected":"","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
+| empty expected string matches empty stdout | `"stdout text contains \\"\\""` | `{"expected":"","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| match is case-sensitive; uppercase does not match lowercase expected | `"stdout text contains \\"hello\\""` | `{"expected":"hello","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"SEVMTE8K","encoding":"base64","text":"HELLO\\n"}}` | `fail` | - |
+| match finds the expected string as a substring in the middle of stdout | `"stdout text contains \\"ell\\""` | `{"expected":"ell","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
+| line endings are not normalized; an LF expectation does not match CRLF-only stdout | `"stdout text contains \\"a\\\\n\\""` | `{"expected":"a\\n","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"YQ0K","encoding":"base64","text":"a\\r\\n"}}` | `fail` | - |
+| non-UTF-8 stdout is not rejected; byte substring match still finds a valid-UTF-8 prefix | `"stdout text contains \\"ok\\""` | `{"expected":"ok","operator":"contains","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"b2vD","encoding":"base64"}}` | `pass` | - |
+
+## assertion.stdout.text.equals
+
+- Source: `spec/language/semantics/assertion.stdout.text.equals.json`
+- Syntax form: `stdout text equals <ExpectedValue<TextValue>>`
 - Category: `assertion`
 
 ### Normative Fields
@@ -333,18 +339,19 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | expectedValueType | `"utf8String"` |
 | matchSemantics | `{"comparison":"byteExact"}` |
 | noImplicitConversionFrom | `["fileContentsReference"]` |
-| operator | `"textEquals"` |
+| operator | `"equals"` |
+| representation | `"text"` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| stdout text_equals passes on a byte-for-byte match against a string literal | `"stdout text_equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"textEquals","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
-| stdout text_equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"stdout text_equals \\"hello\\""` | `{"expected":"hello","operator":"textEquals","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `fail` | `assertion.stdout.text_equals.mismatch` |
-| stdout text_equals passes when both captured stdout and the expected text are empty; two empty inputs are equal | `"stdout text_equals \\"\\""` | `{"expected":"","operator":"textEquals","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| stdout text_equals compares only stdout; identical bytes on stderr do not satisfy it | `"stdout text_equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"textEquals","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stdout.text_equals.mismatch` |
-| invalid: stdout text_equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stdout text_equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-| invalid: stdout text_equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stdout text_equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| stdout text equals passes on a byte-for-byte match against a string literal | `"stdout text equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"equals","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
+| stdout text equals fails on a missing trailing newline; comparison is byte-exact with no normalization | `"stdout text equals \\"hello\\""` | `{"expected":"hello","operator":"equals","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `fail` | `assertion.stdout.text.equals.mismatch` |
+| stdout text equals passes when both captured stdout and the expected text are empty; two empty inputs are equal | `"stdout text equals \\"\\""` | `{"expected":"","operator":"equals","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
+| stdout text equals compares only stdout; identical bytes on stderr do not satisfy it | `"stdout text equals \\"hello\\\\n\\""` | `{"expected":"hello\\n","operator":"equals","representation":"text","subject":"stdout"}` | `{"exitCode":0,"stderr":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | `assertion.stdout.text.equals.mismatch` |
+| invalid: stdout text equals rejects a workspace path literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stdout text equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| invalid: stdout text equals rejects a fixture reference literal as the expected value; TextValue and FileContentsReference do not implicitly convert | `"stdout text equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 
 ## logical-composition.expectation.all
 
@@ -367,7 +374,7 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
 | all passes when every child passes | `"all {\\n      exit 0\\n      stdout empty\\n    }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"},{"operator":"empty","subject":"stdout"}],"operator":"all","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
-| all fails when one child fails, even though another child passes | `"all {\\n      exit 0\\n      stdout contains \\"nope\\"\\n    }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"},{"expected":"nope","operator":"contains","subject":"stdout"}],"operator":"all","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `fail` | - |
+| all fails when one child fails, even though another child passes | `"all {\\n      exit 0\\n      stdout text contains \\"nope\\"\\n    }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"},{"expected":"nope","operator":"contains","representation":"text","subject":"stdout"}],"operator":"all","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `fail` | - |
 | invalid: an empty all block is a semantic error, not evaluated as vacuously true | `"all {\\n    }"` | - | - | `parseError` | `semantic.expectation.empty_block` |
 
 ## logical-composition.expectation.any
@@ -416,7 +423,7 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 |---|---|---|---|---|---|
 | not passes when its single child fails | `"not { exit 1 }"` | `{"children":[{"expected":1,"operator":"equals","subject":"exit"}],"operator":"not","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `pass` | - |
 | not fails when its single child passes | `"not { exit 0 }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"}],"operator":"not","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""}}` | `fail` | - |
-| not with multiple children negates the group as a whole (implicit all), not each child individually: one child passes and the other fails, so the group fails and not passes | `"not {\\n      exit 0\\n      stdout contains \\"nope\\"\\n    }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"},{"expected":"nope","operator":"contains","subject":"stdout"}],"operator":"not","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
+| not with multiple children negates the group as a whole (implicit all), not each child individually: one child passes and the other fails, so the group fails and not passes | `"not {\\n      exit 0\\n      stdout text contains \\"nope\\"\\n    }"` | `{"children":[{"expected":0,"operator":"equals","subject":"exit"},{"expected":"nope","operator":"contains","representation":"text","subject":"stdout"}],"operator":"not","subject":"logical"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"aGVsbG8K","encoding":"base64","text":"hello\\n"}}` | `pass` | - |
 | invalid: an empty not block is a semantic error, not evaluated as vacuously true or false | `"not {\\n    }"` | - | - | `parseError` | `semantic.expectation.empty_block` |
 
 ## value-reference.file-contents-reference.resolve
@@ -433,7 +440,7 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | fixtureReferenceSyntax | `"@\\"path\\""` |
 | fixtureVariantDiagnosticsOwnedBy | `"value-reference.fixture-reference.resolve"` |
 | kind | `"union"` |
-| usedBy | `["assertion.file.contents_equals"]` |
+| usedBy | `["assertion.file.bytes.equals"]` |
 | variants | `["workspacePath","fixtureReference"]` |
 | workspacePathSyntax | `"<\\"path\\">"` |
 
@@ -441,9 +448,9 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| resolves to bytes when the workspace variant points at an existing regular file | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
-| invalid: the workspace variant is a script error when the expected workspace path does not exist | `"file <\\"actual.txt\\"> contents_equals <\\"missing-expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"missing-expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.missing` |
-| invalid: the workspace variant is a script error when the expected workspace path is a directory, not a regular file | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"dirs":["expected.txt"],"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.not_regular_file` |
+| resolves to bytes when the workspace variant points at an existing regular file | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"},{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
+| invalid: the workspace variant is a script error when the expected workspace path does not exist | `"file <\\"actual.txt\\"> bytes equals <\\"missing-expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"missing-expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.missing` |
+| invalid: the workspace variant is a script error when the expected workspace path is a directory, not a regular file | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | `{"expected":{"kind":"workspacePath","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"dirs":["expected.txt"],"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.file_contents_reference.not_regular_file` |
 
 ## value-reference.fixture-reference.resolve
 
@@ -459,20 +466,20 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | lexicalRejects | `["empty","absolute","dotSegment"]` |
 | resolutionRejects | `["missing","notARegularFile","escapesReporDirectory"]` |
 | resolvedRelativeTo | `"reporDir"` |
-| usedBy | `["assertion.file.contents_equals"]` |
+| usedBy | `["assertion.file.bytes.equals"]` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| a relative fixture reference with no dot segments resolves | `"file <\\"actual.txt\\"> contents_equals @\\"expected.txt\\""` | - | - | `valid` | - |
-| invalid: an empty fixture reference is rejected | `"file <\\"actual.txt\\"> contents_equals @\\"\\""` | - | - | `parseError` | `semantic.fixture_reference.empty` |
-| invalid: an absolute fixture reference is rejected | `"file <\\"actual.txt\\"> contents_equals @\\"/etc/passwd\\""` | - | - | `parseError` | `semantic.fixture_reference.absolute` |
-| invalid: a fixture reference with a '..' segment is rejected | `"file <\\"actual.txt\\"> contents_equals @\\"a/../b\\""` | - | - | `parseError` | `semantic.fixture_reference.dot_segment` |
-| a fixture reference resolves and materializes when the fixture file exists next to repor_dir | `"file <\\"actual.txt\\"> contents_equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirFiles":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
-| invalid: a fixture reference is a script error when the fixture file does not exist next to repor_dir | `"file <\\"actual.txt\\"> contents_equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.fixture_reference.missing` |
-| invalid: a fixture reference is a script error when it resolves to a directory, not a regular file | `"file <\\"actual.txt\\"> contents_equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirDirs":["expected.txt"]}}` | `scriptError` | `semantic.fixture_reference.not_a_regular_file` |
-| invalid: a fixture reference is a script error when a symlink planted under repor_dir makes it escape repor_dir, even though the reference itself has no '.'/'..' segment | `"file <\\"actual.txt\\"> contents_equals @\\"escape/secret.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"escape/secret.txt"},"operator":"contentsEquals","path":"actual.txt","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirSymlinks":[{"outsideDirFiles":[{"contents":{"data":"c2VjcmV0","encoding":"base64","text":"secret"},"path":"secret.txt"}],"path":"escape"}]}}` | `scriptError` | `semantic.fixture_reference.escapes_repor_directory` |
+| a relative fixture reference with no dot segments resolves | `"file <\\"actual.txt\\"> bytes equals @\\"expected.txt\\""` | - | - | `valid` | - |
+| invalid: an empty fixture reference is rejected | `"file <\\"actual.txt\\"> bytes equals @\\"\\""` | - | - | `parseError` | `semantic.fixture_reference.empty` |
+| invalid: an absolute fixture reference is rejected | `"file <\\"actual.txt\\"> bytes equals @\\"/etc/passwd\\""` | - | - | `parseError` | `semantic.fixture_reference.absolute` |
+| invalid: a fixture reference with a '..' segment is rejected | `"file <\\"actual.txt\\"> bytes equals @\\"a/../b\\""` | - | - | `parseError` | `semantic.fixture_reference.dot_segment` |
+| a fixture reference resolves and materializes when the fixture file exists next to repor_dir | `"file <\\"actual.txt\\"> bytes equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirFiles":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"expected.txt"}]}}` | `pass` | - |
+| invalid: a fixture reference is a script error when the fixture file does not exist next to repor_dir | `"file <\\"actual.txt\\"> bytes equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}]}}` | `scriptError` | `semantic.fixture_reference.missing` |
+| invalid: a fixture reference is a script error when it resolves to a directory, not a regular file | `"file <\\"actual.txt\\"> bytes equals @\\"expected.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"expected.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirDirs":["expected.txt"]}}` | `scriptError` | `semantic.fixture_reference.not_a_regular_file` |
+| invalid: a fixture reference is a script error when a symlink planted under repor_dir makes it escape repor_dir, even though the reference itself has no '.'/'..' segment | `"file <\\"actual.txt\\"> bytes equals @\\"escape/secret.txt\\""` | `{"expected":{"kind":"fixtureReference","value":"escape/secret.txt"},"operator":"equals","path":"actual.txt","representation":"bytes","subject":"file"}` | `{"exitCode":0,"stderr":{"data":"","encoding":"base64","text":""},"stdout":{"data":"","encoding":"base64","text":""},"workspace":{"files":[{"contents":{"data":"aGVsbG8=","encoding":"base64","text":"hello"},"path":"actual.txt"}],"reporDirSymlinks":[{"outsideDirFiles":[{"contents":{"data":"c2VjcmV0","encoding":"base64","text":"secret"},"path":"secret.txt"}],"path":"escape"}]}}` | `scriptError` | `semantic.fixture_reference.escapes_repor_directory` |
 
 ## value-reference.interpolated-text.resolve
 
@@ -488,23 +495,23 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 | bindingSource | `"caseLocalImmutableBinding"` |
 | diagnosticCodes | `{"emptyBindingName":"parse.interpolated_text.empty_binding_name","invalidIdentifier":"semantic.binding.invalid_identifier","malformedMarker":"parse.interpolated_text.malformed_marker","undefinedBinding":"semantic.binding.undefined","unterminatedReference":"parse.interpolated_text.unterminated_reference","useBeforeDeclaration":"semantic.binding.use_before_declaration"}` |
 | forms | `["interpolatedString","interpolatedHeredoc"]` |
-| notUsedBy | `["workspace path literal","fixture reference literal","file contents_equals expected value","stdout contents_equals expected value","stderr contents_equals expected value","dir contains entry name","exit code","action command source"]` |
+| notUsedBy | `["workspace path literal","fixture reference literal","file bytes equals expected value","stdout bytes equals expected value","stderr bytes equals expected value","dir contains entry name","exit code","action command source"]` |
 | rejects | `["malformedMarker","unterminatedReference","emptyBindingName","invalidIdentifier","undefinedBinding","useBeforeDeclaration"]` |
 | substitution | `"exactUtf8TextValue"` |
-| usedBy | `["write step content","file contains expected text","file text_equals expected text","stdout contains expected text","stdout text_equals expected text","stderr contains expected text","stderr text_equals expected text"]` |
+| usedBy | `["write step content","file text contains expected text","file text equals expected text","stdout text contains expected text","stdout text equals expected text","stderr text contains expected text","stderr text equals expected text"]` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| an interpolated string literal that references no binding resolves to its literal text | `"file <\\"out.txt\\"> contains &\\"resolved_revision\\""` | - | - | `valid` | - |
-| a literal ampersand is written as an escape and does not open a reference | `"stdout contains &\\"a \\\\& b\\""` | - | - | `valid` | - |
-| invalid: an unescaped ampersand that opens no reference is rejected | `"stdout contains &\\"a & b\\""` | - | - | `parseError` | `parse.interpolated_text.malformed_marker` |
-| invalid: a binding reference that its line never closes is rejected | `"stdout contains &\\"&{revision\\""` | - | - | `parseError` | `parse.interpolated_text.unterminated_reference` |
-| invalid: a binding reference naming no binding is rejected | `"stdout contains &\\"&{}\\""` | - | - | `parseError` | `parse.interpolated_text.empty_binding_name` |
-| invalid: a binding reference whose name is not a binding identifier is rejected | `"stdout contains &\\"&{1revision}\\""` | - | - | `parseError` | `semantic.binding.invalid_identifier` |
-| invalid: a binding reference to an undeclared binding is rejected | `"stdout contains &\\"&{revision}\\""` | - | - | `parseError` | `semantic.binding.undefined` |
-| invalid: a contents_equals expected value takes a FileContentsReference, so an interpolated literal is not part of its syntax | `"file <\\"out.txt\\"> contents_equals &\\"expected.txt\\""` | - | - | `parseError` | `parse.syntax` |
+| an interpolated string literal that references no binding resolves to its literal text | `"file <\\"out.txt\\"> text contains &\\"resolved_revision\\""` | - | - | `valid` | - |
+| a literal ampersand is written as an escape and does not open a reference | `"stdout text contains &\\"a \\\\& b\\""` | - | - | `valid` | - |
+| invalid: an unescaped ampersand that opens no reference is rejected | `"stdout text contains &\\"a & b\\""` | - | - | `parseError` | `parse.interpolated_text.malformed_marker` |
+| invalid: a binding reference that its line never closes is rejected | `"stdout text contains &\\"&{revision\\""` | - | - | `parseError` | `parse.interpolated_text.unterminated_reference` |
+| invalid: a binding reference naming no binding is rejected | `"stdout text contains &\\"&{}\\""` | - | - | `parseError` | `parse.interpolated_text.empty_binding_name` |
+| invalid: a binding reference whose name is not a binding identifier is rejected | `"stdout text contains &\\"&{1revision}\\""` | - | - | `parseError` | `semantic.binding.invalid_identifier` |
+| invalid: a binding reference to an undeclared binding is rejected | `"stdout text contains &\\"&{revision}\\""` | - | - | `parseError` | `semantic.binding.undefined` |
+| invalid: a bytes equals expected value takes a FileContentsReference, so an interpolated literal is not part of its syntax | `"file <\\"out.txt\\"> bytes equals &\\"expected.txt\\""` | - | - | `parseError` | `parse.syntax` |
 
 ## value-reference.literal.kind-mismatch
 
@@ -525,10 +532,10 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| a workspace path literal in a contents_equals expected-value position is valid | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | - | - | `valid` | - |
-| invalid: a bare string literal in a contents_equals expected-value position is rejected; contents_equals requires a FileContentsReference | `"file <\\"actual.txt\\"> contents_equals \\"expected text\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-| invalid: a workspace path literal in a text_equals expected-value position is rejected; text_equals requires a TextValue | `"file <\\"actual.txt\\"> text_equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
-| invalid: a fixture reference literal in a text_equals expected-value position is rejected; text_equals requires a TextValue | `"file <\\"actual.txt\\"> text_equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| a workspace path literal in a bytes equals expected-value position is valid | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | - | - | `valid` | - |
+| invalid: a bare string literal in a bytes equals expected-value position is rejected; bytes equals requires a FileContentsReference | `"file <\\"actual.txt\\"> bytes equals \\"expected text\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| invalid: a workspace path literal in a text equals expected-value position is rejected; text equals requires a TextValue | `"file <\\"actual.txt\\"> text equals <\\"expected.txt\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
+| invalid: a fixture reference literal in a text equals expected-value position is rejected; text equals requires a TextValue | `"file <\\"actual.txt\\"> text equals @\\"expected.txt\\""` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 | invalid: a workspace path literal in a dir contains entry-name position is rejected; the entry name requires a plain string literal | `"dir <\\"out\\"> contains <\\"entry\\">"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 | invalid: a bare string literal as the file checkpoint subject is rejected; the subject requires a workspace path literal | `"file \\"out.txt\\" exists"` | - | - | `parseError` | `semantic.literal.kind_mismatch` |
 
@@ -544,14 +551,14 @@ Semantic conformance verifies the expected pass/fail result by passing the norma
 |---|---|
 | diagnosticCodes | `{"absolute":"semantic.workspace_path.absolute","dotSegment":"semantic.workspace_path.dot_segment","empty":"semantic.workspace_path.empty"}` |
 | rejects | `["empty","absolute","dotSegment"]` |
-| usedBy | `["dir checkpoint subject","write step path","file contents_equals expected value"]` |
+| usedBy | `["dir checkpoint subject","write step path","file bytes equals expected value"]` |
 
 ### Conformance Cases
 
 | Description | Assertion source | Normalized assertion | Checkpoint | Expected result | Expected diagnostic |
 |---|---|---|---|---|---|
-| a relative path with no dot segments resolves | `"file <\\"actual.txt\\"> contents_equals <\\"expected.txt\\">"` | - | - | `valid` | - |
-| invalid: an empty workspace path is rejected | `"file <\\"actual.txt\\"> contents_equals <\\"\\">"` | - | - | `parseError` | `semantic.workspace_path.empty` |
-| invalid: an absolute workspace path is rejected | `"file <\\"actual.txt\\"> contents_equals <\\"/etc/passwd\\">"` | - | - | `parseError` | `semantic.workspace_path.absolute` |
-| invalid: a workspace path with a '..' segment is rejected | `"file <\\"actual.txt\\"> contents_equals <\\"a/../b\\">"` | - | - | `parseError` | `semantic.workspace_path.dot_segment` |
+| a relative path with no dot segments resolves | `"file <\\"actual.txt\\"> bytes equals <\\"expected.txt\\">"` | - | - | `valid` | - |
+| invalid: an empty workspace path is rejected | `"file <\\"actual.txt\\"> bytes equals <\\"\\">"` | - | - | `parseError` | `semantic.workspace_path.empty` |
+| invalid: an absolute workspace path is rejected | `"file <\\"actual.txt\\"> bytes equals <\\"/etc/passwd\\">"` | - | - | `parseError` | `semantic.workspace_path.absolute` |
+| invalid: a workspace path with a '..' segment is rejected | `"file <\\"actual.txt\\"> bytes equals <\\"a/../b\\">"` | - | - | `parseError` | `semantic.workspace_path.dot_segment` |
 

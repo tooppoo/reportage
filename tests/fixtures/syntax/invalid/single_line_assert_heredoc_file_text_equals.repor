@@ -1,6 +1,6 @@
-case "single line assert heredoc file text_equals" {
+case "single line assert heredoc file text equals" {
   $ true
-  assert { file <"out/result.json"> text_equals ```
+  assert { file <"out/result.json"> text equals ```
   hello
   ``` }
 }

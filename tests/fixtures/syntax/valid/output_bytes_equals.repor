@@ -1,0 +1,7 @@
+case "c" {
+  $ echo hello
+  assert {
+    stdout bytes equals <"expected.txt">
+    stderr bytes equals @"fixtures/empty.txt"
+  }
+}

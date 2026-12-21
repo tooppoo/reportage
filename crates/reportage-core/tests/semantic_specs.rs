@@ -24,10 +24,11 @@ use reportage_core::evaluator::{
     Checkpoint as EvaluatorCheckpoint, WorkspaceState, evaluate_expectation_at_checkpoint,
 };
 use reportage_core::model::{
-    DirExpectation, DirMatcher, ExitExpectation, Expectation, FileContentsReference,
-    FileExpectation, FileMatcher, FixtureReference, LogicalExpectation, LogicalOperator,
-    OutputExpectation, OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step,
-    Subject, TextLiteral, TextOperation, TextValueExpression, WorkspacePath,
+    BytesOperation, DirExpectation, DirMatcher, ExitExpectation, Expectation,
+    FileContentsReference, FileExpectation, FileMatcher, FixtureReference, LogicalExpectation,
+    LogicalOperator, OutputExpectation, OutputMatcher, RepresentationExpectation,
+    RepresentedExpectation, Step, Subject, TextLiteral, TextOperation, TextValueExpression,
+    WorkspacePath,
 };
 use reportage_core::parser::parse;
 use reportage_core::result::ActionResult;
@@ -94,11 +95,11 @@ enum ExpectedValueType {
 enum Comparison {
     /// Exact equality over a scalar value (e.g. `exit`'s `uint8`).
     Exact,
-    /// Substring search over raw bytes (`stdout`/`stderr contains`).
+    /// Substring search over raw bytes (`stdout`/`stderr text contains`).
     ByteSubstring,
-    /// Substring search over decoded UTF-8 text (`file contains`).
+    /// Substring search over decoded UTF-8 text (`file text contains`).
     TextSubstring,
-    /// Exact equality over a full byte buffer, no normalization (`contents_equals`/`text_equals`).
+    /// Exact equality over a full byte buffer, no normalization (`bytes equals`/`text equals`).
     ByteExact,
     /// Filesystem presence-and-type check (`exists`).
     Existence,
@@ -121,11 +122,12 @@ struct MatchSemantics {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct AssertionNormative {
     checkpoint_field: CheckpointField,
+    representation: Option<Representation>,
     operator: AssertionOperator,
     expected_value_type: ExpectedValueType,
     match_semantics: MatchSemantics,
     /// Cross-reference to the `value-reference.*` rule governing this rule's expected-value
-    /// resolution, if any (e.g. `assertion.file.contents_equals` references
+    /// resolution, if any (e.g. `assertion.file.bytes.equals` references
     /// `value-reference.file-contents-reference.resolve`).
     #[serde(default)]
     referenced_value_reference_rule: Option<String>,
@@ -193,11 +195,18 @@ enum AssertionOperator {
     Contains,
     Empty,
     Exists,
-    ContentsEquals,
-    TextEquals,
     Not,
     All,
     Any,
+}
+
+/// The domain an operator compares evidence in; absent for an expectation that observes its
+/// subject directly.
+#[derive(Debug, Deserialize, PartialEq, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+enum Representation {
+    Text,
+    Bytes,
 }
 
 /// A normalized assertion. `path` is required (by `expectation_from_assertion`, not by serde) when
@@ -207,6 +216,7 @@ enum AssertionOperator {
 struct Assertion {
     subject: AssertionSubject,
     path: Option<String>,
+    representation: Option<Representation>,
     operator: AssertionOperator,
     #[serde(default)]
     expected: serde_json::Value,
@@ -221,7 +231,7 @@ enum FileContentsReferenceKind {
     FixtureReference,
 }
 
-/// The JSON shape of a `contents_equals`-family expected value: `{"kind": ..., "value": ...}`,
+/// The JSON shape of a `bytes equals`-family expected value: `{"kind": ..., "value": ...}`,
 /// mirroring `FileContentsReference = WorkspacePath | FixtureReference`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -246,7 +256,7 @@ struct StreamData {
 
 /// A file materialized on disk before a conformance case runs: under the case workspace root
 /// (`checkpoint.workspace.files`) or under `repor_dir` (`checkpoint.workspace.reporDirFiles`, for
-/// resolving a `contents_equals` expected `@"..."` fixture reference).
+/// resolving a `bytes equals` expected `@"..."` fixture reference).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WorkspaceFile {
@@ -299,7 +309,7 @@ struct Checkpoint {
 enum EvalExpectedResult {
     Pass,
     Fail,
-    /// The expected value failed to resolve (e.g. a missing `contents_equals` expected file): a
+    /// The expected value failed to resolve (e.g. a missing `bytes equals` expected file): a
     /// test-definition problem, surfaced as `evaluate_expectation_at_checkpoint`'s `Err`, never as
     /// an assertion pass/fail.
     ScriptError,
@@ -592,26 +602,31 @@ fn file_contents_reference_from_json(
     }
 }
 
-fn text_expectation(subject: Subject, operation: TextOperation) -> Expectation {
-    Expectation::Represented(RepresentedExpectation {
-        subject,
-        expectation: RepresentationExpectation::Text(operation),
-    })
-}
-
-/// The text operation a stream or file assertion declares, or `None` when its
-/// operator has no representation.
-fn text_operation_from_assertion(a: &Assertion, description: &str) -> Option<TextOperation> {
-    let expected = || {
+/// The `representation × operation` part an assertion declares, or `None` when it declares no
+/// representation.
+fn representation_from_assertion(
+    a: &Assertion,
+    description: &str,
+) -> Option<RepresentationExpectation> {
+    let text = || {
         TextValueExpression::Raw(TextLiteral::Quoted(
             json_expected_str(&a.expected, description).to_string(),
         ))
     };
-    match a.operator {
-        AssertionOperator::Contains => Some(TextOperation::Contains(expected())),
-        AssertionOperator::TextEquals => Some(TextOperation::Equals(expected())),
-        _ => None,
-    }
+    Some(match (a.representation?, a.operator) {
+        (Representation::Text, AssertionOperator::Equals) => {
+            RepresentationExpectation::Text(TextOperation::Equals(text()))
+        }
+        (Representation::Text, AssertionOperator::Contains) => {
+            RepresentationExpectation::Text(TextOperation::Contains(text()))
+        }
+        (Representation::Bytes, AssertionOperator::Equals) => RepresentationExpectation::Bytes(
+            BytesOperation::Equals(file_contents_reference_from_json(&a.expected, description)),
+        ),
+        (representation, operator) => panic!(
+            "case '{description}': {representation:?} does not support operator {operator:?}"
+        ),
+    })
 }
 
 fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
@@ -627,14 +642,14 @@ fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
             })
         }
         AssertionSubject::Stdout | AssertionSubject::Stderr => {
-            if let Some(operation) = text_operation_from_assertion(a, description) {
-                return text_expectation(
-                    match a.subject {
+            if let Some(expectation) = representation_from_assertion(a, description) {
+                return Expectation::Represented(RepresentedExpectation {
+                    subject: match a.subject {
                         AssertionSubject::Stdout => Subject::Stdout,
                         _ => Subject::Stderr,
                     },
-                    operation,
-                );
+                    expectation,
+                });
             }
             let matcher = match a.operator {
                 AssertionOperator::Empty => OutputMatcher::Empty,
@@ -653,14 +668,14 @@ fn expectation_from_assertion(a: &Assertion, description: &str) -> Expectation {
                 .path
                 .clone()
                 .unwrap_or_else(|| panic!("case '{description}': file assertion requires 'path'"));
-            if let Some(operation) = text_operation_from_assertion(a, description) {
-                return text_expectation(Subject::File(path), operation);
+            if let Some(expectation) = representation_from_assertion(a, description) {
+                return Expectation::Represented(RepresentedExpectation {
+                    subject: Subject::File(path),
+                    expectation,
+                });
             }
             let matcher = match a.operator {
                 AssertionOperator::Exists => FileMatcher::Exists,
-                AssertionOperator::ContentsEquals => FileMatcher::ContentsEquals(
-                    file_contents_reference_from_json(&a.expected, description),
-                ),
                 other => panic!("case '{description}': unsupported file operator {other:?}"),
             };
             Expectation::File(FileExpectation { path, matcher })
@@ -770,20 +785,36 @@ fn assert_expectation_matches_assertion(
                     "case '{description}': parsed subject {parsed:?} does not match declared subject {declared:?}"
                 ),
             }
-            let RepresentationExpectation::Text(operation) = &represented.expectation;
-            match (operation, declared.operator) {
-                (TextOperation::Contains(_), AssertionOperator::Contains)
-                | (TextOperation::Equals(_), AssertionOperator::TextEquals) => assert_eq!(
-                    operation
-                        .expected()
-                        .binding_free_text_value()
-                        .unwrap()
-                        .as_str(),
+            match (
+                &represented.expectation,
+                declared.representation,
+                declared.operator,
+            ) {
+                (
+                    RepresentationExpectation::Text(TextOperation::Contains(text)),
+                    Some(Representation::Text),
+                    AssertionOperator::Contains,
+                )
+                | (
+                    RepresentationExpectation::Text(TextOperation::Equals(text)),
+                    Some(Representation::Text),
+                    AssertionOperator::Equals,
+                ) => assert_eq!(
+                    text.binding_free_text_value().unwrap().as_str(),
                     json_expected_str(&declared.expected, description),
                     "case '{description}': expected text mismatch"
                 ),
-                (operation, operator) => panic!(
-                    "case '{description}': parsed operation {operation:?} does not match declared operator {operator:?}"
+                (
+                    RepresentationExpectation::Bytes(BytesOperation::Equals(reference)),
+                    Some(Representation::Bytes),
+                    AssertionOperator::Equals,
+                ) => assert_file_contents_reference_matches(
+                    reference,
+                    &declared.expected,
+                    description,
+                ),
+                (parsed, representation, operator) => panic!(
+                    "case '{description}': parsed {parsed:?} does not match declared {representation:?} {operator:?}"
                 ),
             }
         }
@@ -804,9 +835,6 @@ fn assert_expectation_matches_assertion(
             );
             match (&f.matcher, declared.operator) {
                 (FileMatcher::Exists, AssertionOperator::Exists) => {}
-                (FileMatcher::ContentsEquals(r), AssertionOperator::ContentsEquals) => {
-                    assert_file_contents_reference_matches(r, &declared.expected, description);
-                }
                 (matcher, operator) => panic!(
                     "case '{description}': parsed file matcher {matcher:?} does not match declared operator {operator:?}"
                 ),
@@ -960,10 +988,21 @@ fn all_spec_ids_are_non_empty_and_dot_separated() {
             path.display()
         );
         let parts: Vec<&str> = spec.id.split('.').collect();
+        // An assertion that has a representation names it between the subject and the operator.
+        let representation = spec.normative.get("representation");
+        if let Some(representation) = representation {
+            assert_eq!(
+                parts.get(2).copied(),
+                representation.as_str(),
+                "{}: id '{}' must name its representation as the third part",
+                path.display(),
+                spec.id
+            );
+        }
         assert_eq!(
             parts.len(),
-            3,
-            "{}: id '{}' must have exactly three dot-separated parts",
+            if representation.is_some() { 4 } else { 3 },
+            "{}: id '{}' has the wrong number of dot-separated parts",
             path.display(),
             spec.id
         );
@@ -1002,8 +1041,8 @@ fn v0_required_spec_ids_are_all_present() {
     // Removing any of these files must fail CI.
     const REQUIRED_IDS: &[&str] = &[
         "assertion.exit.equals",
-        "assertion.stdout.contains",
-        "assertion.stderr.contains",
+        "assertion.stdout.text.contains",
+        "assertion.stderr.text.contains",
     ];
 
     let loaded_ids: std::collections::BTreeSet<String> = load_spec_files()
@@ -1275,9 +1314,9 @@ fn assertion_conformance_case_operators_match_normative_operator() {
                 continue;
             };
             assert_eq!(
-                case.assertion.operator,
-                normative.operator,
-                "{} case '{}': assertion operator does not match normative operator",
+                (case.assertion.representation, case.assertion.operator),
+                (normative.representation, normative.operator),
+                "{} case '{}': assertion representation and operator do not match the normative ones",
                 path.display(),
                 case.description
             );
@@ -1291,7 +1330,9 @@ fn initial_v0_rules_have_expected_normative_fields() {
     for (path, spec) in load_spec_files() {
         if !matches!(
             spec.id.as_str(),
-            "assertion.exit.equals" | "assertion.stdout.contains" | "assertion.stderr.contains"
+            "assertion.exit.equals"
+                | "assertion.stdout.text.contains"
+                | "assertion.stderr.text.contains"
         ) {
             continue;
         }
@@ -1321,13 +1362,19 @@ fn initial_v0_rules_have_expected_normative_fields() {
                 );
                 assert_eq!(ms.comparison, Comparison::Exact, "{}", path.display());
             }
-            "assertion.stdout.contains" | "assertion.stderr.contains" => {
-                let want_field = if spec.id == "assertion.stdout.contains" {
+            "assertion.stdout.text.contains" | "assertion.stderr.text.contains" => {
+                let want_field = if spec.id == "assertion.stdout.text.contains" {
                     CheckpointField::Stdout
                 } else {
                     CheckpointField::Stderr
                 };
                 assert_eq!(n.checkpoint_field, want_field, "{}", path.display());
+                assert_eq!(
+                    n.representation,
+                    Some(Representation::Text),
+                    "{}",
+                    path.display()
+                );
                 assert_eq!(
                     n.operator,
                     AssertionOperator::Contains,

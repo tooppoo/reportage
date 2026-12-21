@@ -4,6 +4,6 @@ case "with --unknown" {
 
   assert {
     exit 4
-    stderr contains "error: unexpected argument '--unknown' found"
+    stderr text contains "error: unexpected argument '--unknown' found"
   }
 }
