@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "fail-on-no-cases",
+  "revision": 1,
+  "intent": "Let a CI job detect that it selected no cases, instead of passing without running anything.",
+  "outcome": "`--fail-on-no-cases` makes a run that finds no cases exit with code 2 and report `status: \"error\"`, while `result.json` keeps `noop: true`. Without the option such a run still exits with code 0.",
+  "sources": [
+    "issue:285",
+    "pr:287",
+    "pr:291"
+  ],
+  "releases": {
+    "0.0.10": "included"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "result-json-ordered-steps",
+  "revision": 1,
+  "intent": "Let a consumer reconstruct what each case did, in order, from the saved run alone.",
+  "outcome": "`result.json` is now schemaVersion 3. This is a breaking change for consumers that accept only version 2. Each test records its attempted steps in order in `tests[].steps`: writes, bindings, actions, and assertions, with their source text, source position, and phase. Actions record their duration, and writes name the bindings their content used, without the written value. reportage also writes `<test-id>/timeline.json` for each case, derived from the manifest. The recorded commands and expectations are the source text, so they contain any secret written there. `--format=json` stays at schemaVersion 2 and does not include the steps.",
+  "sources": [
+    "issue:49",
+    "issue:50",
+    "pr:292",
+    "pr:293"
+  ],
+  "releases": {
+    "0.0.10": "included"
+  }
+}

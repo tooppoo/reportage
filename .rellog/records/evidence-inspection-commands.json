@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "evidence-inspection-commands",
+  "revision": 1,
+  "intent": "Let people and tools inspect the evidence of a saved run, and find evidence that no expectation compared, without running the tests again.",
+  "outcome": "`reportage evidence graph <run-directory>` prints how the evidence of each case was produced and used, and `reportage evidence usage <run-directory>` lists what each case observed and which of it no expectation compared. Both print JSON, accept `--case <id>`, read only `result.json`, and run nothing. The exit code describes the inspection, not the inspected run: findings and failed runs still exit with code 0, and an unusable manifest exits with code 2. They read schemaVersion 3 manifests, so runs saved by 0.0.9 or earlier are rejected. A script file named `evidence` now has to be given with a path, such as `./evidence`.",
+  "sources": [
+    "issue:43",
+    "issue:303",
+    "issue:314",
+    "pr:310",
+    "pr:311",
+    "pr:320"
+  ],
+  "relations": {
+    "result-json-ordered-steps": "extends"
+  },
+  "releases": {
+    "0.0.10": "included"
+  }
+}
