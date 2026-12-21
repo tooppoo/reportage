@@ -1,5 +1,49 @@
 # CHANGELOG
 
+## 0.0.10
+
+<!-- rellog:body:start -->
+### BREAKING CHANGE: content expectations have a new syntax
+
+An expectation that compares content is now written `<subject> <representation> <operation>`. The previous forms are syntax errors (`parse.syntax`, exit code 2). There is no alias or deprecation period, so update your `.repor` files when you upgrade.
+
+| 0.0.9 | 0.0.10 |
+| --- | --- |
+| `stdout contains "text"` | `stdout text contains "text"` |
+| `stdout text_equals "text"` | `stdout text equals "text"` |
+| `stdout contents_equals <"file">` | `stdout bytes equals <"file">` |
+
+The same replacement applies to `stderr` and `file <"...">`. `dir <"..."> contains "name"` is unchanged, and so is what each comparison means.
+
+The diagnostic codes follow the syntax. Update anything that matches them. `<subject>` is `stdout`, `stderr`, or `file`:
+
+| 0.0.9 | 0.0.10 |
+| --- | --- |
+| `assertion.<subject>.contains.*` | `assertion.<subject>.text.contains.*` |
+| `assertion.<subject>.text_equals.*` | `assertion.<subject>.text.equals.*` |
+| `assertion.<subject>.contents_equals.*` | `assertion.<subject>.bytes.equals.*` |
+
+`stdout text contains` and `stderr text contains` now also accept a heredoc literal, as `file` already did. ([#234](https://github.com/tooppoo/reportage/issues/234))
+
+### Other breaking changes
+
+- **`reportage docs` documents the product under test.** Its output shows the files to prepare, the commands to run, and the verified outcomes, without Reportage syntax. For the previous output, run `reportage docs-reportage`, which takes the same options. ([#257](https://github.com/tooppoo/reportage/issues/257))
+- **`result.json` is schemaVersion 3.** Each test records its writes, bindings, actions, and assertions in order in `tests[].steps`, and each case also gets a `timeline.json`. The recorded commands and expectations are source text, so they contain any secret written there. `--format=json` stays at schemaVersion 2. ([#49](https://github.com/tooppoo/reportage/issues/49), [#50](https://github.com/tooppoo/reportage/issues/50))
+- **An unusable config exits with code 2 instead of 3**, as the exit code reference already documented. ([#296](https://github.com/tooppoo/reportage/pull/296))
+- **`--config` together with script paths exits with code 4 instead of 3**, like any other CLI usage error. ([#297](https://github.com/tooppoo/reportage/pull/297))
+
+### Added
+
+- **`reportage evidence graph` and `reportage evidence usage`** inspect a saved run without running it again. `graph` shows how each case's evidence was produced and used. `usage` lists the evidence that no expectation compared. Both print JSON. They cannot read runs saved by 0.0.9 or earlier. ([#303](https://github.com/tooppoo/reportage/issues/303), [#314](https://github.com/tooppoo/reportage/issues/314))
+- **Raw coverage files are recorded per action.** A coverage tool or shim writes to `REPORTAGE_COVERAGE_DIR`, and reportage copies the files into the run bundle and lists them in `result.json`. This is on by default. Turn it off with `--no-coverage` or `coverage { collect #false }` in `reportage.kdl`. Shims scaffolded earlier keep their old output directory until you edit or regenerate them. ([#42](https://github.com/tooppoo/reportage/issues/42))
+- **`--fail-on-no-cases`** makes a run that finds no cases exit with code 2. Without it, such a run still succeeds. ([#285](https://github.com/tooppoo/reportage/issues/285))
+
+### Changed
+
+- Human-readable output ends with the case counts and the path of `result.json`. ([#285](https://github.com/tooppoo/reportage/issues/285))
+- ADRs are historical records. Current behavior is defined in `spec/` and `docs/reference/`. ([#298](https://github.com/tooppoo/reportage/issues/298))
+<!-- rellog:body:end -->
+
 ## 0.0.9
 
 ### added
