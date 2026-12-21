@@ -1,2 +1,5 @@
 allowBuilds:
   '@vscode/vsce-sign@2.1.1': true
+# @vscode/vsce asks for minimatch ^10, which has known vulnerabilities. Remove this once vsce accepts 11.
+overrides:
+  minimatch: ^11.0.10
