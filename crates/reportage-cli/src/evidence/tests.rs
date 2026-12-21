@@ -82,11 +82,11 @@ fn assert_self_contained(output: &Value, manifest: &Value, context: &str) {
 }
 
 fn inspect(manifest: &Value, case: Option<&str>) -> Result<Value, String> {
-    document(&serde_json::to_vec(manifest).unwrap(), View::Graph, case)
+    document(&serde_json::to_vec(manifest).unwrap(), Derived::Graph, case)
 }
 
 fn inspect_usage(manifest: &Value) -> Result<Value, String> {
-    document(&serde_json::to_vec(manifest).unwrap(), View::Usage, None)
+    document(&serde_json::to_vec(manifest).unwrap(), Derived::Usage, None)
 }
 
 /// What a consumer may rely on in any usage document, for any input.
@@ -321,7 +321,7 @@ fn a_contract_violation_is_located_without_repeating_the_recorded_value() {
     let text = serde_json::to_string_pretty(&manifest).unwrap();
     let line = 1 + text.lines().position(|l| l.contains("s3cret")).unwrap();
 
-    let reason = document(text.as_bytes(), View::Graph, None).unwrap_err();
+    let reason = document(text.as_bytes(), Derived::Graph, None).unwrap_err();
     assert!(reason.contains(&format!("near line {line},")), "{reason}");
     assert!(!reason.contains("s3cret"), "{reason}");
 }

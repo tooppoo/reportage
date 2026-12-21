@@ -5,6 +5,7 @@
 //! Output contracts: `spec/output/evidence-graph/` and `spec/output/evidence-usage/`.
 
 mod manifest;
+mod usage_text;
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -14,39 +15,51 @@ use reportage_core::evidence_usage::analyze_evidence_usage;
 use reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION;
 use serde_json::{Value, json};
 
-/// What to derive from each case. Every view accepts and refuses the same manifests.
+/// What to print about a run. Every view accepts and refuses the same manifests.
 #[derive(Debug, Clone, Copy)]
 pub enum View {
+    /// A JSON document that holds one item per case.
+    Json(Derived),
+    /// The usage findings worth a person's attention.
+    UsageText,
+}
+
+/// What a JSON document holds for each case.
+#[derive(Debug, Clone, Copy)]
+pub enum Derived {
     /// The evidence dependency map.
     Graph,
     /// Which observations the case's expectations verified.
     Usage,
 }
 
-impl View {
+impl Derived {
     /// Version of the stdout document, independent of the version of what it holds per case and
     /// of the manifest's.
     fn output_schema_version(self) -> u32 {
         match self {
-            View::Graph => 1,
-            View::Usage => 1,
+            Derived::Graph => 1,
+            Derived::Usage => 1,
         }
     }
 
     /// Member of the stdout document that lists the derived cases.
     fn list_name(self) -> &'static str {
         match self {
-            View::Graph => "graphs",
-            View::Usage => "cases",
+            Derived::Graph => "graphs",
+            Derived::Usage => "cases",
         }
     }
 }
 
-/// Builds the stdout document for the run saved in `run_dir`, or explains why it cannot be used.
-pub fn inspect_run(run_dir: &Path, view: View, case: Option<&str>) -> Result<Value, String> {
+/// Builds what `view` prints for the run saved in `run_dir`, or explains why it cannot be used.
+pub fn inspect_run(run_dir: &Path, view: View, case: Option<&str>) -> Result<String, String> {
     let path = run_dir.join("result.json");
     read_manifest(&path)
-        .and_then(|text| document(&text, view, case))
+        .and_then(|text| match view {
+            View::Json(derived) => Ok(format!("{:#}", document(&text, derived, case)?)),
+            View::UsageText => usage_text::render(&text, case),
+        })
         .map_err(|reason| format!("{}: {reason}", path.display()))
 }
 
@@ -60,10 +73,29 @@ fn read_manifest(path: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("cannot read the run manifest: {e}"))
 }
 
-/// Derives `view` from the manifest in `text`, checking all of it even when `case` selects one case.
-fn document(text: &[u8], view: View, case: Option<&str>) -> Result<Value, String> {
+fn document(text: &[u8], derived: Derived, case: Option<&str>) -> Result<Value, String> {
     let manifest = parse_manifest(text)?;
+    let list = checked_cases(&manifest, case, |test, graph| match derived {
+        Derived::Graph => Some(graph),
+        Derived::Usage => analyze_evidence_usage(test).map(|usage| json!(usage)),
+    })?;
+    Ok(json!({
+        "schemaVersion": derived.output_schema_version(),
+        "run": {
+            "status": manifest["status"],
+            "processExitCode": manifest["processExitCode"],
+            "noop": manifest["noop"],
+        },
+        derived.list_name(): list,
+    }))
+}
 
+/// Applies `derive` to each test and its graph, checking every case even when `case` selects one.
+fn checked_cases<T>(
+    manifest: &Value,
+    case: Option<&str>,
+    derive: impl Fn(&Value, Value) -> Option<T>,
+) -> Result<Vec<T>, String> {
     let diagnostics: HashSet<&Value> = items(&manifest["diagnostics"]).map(|d| &d["id"]).collect();
     let mut case_ids = Vec::new();
     let mut derived = Vec::new();
@@ -93,10 +125,7 @@ fn document(text: &[u8], view: View, case: Option<&str>) -> Result<Value, String
                 _ => {}
             }
         }
-        let item = match view {
-            View::Graph => graph,
-            View::Usage => json!(analyze_evidence_usage(test).ok_or_else(disagreement)?),
-        };
+        let item = derive(test, graph).ok_or_else(disagreement)?;
         if case.is_none_or(|selected| selected == id) {
             derived.push(item);
         }
@@ -113,15 +142,7 @@ fn document(text: &[u8], view: View, case: Option<&str>) -> Result<Value, String
         ));
     }
 
-    Ok(json!({
-        "schemaVersion": view.output_schema_version(),
-        "run": {
-            "status": manifest["status"],
-            "processExitCode": manifest["processExitCode"],
-            "noop": manifest["noop"],
-        },
-        view.list_name(): derived,
-    }))
+    Ok(derived)
 }
 
 /// Parses `text` and checks it against the contract. Messages give positions, never values,

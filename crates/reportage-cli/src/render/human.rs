@@ -4,6 +4,7 @@
 //! manifest written for this run so counts agree with JSON output.
 
 use reportage_core::contents_diagnostic::mismatch_context;
+use reportage_core::evidence_usage::analyze_evidence_usage;
 use reportage_core::result::{
     CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
     ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExecutionReport,
@@ -11,7 +12,7 @@ use reportage_core::result::{
     FileExistsObservation, StepOrigin, StepPhase, TextValueProvenance,
 };
 
-use super::OutputRenderer;
+use super::{OutputRenderer, counted};
 
 pub struct HumanRenderer;
 
@@ -35,7 +36,35 @@ impl OutputRenderer for HumanRenderer {
             None => unreachable!("the canonical summary always counts errors"),
         }
         println!("\nResults: {}", run_dir.join("result.json").display());
+        // A reader of an unsuccessful run needs its failures first.
+        if report.exit_code() == 0 {
+            warn_of_unchecked_observations(&manifest, run_dir);
+        }
     }
+}
+
+/// Prints one bounded warning for the whole run, because ordinary suites leave output unchecked in
+/// many cases. See docs/reference/artifacts.md#findings-shown-by-default.
+fn warn_of_unchecked_observations(manifest: &serde_json::Value, run_dir: &std::path::Path) {
+    let per_case: Vec<usize> = manifest["tests"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|test| Some(analyze_evidence_usage(test)?.notable_findings()?.len()))
+        .filter(|count| *count > 0)
+        .collect();
+    if per_case.is_empty() {
+        return;
+    }
+    eprintln!(
+        "warning: {} in {}: output or exit codes that no expectation compared",
+        counted(per_case.iter().sum(), "unchecked observation"),
+        counted(per_case.len(), "case"),
+    );
+    eprintln!(
+        "  details: reportage evidence usage {} --format human",
+        run_dir.display()
+    );
 }
 
 fn print_results(result: &ExecutionReport) {

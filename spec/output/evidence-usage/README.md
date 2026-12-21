@@ -5,13 +5,23 @@ This directory holds the external contract of `reportage evidence usage`, which 
 ```sh
 reportage evidence usage <run-directory>
 reportage evidence usage <run-directory> --case test-1
+reportage evidence usage <run-directory> --format human
 ```
 
 The command shares its arguments, manifest checks and refusals with [`reportage evidence graph`](../evidence-graph/README.md): `<run-directory>` is always explicit, `--case` takes a `tests[].id` of `result.json`, and [a manifest that fails a check](../evidence-graph/README.md#what-is-checked) is refused as a whole.
 
 ## Output
 
-A successful inspection prints one JSON document to stdout and nothing to stderr. [`schema.json`](schema.json) defines its structure. JSON is the only format, so `--format json` may be omitted.
+A successful inspection prints to stdout and nothing to stderr.
+
+| `--format` | Output | Stable contract |
+| --- | --- | --- |
+| `json` (default) | one document with every observation and finding | yes, [`schema.json`](schema.json) |
+| `human` | [the findings shown by default](../../../docs/reference/artifacts.md#findings-shown-by-default), then how many findings were left out and how many cases were not judged | no; do not parse it |
+
+The human format escapes control characters in recorded text, so a bundle from elsewhere cannot control the terminal.
+
+The JSON document has these fields:
 
 | Field | Content |
 | --- | --- |

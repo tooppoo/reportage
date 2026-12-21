@@ -1,0 +1,109 @@
+# A successful `reportage` run warns on stderr, once, about output and exit codes that no expectation compared.
+# The warning never changes the exit code of the inner `reportage` process or the status of a case.
+# What counts is defined in docs/reference/artifacts.md#findings-shown-by-default.
+
+case "a passing run warns once with the totals and the command that lists the details" {
+  write <"inner.repor"> ```
+    case "prints two streams" {
+      $ echo out; echo err >&2
+      assert {
+        exit 0
+      }
+    }
+    case "exits 3 unnoticed" {
+      $ echo out; exit 3
+      assert {
+        stdout text equals "out\n"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id warn-pass inner.repor
+  assert {
+    exit 0
+    # stdout is the same as without the warning.
+    stdout text equals ```
+      PASS  inner.repor :: prints two streams
+      PASS  inner.repor :: exits 3 unnoticed
+
+      2 passed, 0 failed
+      Results: .reportage/runs/warn-pass/result.json
+      ```
+    stderr text equals ```
+      warning: 3 unchecked observations in 2 cases: output or exit codes that no expectation compared
+        details: reportage evidence usage .reportage/runs/warn-pass --format human
+      ```
+  }
+
+  # The command the warning names works as printed.
+  $ reportage evidence usage .reportage/runs/warn-pass --format human
+  assert {
+    exit 0
+    stdout text contains "3 unchecked observations in 2 of 2 judged cases"
+  }
+}
+
+case "empty output, exit code 0 and captured output are not worth a warning" {
+  write <"inner.repor"> ```
+    case "captures a value" {
+      $ echo v1
+      let version <- stdout_line
+      $ echo v1
+      assert {
+        stdout text contains &version
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 0
+    stderr empty
+  }
+}
+
+case "a run that failed reports its failure without the warning" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ echo out
+      assert {
+        exit 0
+      }
+    }
+    case "fails" {
+      $ false
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 1
+    stderr text contains "expected exit 0, got 1"
+    not {
+      stderr text contains "warning"
+    }
+  }
+}
+
+case "the json format prints no warning" {
+  write <"inner.repor"> ```
+    case "passes" {
+      $ echo out
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --format=json inner.repor
+  assert {
+    exit 0
+    stderr empty
+    not {
+      stdout text contains "unchecked"
+    }
+  }
+}

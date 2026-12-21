@@ -41,4 +41,4 @@ To find what a passing case left unverified, print how it used the evidence it p
 reportage evidence usage <artifactRoot> --case test-1
 ```
 
-Each entry of `findings` names a stdout, stderr or exit code that no expectation compared. It is material for review, not an error: add an expectation only when the observation belongs to the behavior under test. See [the evidence usage output contract](../../spec/output/evidence-usage/README.md).
+Each entry of `findings` names a stdout, stderr or exit code that no expectation compared. `--format human` lists only [the ones shown by default](../reference/artifacts.md#findings-shown-by-default), which are also what a run's `unchecked observations` warning counts. A finding is material for review, not an error: add an expectation only when the observation belongs to the behavior under test. See [the evidence usage output contract](../../spec/output/evidence-usage/README.md).

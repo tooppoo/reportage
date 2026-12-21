@@ -244,6 +244,30 @@ A finding is `{"kind": "unasserted_evidence", "evidenceRef": "<evidence id>"}`. 
 
 A finding is material for review. It is not an error, and false positives are expected. A smoke test may check only the exit code on purpose, and a command's log output may be outside the specification. The reverse also holds: evidence with an expectation is not necessarily verified well.
 
+### Findings shown by default
+
+Most findings are ordinary: an action that printed nothing, or a setup command that exited `0`. Output meant for a person therefore shows only findings on these observations, and calls them *unchecked observations*:
+
+| Observation | Shown when |
+| --- | --- |
+| stdout, stderr | it has at least one byte and no binding captured it |
+| exit code | it is not `0` |
+
+- Captured output is left out because the case read it on purpose, and [references are not followed](#usage-v1) to where the value went.
+- A case that asserts only its exit code is not exempt. Output that nobody looked at is what the findings are for.
+
+`CaseEvidenceUsage::notable_findings` owns this rule, and every presentation shares it:
+
+- `reportage evidence usage <run-directory> --format human` lists each one with its case and line, and counts the findings it leaves out.
+- `reportage` ends a successful run with one warning on stderr. It holds the totals and the command that lists the details, so its size does not grow with the suite. A run that exits non-zero prints no such warning, because its failures come first. `--format=json` prints none either.
+
+```text
+warning: 3 unchecked observations in 2 cases: output or exit codes that no expectation compared
+  details: reportage evidence usage .reportage/runs/<run-id> --format human
+```
+
+The warning does not affect any case's status or the exit code. `evidence usage --format json` always holds every finding.
+
 ## Run result manifest
 
 A passing single-case run produces (`tool.version` normalised to a placeholder):

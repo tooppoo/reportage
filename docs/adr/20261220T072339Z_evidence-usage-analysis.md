@@ -51,3 +51,7 @@ An unasserted empty stderr is common and usually uninteresting. Whether it matte
 ### Neutral Consequences
 
 - The serialized form has its own `schemaVersion`. It is not a stored contract and has no JSON Schema yet. A command that prints it would need one.
+
+## Subsequent Decisions
+
+- [Show unchecked observations as one warning per run, with details on request](20261221T083119Z_unchecked-observation-warning.md) adds the presentation this record deferred and chooses which findings it shows.

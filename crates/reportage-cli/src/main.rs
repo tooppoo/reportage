@@ -16,6 +16,7 @@ use reportage_core::{
     suite,
 };
 
+use evidence::{Derived, View};
 use render::{OutputRenderer, human::HumanRenderer, json::JsonRenderer};
 
 /// Output format for the run result.
@@ -130,7 +131,7 @@ enum EvidenceCommand {
     #[command(after_help = "Examples:\n  \
         reportage evidence graph .reportage/runs/<run-id>\n  \
         reportage evidence graph .reportage/runs/<run-id> --case test-1")]
-    Graph(EvidenceInspectionArgs),
+    Graph(EvidenceGraphArgs),
 
     /// Print which observations of a saved run its expectations verified.
     ///
@@ -139,18 +140,57 @@ enum EvidenceCommand {
     /// expectation compared. A finding is material for review, not an error, and never changes the
     /// exit code.
     ///
-    /// Reads result.json in the run directory and prints one JSON document to stdout. Nothing is
-    /// executed or written, and no other file of the bundle is opened. The exit code says whether
-    /// the bundle could be inspected, not whether the run passed: read `run.status` and each
-    /// case's `status` for that. See spec/output/evidence-usage/README.md.
+    /// `--format json` prints one document with everything. `--format human` prints only the
+    /// findings that usually deserve attention: output that is not empty and no binding captured,
+    /// and exit codes other than 0.
+    ///
+    /// Reads result.json in the run directory and prints to stdout. Nothing is executed or
+    /// written, and no other file of the bundle is opened. The exit code says whether the bundle
+    /// could be inspected, not whether the run passed: read `run.status` and each case's `status`
+    /// in the JSON document for that. See spec/output/evidence-usage/README.md.
     #[command(after_help = "Examples:\n  \
         reportage evidence usage .reportage/runs/<run-id>\n  \
+        reportage evidence usage .reportage/runs/<run-id> --format human\n  \
         reportage evidence usage .reportage/runs/<run-id> --case test-1")]
-    Usage(EvidenceInspectionArgs),
+    Usage(EvidenceUsageArgs),
 }
 
 #[derive(Parser)]
-struct EvidenceInspectionArgs {
+struct EvidenceGraphArgs {
+    #[command(flatten)]
+    run: SavedRunArgs,
+
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = EvidenceGraphFormat::Json)]
+    format: EvidenceGraphFormat,
+}
+
+/// Output format for `evidence graph`, a contract separate from the run report's.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum EvidenceGraphFormat {
+    Json,
+}
+
+#[derive(Parser)]
+struct EvidenceUsageArgs {
+    #[command(flatten)]
+    run: SavedRunArgs,
+
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = EvidenceUsageFormat::Json)]
+    format: EvidenceUsageFormat,
+}
+
+/// Output format for `evidence usage`, a contract separate from the run report's.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum EvidenceUsageFormat {
+    Json,
+    Human,
+}
+
+/// Which part of which saved run an `evidence` subcommand inspects.
+#[derive(clap::Args)]
+struct SavedRunArgs {
     /// Directory of the saved run: the one that contains result.json.
     #[arg(value_name = "RUN_DIRECTORY")]
     run_directory: PathBuf,
@@ -159,16 +199,6 @@ struct EvidenceInspectionArgs {
     /// Every case is printed when omitted.
     #[arg(long, value_name = "TEST_ID")]
     case: Option<String>,
-
-    /// Output format.
-    #[arg(long, value_enum, default_value_t = EvidenceFormat::Json)]
-    format: EvidenceFormat,
-}
-
-/// Output format for `evidence` subcommands, a contract separate from the run report's.
-#[derive(Clone, Copy, clap::ValueEnum)]
-enum EvidenceFormat {
-    Json,
 }
 
 #[derive(Parser)]
@@ -387,18 +417,15 @@ fn run_docs(args: &DocsArgs, projection: docs::DocumentProjection) -> ! {
 
 /// Runs an `evidence` subcommand and always terminates the process. Exit codes follow the
 /// `evidence` table in docs/reference/exit-codes.md.
-fn run_evidence(view: evidence::View, args: &EvidenceInspectionArgs) -> ! {
-    let document = match evidence::inspect_run(&args.run_directory, view, args.case.as_deref()) {
-        Ok(document) => document,
+fn run_evidence(view: View, args: &SavedRunArgs) -> ! {
+    let printed = match evidence::inspect_run(&args.run_directory, view, args.case.as_deref()) {
+        Ok(printed) => printed,
         Err(e) => {
             eprintln!("error: {e}");
             std::process::exit(2);
         }
     };
-    let written = match args.format {
-        EvidenceFormat::Json => writeln!(std::io::stdout(), "{document:#}"),
-    };
-    if let Err(e) = written {
+    if let Err(e) = writeln!(std::io::stdout(), "{printed}") {
         eprintln!("error: failed to write to stdout: {e}");
         std::process::exit(3);
     }
@@ -441,8 +468,17 @@ fn main() {
             run_docs(docs_args, docs::DocumentProjection::ReportageSource)
         }
         Some(Commands::Evidence(evidence_args)) => match &evidence_args.command {
-            EvidenceCommand::Graph(args) => run_evidence(evidence::View::Graph, args),
-            EvidenceCommand::Usage(args) => run_evidence(evidence::View::Usage, args),
+            EvidenceCommand::Graph(args) => {
+                let EvidenceGraphFormat::Json = args.format;
+                run_evidence(View::Json(Derived::Graph), &args.run)
+            }
+            EvidenceCommand::Usage(args) => {
+                let view = match args.format {
+                    EvidenceUsageFormat::Json => View::Json(Derived::Usage),
+                    EvidenceUsageFormat::Human => View::UsageText,
+                };
+                run_evidence(view, &args.run)
+            }
         },
         None => {}
     }
