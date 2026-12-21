@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "release": "0.0.10",
+  "records": [
+    {
+      "id": "adrs-as-historical-records",
+      "decision": "included",
+      "sha256": "e643e09b71bebd99ea66df26357c61a08b6435c2ee75d6d8e24e3e2a12795db1",
+      "consumed": true
+    },
+    {
+      "id": "config-error-exit-code-2",
+      "decision": "included",
+      "sha256": "f0a4ddd80d72605cc7b4f92ed623dc42834385b3cbd4c565d226a6ee39e6f8bf",
+      "consumed": true
+    },
+    {
+      "id": "config-with-scripts-usage-error",
+      "decision": "included",
+      "sha256": "869d72a713d279f3a45e298c15166630cf16bccd5889323f7b62990657f15ad6",
+      "consumed": true
+    },
+    {
+      "id": "coverage-recorded-per-action",
+      "decision": "included",
+      "sha256": "48387500fdc0cccc8480c4b12b54ca39042951782e98cc0fe862b3488c5220a5",
+      "consumed": true
+    },
+    {
+      "id": "docs-for-product-under-test",
+      "decision": "included",
+      "sha256": "2e272dc94eebb366568b27b7c4d70a4283a2242801f471ae13084e4ec19ece90",
+      "consumed": true
+    },
+    {
+      "id": "evidence-inspection-commands",
+      "decision": "included",
+      "sha256": "916ed0f87050ae2a4c0f5751c34838471eeb28c014e916dc201808b4d034d858",
+      "consumed": true
+    },
+    {
+      "id": "fail-on-no-cases",
+      "decision": "included",
+      "sha256": "f4ccb70d29dff07337ced674fa031e1036d1870b06ff9394cfbf88a26a3d99c6",
+      "consumed": true
+    },
+    {
+      "id": "representation-operation-syntax",
+      "decision": "included",
+      "sha256": "546fee63dc6ee1b99d724297b27dcf6f6afebda2fb412ddea3115dae5f55f0f5",
+      "consumed": true
+    },
+    {
+      "id": "result-json-ordered-steps",
+      "decision": "included",
+      "sha256": "d9a348209f7bdb6fdc1c4a96d3239210cc890f0d02fe938ef58bc6c992488f74",
+      "consumed": true
+    },
+    {
+      "id": "run-summary-output",
+      "decision": "included",
+      "sha256": "e1d858ff8838889fc0072be2d43a0b2eda6d901a68e27e4267c55befd5d5d3db",
+      "consumed": true
+    }
+  ],
+  "noteSHA256": "ac2015704ff75ed2db970c0848801d7ca841ba1b78013e30447295eb0da2db33",
+  "retention": "consume"
+}

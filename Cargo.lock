@@ -941,7 +941,7 @@ checksum = "ba39f3699c378cd8970968dcbff9c43159ea4cfbd88d43c00b22f2ef10a435d2"
 
 [[package]]
 name = "reportage-cli"
-version = "0.0.9"
+version = "0.0.10"
 dependencies = [
  "assert_cmd",
  "assert_fs",
@@ -956,7 +956,7 @@ dependencies = [
 
 [[package]]
 name = "reportage-core"
-version = "0.0.9"
+version = "0.0.10"
 dependencies = [
  "base64",
  "glob",
@@ -1378,7 +1378,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "xtask"
-version = "0.0.9"
+version = "0.0.10"
 dependencies = [
  "clap",
  "serde",
