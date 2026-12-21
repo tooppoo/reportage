@@ -1,5 +1,5 @@
 [tools]
-"github:tooppoo/enozunu" = "0.8.0"
+"github:tooppoo/enozunu" = "0.9.0"
 "github:tooppoo/git-kura" = "0.2.1"
 "github:tooppoo/rellog" = "0.1.4"
 gh = "2.107.0"
