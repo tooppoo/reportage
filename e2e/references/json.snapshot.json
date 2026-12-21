@@ -145,6 +145,15 @@
       }
     },
     {
+      "id": "evidence-usage",
+      "path": "spec/output/evidence-usage/README.md",
+      "title": "Evidence usage output contract",
+      "urls": {
+        "ai": "https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/spec/output/evidence-usage/README.md",
+        "human": "https://github.com/tooppoo/reportage/blob/X.Y.Z/spec/output/evidence-usage/README.md"
+      }
+    },
+    {
       "id": "ai-generation-rules",
       "path": "docs/ai/generation-rules.md",
       "title": "AI generation rules",

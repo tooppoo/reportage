@@ -130,11 +130,27 @@ enum EvidenceCommand {
     #[command(after_help = "Examples:\n  \
         reportage evidence graph .reportage/runs/<run-id>\n  \
         reportage evidence graph .reportage/runs/<run-id> --case test-1")]
-    Graph(EvidenceGraphArgs),
+    Graph(EvidenceInspectionArgs),
+
+    /// Print which observations of a saved run its expectations verified.
+    ///
+    /// Lists the stdout, stderr and exit code of every completed action with the expectations and
+    /// bindings that refer to them. For a passed case, `findings` names the observations that no
+    /// expectation compared. A finding is material for review, not an error, and never changes the
+    /// exit code.
+    ///
+    /// Reads result.json in the run directory and prints one JSON document to stdout. Nothing is
+    /// executed or written, and no other file of the bundle is opened. The exit code says whether
+    /// the bundle could be inspected, not whether the run passed: read `run.status` and each
+    /// case's `status` for that. See spec/output/evidence-usage/README.md.
+    #[command(after_help = "Examples:\n  \
+        reportage evidence usage .reportage/runs/<run-id>\n  \
+        reportage evidence usage .reportage/runs/<run-id> --case test-1")]
+    Usage(EvidenceInspectionArgs),
 }
 
 #[derive(Parser)]
-struct EvidenceGraphArgs {
+struct EvidenceInspectionArgs {
     /// Directory of the saved run: the one that contains result.json.
     #[arg(value_name = "RUN_DIRECTORY")]
     run_directory: PathBuf,
@@ -369,10 +385,10 @@ fn run_docs(args: &DocsArgs, projection: docs::DocumentProjection) -> ! {
     }
 }
 
-/// Runs `reportage evidence graph` and always terminates the process. Exit codes follow the
-/// `evidence graph` table in docs/reference/exit-codes.md.
-fn run_evidence_graph(args: &EvidenceGraphArgs) -> ! {
-    let document = match evidence::inspect_graph(&args.run_directory, args.case.as_deref()) {
+/// Runs an `evidence` subcommand and always terminates the process. Exit codes follow the
+/// `evidence` table in docs/reference/exit-codes.md.
+fn run_evidence(view: evidence::View, args: &EvidenceInspectionArgs) -> ! {
+    let document = match evidence::inspect_run(&args.run_directory, view, args.case.as_deref()) {
         Ok(document) => document,
         Err(e) => {
             eprintln!("error: {e}");
@@ -425,7 +441,8 @@ fn main() {
             run_docs(docs_args, docs::DocumentProjection::ReportageSource)
         }
         Some(Commands::Evidence(evidence_args)) => match &evidence_args.command {
-            EvidenceCommand::Graph(args) => run_evidence_graph(args),
+            EvidenceCommand::Graph(args) => run_evidence(evidence::View::Graph, args),
+            EvidenceCommand::Usage(args) => run_evidence(evidence::View::Usage, args),
         },
         None => {}
     }

@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tooppoo/reportage/spec/output/evidence-usage/schema.json",
+  "title": "Reportage evidence usage output",
+  "description": "External contract for the stdout document of `reportage evidence usage`. See README.md in this directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "run",
+    "cases"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of this document, independent of the usage's and the run manifest's own versions."
+    },
+    "run": {
+      "description": "Outcome of the inspected run, copied from result.json. It is unrelated to the exit code of the inspection command.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "processExitCode",
+        "noop"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "processExitCode": {
+          "type": "integer"
+        },
+        "noop": {
+          "type": "boolean",
+          "description": "True when the run had valid input but no cases."
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "description": "One usage per case in manifest order, or exactly one when `--case` was given. Empty when the run recorded no cases.",
+      "items": {
+        "$ref": "#/$defs/CaseEvidenceUsage"
+      }
+    }
+  },
+  "$defs": {
+    "CaseEvidenceUsage": {
+      "description": "The evidence usage of one concrete case (usage v1). See docs/reference/artifacts.md — Evidence usage analysis.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "caseId",
+        "name",
+        "path",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1,
+          "description": "Version of the usage, independent of the enclosing document's schemaVersion."
+        },
+        "caseId": {
+          "type": "string",
+          "description": "The manifest's `tests[].id`, unique within one run. It is the value `--case` selects by."
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "evidence": {
+          "type": "array",
+          "description": "The stdout, stderr and exit code of every completed action, in action order.",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "description": "Present exactly when the case passed. Absent means \"not judged\"; an empty array means \"judged, nothing unasserted\".",
+          "items": {
+            "$ref": "#/$defs/UnassertedEvidence"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "passed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "findings"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "findings"
+          ]
+        }
+      }
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "error"
+      ]
+    },
+    "ArtifactRef": {
+      "type": "string",
+      "description": "Copied from result.json: a path relative to the run directory. The command does not open it or check that it exists or stays inside the run directory."
+    },
+    "Evidence": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StreamEvidence"
+        },
+        {
+          "$ref": "#/$defs/ExitCodeEvidence"
+        }
+      ]
+    },
+    "StreamEvidence": {
+      "description": "Captured output. The bytes stay in the file `artifactRef` names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "actionRef",
+        "kind",
+        "artifactRef",
+        "sizeBytes",
+        "assertedBy",
+        "usedAsExpectedBy",
+        "capturedBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique within the case."
+        },
+        "actionRef": {
+          "type": "string",
+          "description": "The action that produced the evidence."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        },
+        "artifactRef": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Size recorded in result.json. 0 means the action printed nothing to the stream."
+        },
+        "assertedBy": {
+          "type": "array",
+          "description": "Expectations that compared the evidence as their actual value, whatever their outcome.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "usedAsExpectedBy": {
+          "type": "array",
+          "description": "Expectations whose expected value came from the evidence through a binding.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "capturedBy": {
+          "type": "array",
+          "description": "Binding steps that captured the evidence, whether or not the binding was used.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ExitCodeEvidence": {
+      "description": "The exit status of an action.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "actionRef",
+        "kind",
+        "value",
+        "assertedBy",
+        "usedAsExpectedBy",
+        "capturedBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique within the case."
+        },
+        "actionRef": {
+          "type": "string",
+          "description": "The action that produced the evidence."
+        },
+        "kind": {
+          "const": "exitCode"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "assertedBy": {
+          "type": "array",
+          "description": "Expectations that compared the evidence as their actual value, whatever their outcome.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "usedAsExpectedBy": {
+          "type": "array",
+          "description": "Expectations whose expected value came from the evidence through a binding.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "capturedBy": {
+          "type": "array",
+          "description": "Binding steps that captured the evidence, whether or not the binding was used.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "UnassertedEvidence": {
+      "description": "No expectation compared the evidence as its actual value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "evidenceRef"
+      ],
+      "properties": {
+        "kind": {
+          "const": "unasserted_evidence"
+        },
+        "evidenceRef": {
+          "type": "string",
+          "description": "The `id` of an `evidence` entry of the same case."
+        }
+      }
+    }
+  }
+}

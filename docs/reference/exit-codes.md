@@ -88,10 +88,10 @@ Code `2` here intentionally reuses the same number as the run command's "script/
 `reportage references` is a side-effect-free tooling subcommand that only prints the reference URL index (see [`spec/output/references-index/`](../../spec/output/references-index/)).
 It exits `0` after printing, or `4` when clap rejects the invocation (e.g. an unsupported `--format` value), the same CLI usage error code as everywhere else.
 
-## `evidence graph` exit codes
+## `evidence` exit codes
 
-`reportage evidence graph` (see [Evidence graph output](../../spec/output/evidence-graph/README.md)) inspects a saved run without running anything.
-Its exit code describes the inspection. The outcome of the inspected run is in the printed document and never changes the exit code.
+`reportage evidence graph` (see [Evidence graph output](../../spec/output/evidence-graph/README.md)) and `reportage evidence usage` (see [Evidence usage output](../../spec/output/evidence-usage/README.md)) inspect a saved run without running anything.
+The exit code describes the inspection. The outcome of the inspected run and any findings are in the printed document and never change the exit code.
 
 | Code | Meaning |
 |------|---------|

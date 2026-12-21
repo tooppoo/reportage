@@ -1,0 +1,249 @@
+# `reportage evidence usage` shows which observations of a finished run its expectations verified.
+# The outer exit code is the inspection's own result; the inspected run's outcome is in the document.
+# The output contract is spec/output/evidence-usage/. The manifest checks shared with
+# `evidence graph` are covered in graph.repor.
+
+# `usage.snapshot.json` is the whole reviewed document. The first action's stdout is captured and
+# used as an expected value, yet no expectation compares it, so it stays a finding.
+case "evidence usage prints how a passing run used its evidence and writes nothing" {
+  write <"inner.repor"> ```
+    case "captured but never asserted" {
+      $ echo v1
+      let version <- stdout_line
+      $ echo v1
+      assert {
+        exit 0
+        stdout contains &version
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-pass inner.repor
+  assert {
+    exit 0
+  }
+
+  # The bundle is inspected from a copy, with the original run directory gone.
+  $ mkdir moved && mv .reportage/runs/usage-pass/result.json moved && rm -r .reportage
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage moved
+  assert {
+    exit 0
+    stderr empty
+    stdout contents_equals @"usage.snapshot.json"
+  }
+
+  $ find . -type f | LC_ALL=C sort
+  assert {
+    exit 0
+    stdout text_equals ```
+      ./inner.repor
+      ./moved/result.json
+      ```
+  }
+}
+
+case "evidence usage prints empty findings when every observation is asserted" {
+  write <"inner.repor"> ```
+    case "inner" {
+      $ echo hello
+      assert {
+        exit 0
+        stdout contains "hello"
+        stderr empty
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-asserted inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-asserted
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"findings\": []"
+  }
+}
+
+case "evidence usage does not judge a failed case and still succeeds" {
+  write <"inner.repor"> ```
+    case "inner fail" {
+      $ false
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-fail inner.repor
+  assert {
+    exit 1
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-fail
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"status\": \"failed\""
+    stdout contains "\"processExitCode\": 1"
+    stdout contains "\"id\": \"action-1/stdout\""
+    not {
+      stdout contains "findings"
+    }
+  }
+}
+
+case "evidence usage does not judge a case that a runtime error stopped" {
+  write <"inner.repor"> ```
+    case "inner partial" {
+      $ echo hello
+      assert {
+        exit 0
+      }
+      write <"a.txt"> "first"
+      write <"a.txt"> "second"
+      assert {
+        stdout contains "hello"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-partial inner.repor
+  assert {
+    exit 3
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-partial
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"processExitCode\": 3"
+    stdout contains "\"id\": \"action-1/stdout\""
+    not {
+      stdout contains "findings"
+    }
+  }
+}
+
+case "evidence usage prints an empty list for a run without cases" {
+  write <"inner.repor"> "\n"
+
+  $ reportage --debug-run-id usage-noop inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-noop
+  assert {
+    exit 0
+    stderr empty
+    stdout contains "\"cases\": []"
+    stdout contains "\"noop\": true"
+  }
+}
+
+case "evidence usage --case selects one case by its id" {
+  write <"inner.repor"> ```
+    case "first" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    case "second" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-case inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-case --case test-2
+  assert {
+    exit 0
+    stdout contains "\"caseId\": \"test-2\""
+    not {
+      stdout contains "\"caseId\": \"test-1\""
+    }
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-case --case test-3
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "no case has the id \"test-3\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
+  }
+}
+
+case "evidence usage refuses a missing manifest and one whose records disagree" {
+  $ reportage evidence usage missing
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "error: missing/result.json: cannot read the run manifest"
+  }
+
+  write <"inner.repor"> ```
+    case "inner" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-damaged inner.repor
+  assert {
+    exit 0
+  }
+
+  $ mkdir damaged && sed 's/"actionRef": "action-1"/"actionRef": "action-7"/' .reportage/runs/usage-damaged/result.json > damaged/result.json
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage damaged
+  assert {
+    exit 2
+    stdout empty
+    stderr contains "the records of case \"test-1\" do not agree with each other"
+  }
+}
+
+case "evidence usage without a run directory is a usage error" {
+  $ reportage evidence usage
+  assert {
+    exit 4
+    stdout empty
+    stderr contains "<RUN_DIRECTORY>"
+  }
+}
+
+case "help leads from evidence to evidence usage" {
+  $ reportage evidence --help
+  assert {
+    exit 0
+    stdout contains "usage  Print which observations of a saved run its expectations verified"
+  }
+
+  $ reportage evidence usage --help
+  assert {
+    exit 0
+    stdout contains "--case <TEST_ID>"
+    stdout contains "The exit code says whether the bundle could be inspected, not whether the run passed"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}

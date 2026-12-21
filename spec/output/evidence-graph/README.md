@@ -37,7 +37,7 @@ An empty `graphs` has two causes, which `run` tells apart. `noop: true` means th
 
 The exit code describes the inspection, not the inspected run. Inspecting a failed run exits `0`; read `run.status` and each graph's `status` for the outcome.
 
-When the command refuses a bundle, stdout stays empty and stderr has one `error:` line. [Exit codes](../../../docs/reference/exit-codes.md#evidence-graph-exit-codes) lists the causes.
+When the command refuses a bundle, stdout stays empty and stderr has one `error:` line. [Exit codes](../../../docs/reference/exit-codes.md#evidence-exit-codes) lists the causes.
 
 ## What is checked
 

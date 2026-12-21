@@ -192,6 +192,7 @@ Also read:
 - `json-report` when correlating artifacts with stdout
 - `ai-validation-flow` when artifacts were produced by a validation run
 - `evidence-graph`, when the index lists it, to trace which evidence an expectation relied on
+- `evidence-usage`, when the index lists it, to find evidence that no expectation verified
 
 Do not infer artifact layout from a previous version.
 

@@ -92,7 +92,6 @@ A finalization hook should be considered after the base artifact model and comma
 
 [Issue #43](https://github.com/tooppoo/reportage/issues/43)'s first unit derives structured findings from a manifest test (see [Artifacts](../reference/artifacts.md#evidence-usage-analysis)). Deferred:
 
-- an `evidence usage` subcommand that prints the analysis;
 - human-readable warnings from `reportage run`. They must stay warnings: no effect on case status or exit code. Which findings to show by default, for example whether to omit empty streams, is open;
 - warning records in `result.json`;
 - strict modes that fail a run on findings;

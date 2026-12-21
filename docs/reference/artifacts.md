@@ -199,6 +199,8 @@ The map does not record files a command read, application configuration, databas
 
 Coverage shows which code a case executed. Evidence usage shows which of the resulting observations the case verified. `reportage_core::evidence_usage::analyze_evidence_usage` takes one manifest test, reads it through the [evidence dependency map](#evidence-dependency-map), and reports every stdout, stderr and exit code with the expectations and bindings that refer to it. Files, workspace changes and coverage files are not analyzed.
 
+To get the analysis of a saved run, use `reportage evidence usage <run-directory>`. [Evidence usage output](../../spec/output/evidence-usage/README.md) is its contract.
+
 The analysis is possible because expectations are structured records that name the evidence they read. A runner whose assertions are arbitrary shell code, such as Bats, has no such record to consult.
 
 The result is derived on demand and is not stored in the bundle. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.

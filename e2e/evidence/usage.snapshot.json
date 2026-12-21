@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "caseId": "test-1",
+      "evidence": [
+        {
+          "actionRef": "action-1",
+          "artifactRef": "test-1/action-1/stdout.bin",
+          "assertedBy": [],
+          "capturedBy": [
+            "step:case:1"
+          ],
+          "id": "action-1/stdout",
+          "kind": "stdout",
+          "sizeBytes": 3,
+          "usedAsExpectedBy": [
+            "assertion-2"
+          ]
+        },
+        {
+          "actionRef": "action-1",
+          "artifactRef": "test-1/action-1/stderr.bin",
+          "assertedBy": [],
+          "capturedBy": [],
+          "id": "action-1/stderr",
+          "kind": "stderr",
+          "sizeBytes": 0,
+          "usedAsExpectedBy": []
+        },
+        {
+          "actionRef": "action-1",
+          "assertedBy": [],
+          "capturedBy": [],
+          "id": "action-1/exit",
+          "kind": "exitCode",
+          "usedAsExpectedBy": [],
+          "value": 0
+        },
+        {
+          "actionRef": "action-2",
+          "artifactRef": "test-1/action-2/stdout.bin",
+          "assertedBy": [
+            "assertion-2"
+          ],
+          "capturedBy": [],
+          "id": "action-2/stdout",
+          "kind": "stdout",
+          "sizeBytes": 3,
+          "usedAsExpectedBy": []
+        },
+        {
+          "actionRef": "action-2",
+          "artifactRef": "test-1/action-2/stderr.bin",
+          "assertedBy": [],
+          "capturedBy": [],
+          "id": "action-2/stderr",
+          "kind": "stderr",
+          "sizeBytes": 0,
+          "usedAsExpectedBy": []
+        },
+        {
+          "actionRef": "action-2",
+          "assertedBy": [
+            "assertion-1"
+          ],
+          "capturedBy": [],
+          "id": "action-2/exit",
+          "kind": "exitCode",
+          "usedAsExpectedBy": [],
+          "value": 0
+        }
+      ],
+      "findings": [
+        {
+          "evidenceRef": "action-1/stdout",
+          "kind": "unasserted_evidence"
+        },
+        {
+          "evidenceRef": "action-1/stderr",
+          "kind": "unasserted_evidence"
+        },
+        {
+          "evidenceRef": "action-1/exit",
+          "kind": "unasserted_evidence"
+        },
+        {
+          "evidenceRef": "action-2/stderr",
+          "kind": "unasserted_evidence"
+        }
+      ],
+      "name": "captured but never asserted",
+      "path": "inner.repor",
+      "schemaVersion": 1,
+      "status": "passed"
+    }
+  ],
+  "run": {
+    "noop": false,
+    "processExitCode": 0,
+    "status": "passed"
+  },
+  "schemaVersion": 1
+}
