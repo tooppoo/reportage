@@ -13,7 +13,7 @@ case "evidence usage prints how a passing run used its evidence and writes nothi
       $ echo v1
       assert {
         exit 0
-        stdout contains &version
+        stdout text contains &version
       }
     }
     ```
@@ -33,13 +33,13 @@ case "evidence usage prints how a passing run used its evidence and writes nothi
   assert {
     exit 0
     stderr empty
-    stdout contents_equals @"usage.snapshot.json"
+    stdout bytes equals @"usage.snapshot.json"
   }
 
   $ find . -type f | LC_ALL=C sort
   assert {
     exit 0
-    stdout text_equals ```
+    stdout text equals ```
       ./inner.repor
       ./moved/result.json
       ```
@@ -52,7 +52,7 @@ case "evidence usage prints empty findings when every observation is asserted" {
       $ echo hello
       assert {
         exit 0
-        stdout contains "hello"
+        stdout text contains "hello"
         stderr empty
       }
     }
@@ -67,7 +67,7 @@ case "evidence usage prints empty findings when every observation is asserted" {
   assert {
     exit 0
     stderr empty
-    stdout contains "\"findings\": []"
+    stdout text contains "\"findings\": []"
   }
 }
 
@@ -90,11 +90,11 @@ case "evidence usage does not judge a failed case and still succeeds" {
   assert {
     exit 0
     stderr empty
-    stdout contains "\"status\": \"failed\""
-    stdout contains "\"processExitCode\": 1"
-    stdout contains "\"id\": \"action-1/stdout\""
+    stdout text contains "\"status\": \"failed\""
+    stdout text contains "\"processExitCode\": 1"
+    stdout text contains "\"id\": \"action-1/stdout\""
     not {
-      stdout contains "findings"
+      stdout text contains "findings"
     }
   }
 }
@@ -109,7 +109,7 @@ case "evidence usage does not judge a case that a runtime error stopped" {
       write <"a.txt"> "first"
       write <"a.txt"> "second"
       assert {
-        stdout contains "hello"
+        stdout text contains "hello"
       }
     }
     ```
@@ -123,10 +123,10 @@ case "evidence usage does not judge a case that a runtime error stopped" {
   assert {
     exit 0
     stderr empty
-    stdout contains "\"processExitCode\": 3"
-    stdout contains "\"id\": \"action-1/stdout\""
+    stdout text contains "\"processExitCode\": 3"
+    stdout text contains "\"id\": \"action-1/stdout\""
     not {
-      stdout contains "findings"
+      stdout text contains "findings"
     }
   }
 }
@@ -143,8 +143,8 @@ case "evidence usage prints an empty list for a run without cases" {
   assert {
     exit 0
     stderr empty
-    stdout contains "\"cases\": []"
-    stdout contains "\"noop\": true"
+    stdout text contains "\"cases\": []"
+    stdout text contains "\"noop\": true"
   }
 }
 
@@ -172,9 +172,9 @@ case "evidence usage --case selects one case by its id" {
   $ reportage evidence usage .reportage/runs/usage-case --case test-2
   assert {
     exit 0
-    stdout contains "\"caseId\": \"test-2\""
+    stdout text contains "\"caseId\": \"test-2\""
     not {
-      stdout contains "\"caseId\": \"test-1\""
+      stdout text contains "\"caseId\": \"test-1\""
     }
   }
 
@@ -182,7 +182,7 @@ case "evidence usage --case selects one case by its id" {
   assert {
     exit 2
     stdout empty
-    stderr contains "no case has the id \"test-3\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
+    stderr text contains "no case has the id \"test-3\"; the run recorded 2 cases, \"test-1\" to \"test-2\""
   }
 }
 
@@ -191,7 +191,7 @@ case "evidence usage refuses a missing manifest and one whose records disagree" 
   assert {
     exit 2
     stdout empty
-    stderr contains "error: missing/result.json: cannot read the run manifest"
+    stderr text contains "error: missing/result.json: cannot read the run manifest"
   }
 
   write <"inner.repor"> ```
@@ -217,7 +217,7 @@ case "evidence usage refuses a missing manifest and one whose records disagree" 
   assert {
     exit 2
     stdout empty
-    stderr contains "the records of case \"test-1\" do not agree with each other"
+    stderr text contains "the records of case \"test-1\" do not agree with each other"
   }
 }
 
@@ -226,7 +226,7 @@ case "evidence usage without a run directory is a usage error" {
   assert {
     exit 4
     stdout empty
-    stderr contains "<RUN_DIRECTORY>"
+    stderr text contains "<RUN_DIRECTORY>"
   }
 }
 
@@ -234,14 +234,14 @@ case "help leads from evidence to evidence usage" {
   $ reportage evidence --help
   assert {
     exit 0
-    stdout contains "usage  Print which observations of a saved run its expectations verified"
+    stdout text contains "usage  Print which observations of a saved run its expectations verified"
   }
 
   $ reportage evidence usage --help
   assert {
     exit 0
-    stdout contains "--case <TEST_ID>"
-    stdout contains "The exit code says whether the bundle could be inspected, not whether the run passed"
+    stdout text contains "--case <TEST_ID>"
+    stdout text contains "The exit code says whether the bundle could be inspected, not whether the run passed"
     not {
       dir <".reportage"> exists
     }

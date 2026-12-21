@@ -117,7 +117,7 @@ A VS Code view could show the following rows and open the corresponding lines or
 1  write config.txt                  completed
 2  $ cat config.txt                  exited 0
 3  assert                            failed
-   stdout contains "ready"           failed → test-1/action-1/stdout.bin
+   stdout text contains "ready"      failed → test-1/action-1/stdout.bin
 ```
 
 An AI consumer can follow the failed expectation's `actualRef` to the bytes and its checkpoint to the action. Use the source ranges to explain the sequence. The timeline cannot establish which files the command read or reproduce the environment on its own.
@@ -357,7 +357,7 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
               }
             },
             {
-              "source": "stdout contains \"hello\"",
+              "source": "stdout text contains \"hello\"",
               "sourceRange": {
                 "endLine": 5,
                 "startLine": 5
