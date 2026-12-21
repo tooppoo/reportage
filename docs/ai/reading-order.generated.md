@@ -112,6 +112,13 @@ This is the recommended reading order for AI agents authoring, editing, or revie
 - Role: How to trace what each expectation of a saved run relied on, with `reportage evidence graph`
 - Note: Reads a finished run's result.json without rerunning anything. The exit code reports the inspection, not the run.
 
+## Evidence usage output contract
+
+- Link: [Evidence usage output contract](../../spec/output/evidence-usage/README.md)
+- Path: `spec/output/evidence-usage/README.md`
+- Role: How to find observations of a saved run that no expectation verified, with `reportage evidence usage`
+- Note: Reads a finished run's result.json without rerunning anything. A finding is material for review, not an error.
+
 ## AI generation rules
 
 - Link: [AI generation rules](generation-rules.md)

@@ -156,6 +156,13 @@ pub const DOCUMENTS: &[DocumentEntry] = &[
         note: "Reads a finished run's result.json without rerunning anything. The exit code reports the inspection, not the run.",
     },
     DocumentEntry {
+        id: "evidence-usage",
+        title: "Evidence usage output contract",
+        path: "spec/output/evidence-usage/README.md",
+        role: "How to find observations of a saved run that no expectation verified, with `reportage evidence usage`",
+        note: "Reads a finished run's result.json without rerunning anything. A finding is material for review, not an error.",
+    },
+    DocumentEntry {
         id: "ai-generation-rules",
         title: "AI generation rules",
         path: "docs/ai/generation-rules.md",

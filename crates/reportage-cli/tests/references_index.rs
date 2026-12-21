@@ -185,6 +185,7 @@ fn references_index_document_conforms_to_the_contract() {
             "json-report",
             "run-result",
             "evidence-graph",
+            "evidence-usage",
             "ai-generation-rules",
             "ai-validation-flow",
             "ai-common-mistakes",

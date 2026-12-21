@@ -1,8 +1,8 @@
-//! `reportage evidence graph`: prints the evidence dependency maps of a saved run.
+//! `reportage evidence`: prints what can be derived from the evidence records of a saved run.
 //!
 //! The only file read is `<run-directory>/result.json`. No path recorded inside the bundle is ever
 //! opened, so a bundle from another machine, or an untrusted one, can be inspected safely.
-//! Output contract: `spec/output/evidence-graph/`.
+//! Output contracts: `spec/output/evidence-graph/` and `spec/output/evidence-usage/`.
 
 mod manifest;
 
@@ -10,17 +10,43 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use reportage_core::evidence_graph::project_evidence_graph;
+use reportage_core::evidence_usage::analyze_evidence_usage;
 use reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION;
 use serde_json::{Value, json};
 
-/// Version of the stdout document, independent of the graph's and the manifest's own versions.
-const EVIDENCE_GRAPH_OUTPUT_SCHEMA_VERSION: u32 = 1;
+/// What to derive from each case. Every view accepts and refuses the same manifests.
+#[derive(Debug, Clone, Copy)]
+pub enum View {
+    /// The evidence dependency map.
+    Graph,
+    /// Which observations the case's expectations verified.
+    Usage,
+}
+
+impl View {
+    /// Version of the stdout document, independent of the version of what it holds per case and
+    /// of the manifest's.
+    fn output_schema_version(self) -> u32 {
+        match self {
+            View::Graph => 1,
+            View::Usage => 1,
+        }
+    }
+
+    /// Member of the stdout document that lists the derived cases.
+    fn list_name(self) -> &'static str {
+        match self {
+            View::Graph => "graphs",
+            View::Usage => "cases",
+        }
+    }
+}
 
 /// Builds the stdout document for the run saved in `run_dir`, or explains why it cannot be used.
-pub fn inspect_graph(run_dir: &Path, case: Option<&str>) -> Result<Value, String> {
+pub fn inspect_run(run_dir: &Path, view: View, case: Option<&str>) -> Result<Value, String> {
     let path = run_dir.join("result.json");
     read_manifest(&path)
-        .and_then(|text| graph_document(&text, case))
+        .and_then(|text| document(&text, view, case))
         .map_err(|reason| format!("{}: {reason}", path.display()))
 }
 
@@ -34,13 +60,13 @@ fn read_manifest(path: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|e| format!("cannot read the run manifest: {e}"))
 }
 
-/// Projects the manifest in `text`, checking all of it even when `case` selects one graph.
-fn graph_document(text: &[u8], case: Option<&str>) -> Result<Value, String> {
+/// Derives `view` from the manifest in `text`, checking all of it even when `case` selects one case.
+fn document(text: &[u8], view: View, case: Option<&str>) -> Result<Value, String> {
     let manifest = parse_manifest(text)?;
 
     let diagnostics: HashSet<&Value> = items(&manifest["diagnostics"]).map(|d| &d["id"]).collect();
     let mut case_ids = Vec::new();
-    let mut graphs = Vec::new();
+    let mut derived = Vec::new();
     for test in items(&manifest["tests"]) {
         let id = test["id"].as_str().unwrap_or_default();
         if case_ids.contains(&id) {
@@ -48,9 +74,10 @@ fn graph_document(text: &[u8], case: Option<&str>) -> Result<Value, String> {
         }
         case_ids.push(id);
 
+        let disagreement = || format!("the records of case {id:?} do not agree with each other");
         let graph = project_evidence_graph(test)
             .filter(|graph| covers_every_record(graph, test))
-            .ok_or_else(|| format!("the records of case {id:?} do not agree with each other"))?;
+            .ok_or_else(disagreement)?;
         for node in items(&graph["nodes"]) {
             match node.get("diagnosticRef") {
                 Some(reference) if !diagnostics.contains(reference) => {
@@ -66,12 +93,16 @@ fn graph_document(text: &[u8], case: Option<&str>) -> Result<Value, String> {
                 _ => {}
             }
         }
+        let item = match view {
+            View::Graph => graph,
+            View::Usage => json!(analyze_evidence_usage(test).ok_or_else(disagreement)?),
+        };
         if case.is_none_or(|selected| selected == id) {
-            graphs.push(graph);
+            derived.push(item);
         }
     }
 
-    if let (Some(selected), true) = (case, graphs.is_empty()) {
+    if let (Some(selected), true) = (case, derived.is_empty()) {
         let recorded = match case_ids.as_slice() {
             [] => "no cases".to_owned(),
             [only] => format!("only {only:?}"),
@@ -83,13 +114,13 @@ fn graph_document(text: &[u8], case: Option<&str>) -> Result<Value, String> {
     }
 
     Ok(json!({
-        "schemaVersion": EVIDENCE_GRAPH_OUTPUT_SCHEMA_VERSION,
+        "schemaVersion": view.output_schema_version(),
         "run": {
             "status": manifest["status"],
             "processExitCode": manifest["processExitCode"],
             "noop": manifest["noop"],
         },
-        "graphs": graphs,
+        view.list_name(): derived,
     }))
 }
 
