@@ -148,6 +148,120 @@ case "evidence usage prints an empty list for a run without cases" {
   }
 }
 
+case "evidence usage --format human lists the findings shown by default and counts the rest" {
+  write <"inner.repor"> ```
+    before_each {
+      $ echo setup
+    }
+    case "leaves output unchecked" {
+      $ echo out; exit 3
+      assert {
+        stderr empty
+      }
+    }
+    case "checks what it printed" {
+      $ echo out
+      assert {
+        stdout text equals "out\n"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-human inner.repor
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-human --format human
+  assert {
+    exit 0
+    stderr empty
+    stdout text equals ```
+      inner.repor :: leaves output unchecked [test-1]
+        line 2: stdout, 6 bytes, test-1/action-1/stdout.bin
+        line 5: stdout, 4 bytes, test-1/action-2/stdout.bin
+        line 5: exit code 3
+
+      inner.repor :: checks what it printed [test-2]
+        line 2: stdout, 6 bytes, test-2/action-1/stdout.bin
+
+      4 unchecked observations in 2 of 2 judged cases
+      Not shown: 6 findings on empty output, exit code 0 or output captured by a binding; --format json lists them
+      ```
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-human --format human --case test-2
+  assert {
+    exit 0
+    stdout text contains "1 unchecked observation in 1 of 1 judged case\n"
+    not {
+      stdout text contains "test-1"
+    }
+  }
+}
+
+case "evidence usage --format human says which cases were not judged" {
+  write <"inner.repor"> ```
+    case "inner fail" {
+      $ echo out
+      assert {
+        exit 1
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-human-fail inner.repor
+  assert {
+    exit 1
+  }
+
+  $ reportage evidence usage .reportage/runs/usage-human-fail --format human
+  assert {
+    exit 0
+    stderr empty
+    stdout text equals ```
+      0 unchecked observations in 0 of 0 judged cases
+      Not judged: 1 case that did not pass
+      ```
+  }
+}
+
+case "evidence usage --format human does not let a manifest control the terminal or forge lines" {
+  write <"inner.repor"> ```
+    case "MARK" {
+      $ echo out
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id usage-escape inner.repor
+  assert {
+    exit 0
+  }
+
+  $ mkdir forged && sed 's/"name": "MARK"/"name": "\\u001b[2J\\nforged"/' .reportage/runs/usage-escape/result.json > forged/result.json
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage forged --format human
+  assert {
+    exit 0
+    stdout text contains "inner.repor :: \\u{1b}[2J\\nforged [test-1]"
+  }
+}
+
+case "evidence usage --format human refuses what the json format refuses" {
+  $ reportage evidence usage missing --format human
+  assert {
+    exit 2
+    stdout empty
+    stderr text contains "error: missing/result.json: cannot read the run manifest"
+  }
+}
+
 case "evidence usage --case selects one case by its id" {
   write <"inner.repor"> ```
     case "first" {

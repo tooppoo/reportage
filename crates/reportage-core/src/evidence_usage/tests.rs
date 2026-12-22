@@ -161,3 +161,40 @@ fn records_that_yield_no_graph_yield_no_usage() {
     dangling["actions"] = json!([]);
     assert_eq!(analyze_evidence_usage(&dangling), None);
 }
+
+/// Ids of the findings shown by default for a passed case whose only action is described by
+/// `[exit code, stdout size, stderr size]`.
+fn notable([exit, stdout, stderr]: [u64; 3], steps: Value) -> Vec<String> {
+    let mut case = case("passed", steps, json!([]));
+    let action = &mut case["actions"][0];
+    action["exitCode"] = json!(exit);
+    action["stdout"]["sizeBytes"] = json!(stdout);
+    action["stderr"]["sizeBytes"] = json!(stderr);
+    let report = analyze_evidence_usage(&case).unwrap();
+    assert_eq!(report.findings.as_ref().unwrap().len(), 3);
+    let shown = report.notable_findings().unwrap();
+    shown.iter().map(|usage| usage.id.clone()).collect()
+}
+
+#[test]
+fn only_output_that_exists_and_a_nonzero_exit_code_are_shown_by_default() {
+    assert_eq!(notable([0, 0, 0], json!([])), Vec::<String>::new());
+    assert_eq!(notable([1, 0, 0], json!([])), ["action-1/exit"]);
+    assert_eq!(notable([0, 1, 0], json!([])), ["action-1/stdout"]);
+    assert_eq!(notable([0, 0, 1], json!([])), ["action-1/stderr"]);
+}
+
+#[test]
+fn output_captured_by_a_binding_is_not_shown_by_default_even_when_the_binding_is_unused() {
+    assert_eq!(
+        notable([0, 1, 1], json!([let_stdout("unused", 1)])),
+        ["action-1/stderr"]
+    );
+}
+
+#[test]
+fn an_unjudged_case_has_no_verdict_to_show_rather_than_an_empty_one() {
+    let failed = case("failed", json!([]), json!([]));
+    let report = analyze_evidence_usage(&failed).unwrap();
+    assert_eq!(report.notable_findings(), None);
+}

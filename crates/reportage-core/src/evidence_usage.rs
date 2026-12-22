@@ -1,8 +1,8 @@
 //! Evidence usage analysis: which of a case's observations its expectations verified.
 //!
 //! Reads one canonical manifest test through [`project_evidence_graph`], so it depends on the
-//! recorded references only, never on the script model or the evaluator. Not persisted. Presenting
-//! findings as warnings and suppressing them are consumer concerns.
+//! recorded references only, never on the script model or the evaluator. Not persisted. Rendering
+//! findings and suppressing them are consumer concerns.
 //! See docs/reference/artifacts.md#evidence-usage-analysis for the vocabulary.
 
 use serde::Serialize;
@@ -75,6 +75,33 @@ pub enum EvidenceFinding {
     /// No expectation compared the evidence as its actual value. `evidence_ref` is an
     /// [`EvidenceUsage::id`] of the same case.
     UnassertedEvidence { evidence_ref: String },
+}
+
+impl CaseEvidenceUsage {
+    /// The evidence behind the findings that are shown to a person by default, or `None` when the
+    /// case was not judged. The serialized form keeps every finding.
+    /// See docs/reference/artifacts.md#findings-shown-by-default for the policy.
+    pub fn notable_findings(&self) -> Option<Vec<&EvidenceUsage>> {
+        let findings = self.findings.as_ref()?;
+        let evidence = findings.iter().filter_map(|finding| {
+            let EvidenceFinding::UnassertedEvidence { evidence_ref } = finding;
+            self.evidence.iter().find(|usage| usage.id == *evidence_ref)
+        });
+        Some(evidence.filter(|usage| usage.is_notable()).collect())
+    }
+}
+
+impl EvidenceUsage {
+    /// Whether leaving this evidence unasserted deserves a person's attention.
+    fn is_notable(&self) -> bool {
+        let says_something = match self.observation {
+            Observation::Stdout { size_bytes, .. } | Observation::Stderr { size_bytes, .. } => {
+                size_bytes > 0
+            }
+            Observation::ExitCode { value } => value != 0,
+        };
+        says_something && self.captured_by.is_empty()
+    }
 }
 
 fn owned(ids: Vec<&str>) -> Vec<String> {
