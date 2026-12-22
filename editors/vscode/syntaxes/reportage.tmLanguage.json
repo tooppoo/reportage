@@ -302,7 +302,7 @@
       "patterns": [
         {
           "name": "meta.heredoc.block.reportage",
-          "begin": "^(\\s*)(write|file)\\b(.*?)(`{3,})\\s*$",
+          "begin": "^(\\s*)(write|file|stdout|stderr)\\b(.*?)(`{3,})\\s*$",
           "beginCaptures": {
             "2": {
               "patterns": [
@@ -348,7 +348,7 @@
       "patterns": [
         {
           "name": "meta.heredoc.block.interpolated.reportage",
-          "begin": "^(\\s*)(write|file)\\b(.*?)(&)(`{3,})\\s*$",
+          "begin": "^(\\s*)(write|file|stdout|stderr)\\b(.*?)(&)(`{3,})\\s*$",
           "beginCaptures": {
             "2": {
               "patterns": [
@@ -471,6 +471,9 @@
               "include": "#comments"
             },
             {
+              "include": "#interpolated-heredoc-block"
+            },
+            {
               "include": "#heredoc-block"
             },
             {
@@ -484,6 +487,9 @@
             },
             {
               "include": "#fixture-reference"
+            },
+            {
+              "include": "#interpolated-string"
             },
             {
               "include": "#binding"
@@ -525,6 +531,9 @@
               "include": "#comments"
             },
             {
+              "include": "#interpolated-heredoc-block"
+            },
+            {
               "include": "#heredoc-block"
             },
             {
@@ -538,6 +547,9 @@
             },
             {
               "include": "#fixture-reference"
+            },
+            {
+              "include": "#interpolated-string"
             },
             {
               "include": "#binding"
