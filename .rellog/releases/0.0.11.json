@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "release": "0.0.11",
+  "records": [
+    {
+      "id": "evidence-verify",
+      "decision": "included",
+      "sha256": "5b4ebae424acf13bddc38edc767643e37be88dabddf6cb161a130bf98e9261fe",
+      "consumed": true
+    },
+    {
+      "id": "ignore-entries",
+      "decision": "included",
+      "sha256": "97d1c650d350ad1811ce6bcff0644f0464eebcde6b24ff94e704cc7f6c6824bb",
+      "consumed": true
+    },
+    {
+      "id": "unchecked-observation-warning",
+      "decision": "included",
+      "sha256": "119eadc6b759fc2cffcd3b43b82fc708222120004a99e5daec96f69b0581623b",
+      "consumed": true
+    },
+    {
+      "id": "workspace-materialization",
+      "decision": "included",
+      "sha256": "c7cbaad267cca2499004361c3a2503e0ddc02e6800a86bc4ebf91c4cbbcbd5f8",
+      "consumed": true
+    }
+  ],
+  "noteSHA256": "a74115be5257c91340bab999f2d79a31f3e539ed8560539983e91947dec25632",
+  "retention": "consume"
+}
