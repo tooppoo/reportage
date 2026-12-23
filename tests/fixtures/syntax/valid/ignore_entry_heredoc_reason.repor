@@ -1,0 +1,10 @@
+case "a reason long enough for several lines" {
+  $ printf 'built\n'; printf 'progress\n' >&2
+  assert {
+    ignore stderr reason ```
+      The build prints progress to stderr.
+      Its wording is not part of the specification.
+      ```
+    exit 0
+  }
+}

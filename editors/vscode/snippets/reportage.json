@@ -272,6 +272,13 @@
     ],
     "description": "Pass when at least one child expectation passes"
   },
+  "Ignore entry": {
+    "prefix": "ignore",
+    "body": [
+      "ignore ${1|stdout,stderr,exit|} reason \"${2:why it is not asserted}\""
+    ],
+    "description": "Leave the checkpoint's stdout, stderr or exit code unasserted on purpose, with a reason (directly inside assert only)"
+  },
   "Workspace path literal": {
     "prefix": "wpath",
     "body": [

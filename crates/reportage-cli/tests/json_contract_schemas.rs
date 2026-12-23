@@ -961,7 +961,7 @@ fn mismatch() -> Value {
 /// produces every shape.
 fn run_result_document() -> Value {
     json!({
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "tool": { "name": "reportage", "version": "0.0.0" },
         "status": "failed",
         "processExitCode": 1,
@@ -1003,6 +1003,15 @@ fn run_result_document() -> Value {
                 "name": "feature",
                 "path": "feature.repor",
                 "status": "failed",
+                "ignores": [
+                    {
+                        "id": "ignore-1",
+                        "step": { "phase": "case", "index": 1 },
+                        "checkpoint": "action-1",
+                        "subject": "stderr",
+                        "reason": "progress output"
+                    }
+                ],
                 "steps": [{
                     "step": {"phase":"case","index":0}, "kind":"action", "status":"completed",
                     "sourceRange":{"startLine":1,"endLine":1}, "durationMs":0, "actionRef":"action-1"
@@ -1260,7 +1269,7 @@ fn run_result_document() -> Value {
 /// that compares how the two contracts treat the same shape.
 fn json_report_document() -> Value {
     let mut document = run_result_document();
-    document["schemaVersion"] = json!(2);
+    document["schemaVersion"] = json!(3);
     document["tests"][0]
         .as_object_mut()
         .unwrap()

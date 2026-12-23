@@ -5,7 +5,7 @@
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 1,
@@ -76,6 +76,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "greets",
       "path": "passed.repor",
       "status": "passed",

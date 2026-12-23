@@ -19,7 +19,7 @@
     }
   ],
   "processExitCode": 3,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "error",
   "summary": {
     "actions": 0,
@@ -34,6 +34,7 @@
       "actions": [],
       "assertions": [],
       "id": "test-1",
+      "ignores": [],
       "name": "write twice to same path",
       "path": "runtime_error.repor",
       "status": "error"

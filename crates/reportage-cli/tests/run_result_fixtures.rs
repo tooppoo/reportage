@@ -155,6 +155,7 @@ fn all_required_representative_scenarios_are_present() {
         "write_bindings",
         "coverage",
         "noop",
+        "ignore_entries",
     ];
 
     let stems: std::collections::BTreeSet<String> = fixture_paths()
@@ -694,8 +695,8 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         let mut artifact_doc = read_result_json(&run_dir);
 
         // Apply the projection differences documented in spec/artifacts/run-result/README.md to the canonical document; the outcome must be the stdout document exactly.
-        assert_eq!(artifact_doc["schemaVersion"], 3);
-        artifact_doc["schemaVersion"] = serde_json::json!(2);
+        assert_eq!(artifact_doc["schemaVersion"], 4);
+        artifact_doc["schemaVersion"] = serde_json::json!(3);
         let object = artifact_doc.as_object_mut().unwrap();
         object.remove("noop").expect("result.json must carry noop");
         object
@@ -1003,9 +1004,11 @@ fn expectation_tree(expectation: &Value) -> Vec<&Value> {
 /// directly rather than through the evidence graph the analysis uses.
 #[test]
 fn evidence_usage_agrees_with_the_assertions_every_fixture_manifest_records() {
-    use reportage_core::evidence_usage::{EvidenceFinding, Observation, analyze_evidence_usage};
+    use reportage_core::evidence_usage::{
+        EvidenceFinding, Ignored, Observation, analyze_evidence_usage,
+    };
 
-    let (mut asserted, mut unasserted, mut unjudged) = (0, 0, 0);
+    let (mut asserted, mut unasserted, mut unjudged, mut ignored_findings) = (0, 0, 0, 0);
     for path in fixture_paths() {
         let (root, _, _, _dir) = run_fixture(&path, false);
         let doc = read_result_json(&root);
@@ -1047,8 +1050,27 @@ fn evidence_usage_agrees_with_the_assertions_every_fixture_manifest_records() {
                 );
                 if readers == 0 {
                     unasserted += 1;
+                    let subject = match evidence.observation {
+                        Observation::Stdout { .. } => "stdout",
+                        Observation::Stderr { .. } => "stderr",
+                        Observation::ExitCode { .. } => "exit",
+                    };
+                    let ignored = case["ignores"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|ignore| {
+                            ignore["checkpoint"] == evidence.action_ref.as_str()
+                                && ignore["subject"] == subject
+                        })
+                        .map(|ignore| Ignored {
+                            ignored_by: ignore["id"].as_str().unwrap().to_owned(),
+                            reason: ignore["reason"].as_str().unwrap().to_owned(),
+                        });
+                    ignored_findings += usize::from(ignored.is_some());
                     expected_findings.push(EvidenceFinding::UnassertedEvidence {
                         evidence_ref: evidence.id.clone(),
+                        ignored,
                     });
                 } else {
                     asserted += 1;
@@ -1064,8 +1086,8 @@ fn evidence_usage_agrees_with_the_assertions_every_fixture_manifest_records() {
     }
     // The fixtures must keep reaching every outcome, or the comparison above says nothing.
     assert!(
-        asserted > 0 && unasserted > 0 && unjudged > 0,
-        "{asserted} asserted, {unasserted} unasserted, {unjudged} unjudged"
+        asserted > 0 && unasserted > 0 && unjudged > 0 && ignored_findings > 0,
+        "{asserted} asserted, {unasserted} unasserted, {unjudged} unjudged, {ignored_findings} ignored"
     );
 }
 

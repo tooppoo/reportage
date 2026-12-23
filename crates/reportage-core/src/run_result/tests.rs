@@ -37,6 +37,7 @@ fn passed_case_produces_passed_status_and_evidence_references() {
         status: CaseStatus::Pass,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -153,6 +154,7 @@ fn assertion_failure_produces_failed_status_and_assertion_diagnostic() {
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -245,6 +247,7 @@ fn non_parse_diagnostics_have_null_location() {
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -384,6 +387,7 @@ fn passing_not_composition_with_a_failing_child_produces_no_diagnostics() {
         status: CaseStatus::Pass,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -437,6 +441,7 @@ fn failing_not_composition_with_a_holding_child_produces_one_diagnostic() {
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -492,6 +497,7 @@ fn exit_expectation_kind_json_shape() {
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![ExpectationResult {
@@ -525,6 +531,7 @@ fn file_and_dir_expectation_kinds_json_shape() {
         status: CaseStatus::Fail,
         actions: vec![],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 0),
             checkpoint_action_index: None,
             expectations: vec![
@@ -588,6 +595,7 @@ fn file_text_equals_expectation_kind_json_shape() {
         status: CaseStatus::Fail,
         actions: vec![],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 0),
             checkpoint_action_index: None,
             expectations: vec![ExpectationResult {
@@ -629,6 +637,7 @@ fn contents_equals_fixture_source_and_stream_shapes_use_contract_field_names() {
         status: CaseStatus::Fail,
         actions: vec![passing_action()],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 1),
             checkpoint_action_index: Some(0),
             expectations: vec![
@@ -701,6 +710,7 @@ fn file_text_equals_heredoc_expected_source_json_shape() {
         status: CaseStatus::Fail,
         actions: vec![],
         assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
             origin: StepOrigin::new(StepPhase::Case, 0),
             checkpoint_action_index: None,
             expectations: vec![ExpectationResult {
@@ -733,6 +743,7 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
         actions: vec![passing_action(), passing_action()],
         assertion_blocks: vec![
             AssertionBlockResult {
+                ignores: vec![],
                 origin: StepOrigin::new(StepPhase::Case, 1),
                 checkpoint_action_index: Some(0),
                 expectations: vec![ExpectationResult {
@@ -744,6 +755,7 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
                 }],
             },
             AssertionBlockResult {
+                ignores: vec![],
                 origin: StepOrigin::new(StepPhase::Case, 3),
                 checkpoint_action_index: Some(1),
                 expectations: vec![ExpectationResult {

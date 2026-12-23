@@ -5,7 +5,7 @@
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 2,
@@ -145,6 +145,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "sees the setup workspace before acting, then acts",
       "path": "before_each_phase.repor",
       "status": "passed",

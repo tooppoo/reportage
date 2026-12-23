@@ -155,6 +155,16 @@ pub enum ParseError {
         span: LocatedSpan,
         expected: &'static str,
     },
+    /// An `ignore` entry names evidence that an expectation of the same checkpoint compares.
+    IgnoredEvidenceAsserted {
+        evidence: &'static str,
+        span: LocatedSpan,
+    },
+    /// The same evidence is ignored twice at one checkpoint.
+    DuplicateIgnore {
+        evidence: &'static str,
+        span: LocatedSpan,
+    },
     /// An interpolated literal contains an unescaped `&` that does not open a
     /// `&{name}` reference — `&` is reserved there, and a literal one is
     /// written `\&`.
@@ -194,7 +204,7 @@ impl std::fmt::Display for ParseError {
             ),
             ParseError::MissingAssertionBlock { line, name } => write!(
                 f,
-                "parse error at line {line}: case '{name}' must contain at least one assertion block"
+                "parse error at line {line}: case '{name}' must contain at least one assertion block with an expectation; an `ignore` entry asserts nothing"
             ),
             ParseError::EmptyAction { line } => write!(
                 f,
@@ -314,6 +324,16 @@ impl std::fmt::Display for ParseError {
                 f,
                 "test-definition error: binding reference '&{name}' appears before its declaration"
             ),
+            ParseError::IgnoredEvidenceAsserted { evidence, span } => write!(
+                f,
+                "test-definition error: `ignore {evidence}` at line {} contradicts an expectation that compares {evidence} at the same checkpoint; remove one of them",
+                span.line
+            ),
+            ParseError::DuplicateIgnore { evidence, span } => write!(
+                f,
+                "test-definition error: {evidence} is ignored again at line {} for the same checkpoint; keep one `ignore {evidence}` entry",
+                span.line
+            ),
             ParseError::BindingRequiresAction { name, .. } => write!(
                 f,
                 "test-definition error: binding '{name}' captures process output before any action has run"
@@ -410,6 +430,8 @@ impl ParseError {
             ParseError::BindingUsedBeforeDeclaration { .. } => {
                 DiagnosticCode::SemanticBindingUseBeforeDeclaration
             }
+            ParseError::IgnoredEvidenceAsserted { .. } => DiagnosticCode::SemanticIgnoreAsserted,
+            ParseError::DuplicateIgnore { .. } => DiagnosticCode::SemanticIgnoreDuplicate,
             ParseError::BindingRequiresAction { .. } => {
                 DiagnosticCode::SemanticBindingRequiresAction
             }
@@ -593,6 +615,17 @@ impl ParseError {
                 }),
                 DiagnosticDetails {
                     raw_value: Some(name.clone()),
+                    ..Default::default()
+                },
+            ),
+            ParseError::IgnoredEvidenceAsserted { evidence, span }
+            | ParseError::DuplicateIgnore { evidence, span } => (
+                Some(DiagnosticLocation {
+                    line: span.line,
+                    column: Some(span.column),
+                }),
+                DiagnosticDetails {
+                    raw_value: Some((*evidence).to_string()),
                     ..Default::default()
                 },
             ),

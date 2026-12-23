@@ -1,8 +1,9 @@
-//! `reportage evidence usage --format human`: the findings worth a person's attention.
+//! `reportage evidence usage --format human`: the findings worth a person's attention, then the
+//! observations `ignore` entries left unasserted, with their reasons.
 //! The wording is for people and is not a stable contract.
 
 use reportage_core::evidence_usage::{
-    CaseEvidenceUsage, EvidenceUsage, Observation, analyze_evidence_usage,
+    CaseEvidenceUsage, EvidenceUsage, Ignored, Observation, analyze_evidence_usage,
 };
 use serde_json::Value;
 
@@ -16,15 +17,30 @@ pub fn render(text: &[u8], case: Option<&str>) -> Result<String, String> {
         let details = usage.notable_findings().map(|shown| -> Vec<String> {
             shown.iter().map(|found| detail(found, &graph)).collect()
         });
-        Some((usage, details))
+        let ignored = usage.ignored_findings().map_or_else(Vec::new, |ignored| {
+            let detail = |(found, ignored): &(&EvidenceUsage, &Ignored)| {
+                let reason = printable(&ignored.reason);
+                format!("{}\n    reason: {reason}", detail(found, &graph))
+            };
+            ignored.iter().map(detail).collect()
+        });
+        Some((usage, details, ignored))
     })?;
 
     let mut out = String::new();
+    let mut ignored_out = String::new();
     let (mut shown, mut cases_shown, mut judged, mut omitted) = (0, 0, 0, 0);
-    for (usage, details) in &cases {
+    for (usage, details, ignored) in &cases {
         let Some(details) = details else { continue };
         judged += 1;
-        omitted += usage.findings.as_ref().map_or(0, Vec::len) - details.len();
+        omitted += usage.findings.as_ref().map_or(0, Vec::len) - details.len() - ignored.len();
+        if !ignored.is_empty() {
+            ignored_out += &format!("{}\n", heading(usage));
+            for detail in ignored {
+                ignored_out += &format!("  {detail}\n");
+            }
+            ignored_out += "\n";
+        }
         if details.is_empty() {
             continue;
         }
@@ -37,6 +53,10 @@ pub fn render(text: &[u8], case: Option<&str>) -> Result<String, String> {
         out += "\n";
     }
 
+    if !ignored_out.is_empty() {
+        out += "Ignored on purpose by `ignore` entries:\n";
+        out += &ignored_out;
+    }
     out += &format!(
         "{} in {cases_shown} of {}",
         counted(shown, "unchecked observation"),

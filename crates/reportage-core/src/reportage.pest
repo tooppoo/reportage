@@ -264,11 +264,31 @@ evidence_source    = { "stdout_line" | "stderr_line" | "stdout" | "stderr" }
 
 assertion_block = {
     "assert" ~ ws* ~ "{"
-    ~ (single_assert | multi_assert)
+    ~ (single_assert_entry | multi_assert_entries)
     ~ ws* ~ "}"
 }
 
-// Single-line form: assert { exit 0 } or assert {exit 0}
+// An assertion block's own body: the composition bodies below plus
+// `ignore_entry`, which only an assertion block may hold. A `not` / `all` /
+// `any` block reuses single_assert / multi_assert, so an `ignore` there is a
+// syntax error. Accepts the same shapes as single_assert / multi_assert.
+single_assert_entry  = { ws* ~ (ignore_entry | expectation) ~ ws* }
+multi_assert_entries = { trail ~ comment_line* ~ assert_entry_line ~ (comment_line | assert_entry_line)* ~ ws* }
+assert_entry_line    = _{ ws* ~ ignore_entry ~ trail | ws* ~ heredoc_ignore_entry | assertion_or_heredoc_line }
+
+// `ignore <evidence> reason "<text>"` declares that the checkpoint's process
+// evidence is left unasserted on purpose. It is not an expectation: it is
+// never evaluated and does not count as asserting the evidence. The reason is
+// a string literal or, in the multi-line form only, a heredoc literal. Neither
+// is interpolated, so a reason can never hold captured output. The heredoc
+// form consumes its own trailing line, like heredoc_assertion_line.
+// See docs/reference/semantics.md — Ignore entry.
+ignore_entry         = { ignore_target ~ quoted_string }
+heredoc_ignore_entry = { ignore_target ~ heredoc_literal }
+ignore_target        = _{ "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ }
+ignored_evidence     = { "stdout" | "stderr" | "exit" }
+
+// Single-line form: { exit 0 } or {exit 0}
 // Accepts exactly one expectation; rejects both empty and multiple expectations.
 single_assert = { ws* ~ expectation ~ ws* }
 
@@ -369,9 +389,9 @@ dir_contains    = { "contains" ~ ws+ ~ value_literal }
 
 logical_composition = { not_block | all_block | any_block }
 
-// Reuses single_assert / multi_assert (the assertion_block body forms) so a
-// composition block's multiple expectations are grouped exactly like an
-// assertion block's implicit `all` — plus empty_composition_body, which lets
+// Uses single_assert / multi_assert (the assertion_block body forms without
+// ignore_entry) so a composition block's multiple expectations are grouped
+// exactly like an assertion block's implicit `all` — plus empty_composition_body, which lets
 // a body with zero expectation expressions parse successfully so Reportage
 // can reject it as a semantic error (semantic.expectation.empty_block)
 // instead of conflating it with a generic syntax error.

@@ -771,6 +771,29 @@ From [examples/any_block.repor](examples/any_block.repor).
 
 </details>
 
+### Ignore entry
+
+`ignore` — Leave the checkpoint's stdout, stderr or exit code unasserted on purpose, with a reason (directly inside assert only)
+
+<details>
+<summary>Example</summary>
+
+````reportage
+case "Ignore entry" {
+  $ printf 'ok\n'; printf 'progress\n' >&2
+
+  assert {
+    exit 0
+    stdout text contains "ok"
+    ignore stderr reason "progress output is not under test"
+  }
+}
+````
+
+From [examples/ignore_entry.repor](examples/ignore_entry.repor).
+
+</details>
+
 ### Workspace path literal
 
 `wpath` — Workspace path literal (case-workspace filesystem reference)

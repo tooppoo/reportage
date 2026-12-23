@@ -216,7 +216,7 @@ case "evidence graph refuses a manifest that breaks the contract or whose record
   assert {
     exit 2
     stdout empty
-    stderr text contains "the run manifest violates the schemaVersion 3 contract near line "
+    stderr text contains "the run manifest violates the schemaVersion 4 contract near line "
     not {
       stderr text contains "731946"
     }

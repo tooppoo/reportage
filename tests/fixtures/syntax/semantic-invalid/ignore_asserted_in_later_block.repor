@@ -1,0 +1,9 @@
+case "a later block of the same checkpoint asserts what an earlier one ignored" {
+  $ printf 'out\n'
+  assert {
+    ignore exit reason "the exit status is not under test"
+  }
+  assert {
+    exit 0
+  }
+}

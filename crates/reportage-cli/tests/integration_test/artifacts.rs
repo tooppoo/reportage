@@ -123,7 +123,7 @@ case "stop" {
         .assert()
         .code(1);
     let (manifest, root) = read_single_result_json(&dir);
-    assert_eq!(manifest["schemaVersion"], 3);
+    assert_eq!(manifest["schemaVersion"], 4);
     let test = &manifest["tests"][0];
     let timeline: serde_json::Value =
         serde_json::from_slice(&std::fs::read(root.join("test-1/timeline.json")).unwrap()).unwrap();

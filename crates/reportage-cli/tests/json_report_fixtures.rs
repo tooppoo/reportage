@@ -176,6 +176,25 @@ struct TestEntry {
     status: TestStatus,
     actions: Vec<Action>,
     assertions: Vec<Assertion>,
+    ignores: Vec<Ignore>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Ignore {
+    id: String,
+    step: StepOrigin,
+    checkpoint: String,
+    subject: IgnoredEvidence,
+    reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum IgnoredEvidence {
+    Stdout,
+    Stderr,
+    Exit,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]

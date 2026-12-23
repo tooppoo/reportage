@@ -1,0 +1,202 @@
+{
+  "coverage": {
+    "collect": true
+  },
+  "diagnostics": [],
+  "noop": false,
+  "processExitCode": 0,
+  "schemaVersion": 4,
+  "status": "passed",
+  "summary": {
+    "actions": 2,
+    "assertions": 2,
+    "errors": 0,
+    "failed": 0,
+    "passed": 1,
+    "scripts": 1
+  },
+  "tests": [
+    {
+      "actions": [
+        {
+          "command": "printf 'built\\n'; printf 'progress\\n' >&2",
+          "exitCode": 0,
+          "id": "action-1",
+          "stderr": {
+            "artifactRef": "test-1/action-1/stderr.bin",
+            "sha256": "75e5a01a78ec6d2e137bf611c43e8137cca8aafd2af2c1faed4b0128d09cc89f",
+            "sizeBytes": 9
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-1/stdout.bin",
+            "sha256": "56f6e6304d02d413bb7d5d463ac5cdc58551266dc7269b467fc385815f39b913",
+            "sizeBytes": 6
+          },
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "command": "printf 'noise\\n'",
+          "exitCode": 0,
+          "id": "action-2",
+          "stderr": {
+            "artifactRef": "test-1/action-2/stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 0
+          },
+          "stdout": {
+            "artifactRef": "test-1/action-2/stdout.bin",
+            "sha256": "567b37fe7e3b26e1af3c8cb5dc30c8799296941a091d1123b2c8fd4d389b9087",
+            "sizeBytes": 6
+          },
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "checkpoint": "action-1",
+          "expectation": {
+            "actual": 0,
+            "expected": 0,
+            "kind": "exit",
+            "status": "passed"
+          },
+          "id": "assertion-1",
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "checkpoint": "action-1",
+          "expectation": {
+            "actualRef": "test-1/action-1/stdout.bin",
+            "actualSizeBytes": 6,
+            "expectedSizeBytes": 6,
+            "expectedSource": {
+              "kind": "quoted",
+              "value": "built\n"
+            },
+            "kind": "stdoutTextEquals",
+            "outcome": "match",
+            "status": "passed"
+          },
+          "id": "assertion-2",
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        }
+      ],
+      "id": "test-1",
+      "ignores": [
+        {
+          "checkpoint": "action-1",
+          "id": "ignore-1",
+          "reason": "the build prints progress to stderr",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          },
+          "subject": "stderr"
+        },
+        {
+          "checkpoint": "action-2",
+          "id": "ignore-2",
+          "reason": "setup output is not under test",
+          "step": {
+            "index": 3,
+            "phase": "case"
+          },
+          "subject": "stdout"
+        }
+      ],
+      "name": "records ignore entries with the checkpoint and phase they name",
+      "path": "ignore_entries.repor",
+      "status": "passed",
+      "steps": [
+        {
+          "actionRef": "action-1",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'built\\n'; printf 'progress\\n' >&2",
+          "sourceRange": {
+            "endLine": 2,
+            "startLine": 2
+          },
+          "status": "completed",
+          "step": {
+            "index": 0,
+            "phase": "case"
+          }
+        },
+        {
+          "expectationSources": [
+            {
+              "source": "exit 0",
+              "sourceRange": {
+                "endLine": 4,
+                "startLine": 4
+              }
+            },
+            {
+              "source": "stdout text equals \"built\\n\"",
+              "sourceRange": {
+                "endLine": 5,
+                "startLine": 5
+              }
+            }
+          ],
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 7,
+            "startLine": 3
+          },
+          "status": "passed",
+          "step": {
+            "index": 1,
+            "phase": "case"
+          }
+        },
+        {
+          "actionRef": "action-2",
+          "durationMs": "<DURATION_MS>",
+          "kind": "action",
+          "source": "$ printf 'noise\\n'",
+          "sourceRange": {
+            "endLine": 8,
+            "startLine": 8
+          },
+          "status": "completed",
+          "step": {
+            "index": 2,
+            "phase": "case"
+          }
+        },
+        {
+          "kind": "assertion",
+          "sourceRange": {
+            "endLine": 9,
+            "startLine": 9
+          },
+          "status": "passed",
+          "step": {
+            "index": 3,
+            "phase": "case"
+          }
+        }
+      ]
+    }
+  ],
+  "tool": {
+    "name": "reportage",
+    "version": "<VERSION>"
+  }
+}

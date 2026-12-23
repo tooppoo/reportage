@@ -34,7 +34,7 @@ use super::OutputRenderer;
 
 /// Version of the `--format=json` stdout contract (`spec/output/json-report/schema.json`).
 /// Distinct from the artifact result contract's own `schemaVersion` (`reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION`); the two contracts version independently.
-const JSON_REPORT_SCHEMA_VERSION: u32 = 2;
+const JSON_REPORT_SCHEMA_VERSION: u32 = 3;
 
 pub struct JsonRenderer;
 
@@ -131,6 +131,7 @@ mod tests {
             status: CaseStatus::Pass,
             actions: vec![passing_action()],
             assertion_blocks: vec![AssertionBlockResult {
+                ignores: vec![],
                 origin: StepOrigin::new(StepPhase::Case, 1),
                 checkpoint_action_index: Some(0),
                 expectations: vec![ExpectationResult {

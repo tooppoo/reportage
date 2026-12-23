@@ -16,22 +16,21 @@ pub const EVIDENCE_GRAPH_SCHEMA_VERSION: u32 = 1;
 /// Derive the evidence dependency map solely from one canonical manifest test.
 ///
 /// Returns `None` when the test's records do not agree with each other: a step that names an
-/// action, binding or evidence file the test does not contain, or an evaluated assertion block
-/// without results. Callers reading untrusted documents should validate the manifest schema first.
+/// action, binding or evidence file the test does not contain, an evaluated assertion block
+/// with neither results nor ignore entries, or an ignore entry whose checkpoint is not its block's.
+/// Ignore entries add no node. Callers reading untrusted documents should validate the manifest schema first.
 pub fn project_evidence_graph(test: &Value) -> Option<Value> {
     let mut graph = Graph::default();
     let mut actions = test["actions"].as_array()?.iter();
     let mut assertions = test["assertions"].as_array()?.iter().peekable();
     let mut written = Vec::new();
     let mut scope = Scope::default();
+    let ignores = test["ignores"].as_array().into_iter().flatten();
+    let mut checkpoints = HashMap::new();
 
     for step in test["steps"].as_array()? {
         let completed = step["status"] != "error";
-        let step_id = format!(
-            "step:{}:{}",
-            step["step"]["phase"].as_str()?,
-            step["step"]["index"].as_u64()?
-        );
+        let step_id = step_node_id(&step["step"])?;
         let mut node = json!({});
         for key in ["step", "status", "source", "sourceRange", "diagnosticRef"] {
             if let Some(value) = step.get(key) {
@@ -138,11 +137,18 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
                     graph.node(&step_id, node)?;
                     continue;
                 }
-                let checkpoint =
-                    assertions.peek().filter(|a| a["step"] == step["step"])?["checkpoint"]
-                        .as_str()?
-                        .to_owned();
+                // A block of only `ignore` entries has no assertion record; its ignore
+                // records name the same checkpoint.
+                let checkpoint = assertions
+                    .peek()
+                    .copied()
+                    .into_iter()
+                    .chain(ignores.clone())
+                    .find(|record| record["step"] == step["step"])?["checkpoint"]
+                    .as_str()?
+                    .to_owned();
                 node["checkpoint"] = json!(checkpoint);
+                checkpoints.insert(step_id.clone(), checkpoint.clone());
                 graph.node(&step_id, node)?;
                 let mut sources = step["expectationSources"].as_array().into_iter().flatten();
                 while let Some(assertion) = assertions.next_if(|a| a["step"] == step["step"]) {
@@ -159,6 +165,13 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
         }
     }
 
+    for ignore in ignores {
+        let checkpoint = checkpoints.get(&step_node_id(&ignore["step"])?)?;
+        if ignore["checkpoint"] != checkpoint.as_str() || !graph.ids.contains(checkpoint) {
+            return None;
+        }
+    }
+
     Some(json!({
         "schemaVersion": EVIDENCE_GRAPH_SCHEMA_VERSION,
         "caseId": test["id"],
@@ -168,6 +181,15 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
         "nodes": graph.nodes,
         "edges": graph.edges,
     }))
+}
+
+/// The node id of the step a record's `step` origin names.
+fn step_node_id(origin: &Value) -> Option<String> {
+    Some(format!(
+        "step:{}:{}",
+        origin["phase"].as_str()?,
+        origin["index"].as_u64()?
+    ))
 }
 
 /// What later steps can refer back to: bindings by name, captured streams by `artifactRef`.

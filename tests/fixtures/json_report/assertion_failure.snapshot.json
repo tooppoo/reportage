@@ -19,7 +19,7 @@
     }
   ],
   "processExitCode": 1,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "failed",
   "summary": {
     "actions": 1,
@@ -75,6 +75,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "greets wrong",
       "path": "assertion_failure.repor",
       "status": "failed"

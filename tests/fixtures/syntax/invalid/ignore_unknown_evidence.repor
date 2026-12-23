@@ -1,0 +1,8 @@
+# Only stdout, stderr and exit can be ignored; workspace evidence is never analyzed.
+case "ignore a file" {
+  $ printf 'out\n' > out.txt
+  assert {
+    exit 0
+    ignore file <"out.txt"> reason "not under test"
+  }
+}

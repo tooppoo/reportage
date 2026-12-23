@@ -1,0 +1,9 @@
+case "Ignore entry" {
+  $ printf 'ok\n'; printf 'progress\n' >&2
+
+  assert {
+    exit 0
+    stdout text contains "ok"
+    ignore stderr reason "progress output is not under test"
+  }
+}

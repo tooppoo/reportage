@@ -1,0 +1,10 @@
+case "records ignore entries with the checkpoint and phase they name" {
+  $ printf 'built\n'; printf 'progress\n' >&2
+  assert {
+    exit 0
+    stdout text equals "built\n"
+    ignore stderr reason "the build prints progress to stderr"
+  }
+  $ printf 'noise\n'
+  assert { ignore stdout reason "setup output is not under test" }
+}

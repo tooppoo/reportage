@@ -1,0 +1,253 @@
+# An `ignore` entry declares that a checkpoint's stdout, stderr or exit code is left unasserted on
+# purpose. It is recorded with its reason and never evaluated: it changes neither a case's status
+# nor the exit code of the inner `reportage` process.
+# The rules are in docs/reference/semantics.md#ignore-entry.
+
+case "an ignored observation is recorded with its reason and leaves the warning" {
+  write <"inner.repor"> ```
+    case "builds" {
+      $ printf 'built\n'; printf 'progress\n' >&2
+      assert {
+        exit 0
+        stdout text equals "built\n"
+        ignore stderr reason "the build prints progress to stderr"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id ignore-pass inner.repor
+  assert {
+    exit 0
+    # Without the ignore entry, the 9 bytes of stderr would be an unchecked observation.
+    stderr empty
+    file <".reportage/runs/ignore-pass/result.json"> text contains ```
+      "ignores": [
+              {
+                "checkpoint": "action-1",
+                "id": "ignore-1",
+                "reason": "the build prints progress to stderr",
+                "step": {
+                  "index": 1,
+                  "phase": "case"
+                },
+                "subject": "stderr"
+              }
+      ```
+  }
+
+  $ reportage evidence usage .reportage/runs/ignore-pass
+  assert {
+    exit 0
+    stdout text contains ```
+      "evidenceRef": "action-1/stderr",
+                "ignoredBy": "ignore-1",
+                "kind": "unasserted_evidence",
+                "reason": "the build prints progress to stderr"
+      ```
+  }
+
+  $ reportage evidence usage .reportage/runs/ignore-pass --format human
+  assert {
+    exit 0
+    stdout text equals ```
+      Ignored on purpose by `ignore` entries:
+      inner.repor :: builds [test-1]
+        line 2: stderr, 9 bytes, test-1/action-1/stderr.bin
+          reason: the build prints progress to stderr
+
+      0 unchecked observations in 0 of 1 judged case
+      ```
+  }
+}
+
+case "a heredoc reason is recorded dedented" {
+  write <"inner.repor"> ````
+    case "builds" {
+      $ printf 'progress\n' >&2
+      assert {
+        exit 0
+        ignore stderr reason ```
+          The build prints progress to stderr.
+          Its wording is not part of the specification.
+          ```
+      }
+    }
+    ````
+
+  $ reportage --debug-run-id ignore-heredoc inner.repor
+  assert {
+    exit 0
+    stderr empty
+    file <".reportage/runs/ignore-heredoc/result.json"> text contains "\"reason\": \"The build prints progress to stderr.\\nIts wording is not part of the specification.\\n\""
+  }
+}
+
+case "an ignore entry covers only its own checkpoint" {
+  write <"inner.repor"> ```
+    case "two actions" {
+      $ printf 'first\n' >&2
+      assert {
+        exit 0
+        ignore stderr reason "the first action's progress output"
+      }
+      $ printf 'second\n' >&2
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id ignore-local inner.repor
+  assert {
+    exit 0
+    stderr text contains "warning: 1 unchecked observation in 1 case"
+  }
+
+  $ reportage evidence usage .reportage/runs/ignore-local --format human
+  assert {
+    exit 0
+    stdout text contains ```
+      inner.repor :: two actions [test-1]
+        line 7: stderr, 7 bytes, test-1/action-2/stderr.bin
+      ```
+  }
+}
+
+case "ignoring a nonzero exit code passes the case without asserting the exit code" {
+  write <"inner.repor"> ```
+    case "exits 3" {
+      $ printf 'partial\n'; exit 3
+      assert {
+        stdout text equals "partial\n"
+        ignore exit reason "the exit code of this tool is unspecified"
+      }
+    }
+    ```
+
+  # The target command exits 3; the case passes, so the inner reportage process exits 0.
+  $ reportage inner.repor
+  assert {
+    exit 0
+    stdout text contains "PASS  inner.repor :: exits 3"
+    stderr empty
+  }
+}
+
+case "an ignore entry does not hide a failed expectation" {
+  write <"inner.repor"> ```
+    case "fails" {
+      $ printf 'out\n' >&2
+      assert {
+        exit 1
+        ignore stderr reason "not under test"
+      }
+    }
+    ```
+
+  # The target command exits 0, so `exit 1` fails and the inner reportage process exits 1.
+  $ reportage inner.repor
+  assert {
+    exit 1
+    stdout text contains "FAIL  inner.repor :: fails"
+  }
+}
+
+case "ignoring evidence the same checkpoint asserts is a semantic error" {
+  write <"inner.repor"> ```
+    case "contradicts" {
+      $ printf 'out\n'
+      assert {
+        exit 0
+        ignore stdout reason "not under test"
+      }
+      assert {
+        stdout text contains "out"
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 2
+    stderr text contains "`ignore stdout` at line 5 contradicts an expectation that compares stdout at the same checkpoint"
+    stderr text contains "diagnostic code: semantic.ignore.asserted"
+  }
+}
+
+case "ignoring the same evidence twice at one checkpoint is a semantic error" {
+  write <"inner.repor"> ```
+    case "twice" {
+      $ printf 'out\n'
+      assert {
+        exit 0
+        ignore stdout reason "not under test"
+        ignore stdout reason "still not under test"
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 2
+    stderr text contains "stdout is ignored again at line 6 for the same checkpoint"
+    stderr text contains "diagnostic code: semantic.ignore.duplicate"
+  }
+}
+
+case "an ignore entry before any action is a script error" {
+  write <"inner.repor"> ```
+    case "too early" {
+      assert {
+        ignore exit reason "nothing ran yet"
+      }
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 2
+    stderr text contains "uses an ignore entry (exit, stdout, stderr) but no '$' action has run yet"
+    stderr text contains "diagnostic code: semantic.expectation.requires_action"
+  }
+}
+
+case "a case whose assertion blocks hold only ignore entries has no assertion" {
+  write <"inner.repor"> ```
+    case "asserts nothing" {
+      $ printf 'out\n'
+      assert {
+        ignore stdout reason "not under test"
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 2
+    stderr text contains "must contain at least one assertion block with an expectation"
+    stderr text contains "diagnostic code: parse.missing_assertion_block"
+  }
+}
+
+case "an ignore entry without a reason is a syntax error" {
+  write <"inner.repor"> ```
+    case "no reason" {
+      $ printf 'out\n'
+      assert {
+        exit 0
+        ignore stdout
+      }
+    }
+    ```
+
+  $ reportage inner.repor
+  assert {
+    exit 2
+    stderr text contains "parse error at line 5, column 5"
+    stderr text contains "diagnostic code: parse.syntax"
+  }
+}

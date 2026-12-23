@@ -189,7 +189,7 @@ impl ArtifactWriter {
     }
 }
 
-/// Derive the display view solely from one canonical v3 manifest test.
+/// Derive the display view solely from one canonical v4 manifest test.
 /// No workspace, original file, clock or in-memory execution state is needed.
 /// Returns None for missing record collections or an unresolved result.
 /// Callers reading untrusted documents should validate the manifest schema first.
@@ -226,7 +226,13 @@ pub fn project_timeline(test: &Value) -> Option<Value> {
                 expectations.push(item);
             }
             if expectations.is_empty() {
-                return None;
+                // A block of only `ignore` entries: its ignore records name the checkpoint.
+                let ignore = test["ignores"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|ignore| ignore["step"] == event["step"])?;
+                event["checkpoint"] = ignore["checkpoint"].clone();
             }
             event["expectations"] = Value::Array(expectations);
         }

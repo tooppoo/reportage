@@ -1,4 +1,4 @@
-//! The Rust shape of the artifact manifest `result.json`, schemaVersion 3.
+//! The Rust shape of the artifact manifest `result.json`, schemaVersion 4.
 //!
 //! The contract itself is stated in `spec/artifacts/run-result/schema.internal.json`; this is the
 //! reader's view of it. `jsonschema` is not used at run time because it triples the size of the
@@ -130,7 +130,26 @@ struct TestEntry {
     status: TestStatus,
     actions: Vec<Action>,
     assertions: Vec<Assertion>,
+    ignores: Vec<Ignore>,
     steps: Vec<ExecutionStep>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Ignore {
+    id: String,
+    step: StepOrigin,
+    checkpoint: String,
+    subject: IgnoredEvidence,
+    reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum IgnoredEvidence {
+    Stdout,
+    Stderr,
+    Exit,
 }
 
 #[derive(Debug, Deserialize)]

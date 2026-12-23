@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "a reason long enough for several lines",
+      "span": {
+        "start": 0,
+        "end": 256
+      },
+      "steps": [
+        {
+          "kind": "action",
+          "command": "printf 'built\\n'; printf 'progress\\n' >&2"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [
+            {
+              "kind": "exit",
+              "expected": 0
+            }
+          ],
+          "ignores": [
+            {
+              "evidence": "stderr",
+              "reason": "The build prints progress to stderr.\nIts wording is not part of the specification.\n",
+              "span": {
+                "start": 109,
+                "end": 239
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

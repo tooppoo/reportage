@@ -93,23 +93,7 @@ A finalization hook should be considered after the base artifact model and comma
 [Issue #43](https://github.com/tooppoo/reportage/issues/43)'s first unit derives structured findings from a manifest test (see [Artifacts](../reference/artifacts.md#evidence-usage-analysis)). Deferred:
 
 - warning records in `result.json`;
-- strict modes that fail a run on findings;
-- suppression, described below.
-
-Suppression needs new syntax or configuration, so it waits for the expectation model change in [#233](https://github.com/tooppoo/reportage/issues/233). No form has been chosen. The candidates compare as follows:
-
-| Candidate | For | Against |
-| --- | --- | --- |
-| entry in an assertion block: `ignore stdout reason "..."` | sits at the checkpoint whose evidence it names, so its scope is exact; parsed and recorded like any other construct | an assertion block would hold something that is not an expectation |
-| magic comment | no new construct in the grammar | comments are [discarded at parse time](../reference/syntax.md), so they would have to gain meaning; a typo would silently do nothing |
-| case-level annotation | short for smoke tests | covers every action in the case, including ones added later |
-| config-level rule | can silence a tool used everywhere | far from the evidence it hides; at most a last resort |
-
-The assertion-block entry is the recommended starting point. Proposed for whichever form is adopted:
-
-- a reason is required;
-- suppression marks a finding with its reason and does not remove it, so a reader of the structured output still sees what was ignored;
-- an ignored stream does not count as asserted, and a block containing only `ignore` entries does not satisfy a case's requirement to contain an assertion.
+- strict modes that fail a run on findings.
 
 ## v0.2.x candidates
 

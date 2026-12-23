@@ -1,0 +1,10 @@
+case "stdout is ignored and asserted at the same checkpoint" {
+  $ printf 'out\n'
+  assert {
+    exit 0
+    not {
+      stdout text contains "error"
+    }
+    ignore stdout reason "not under test"
+  }
+}

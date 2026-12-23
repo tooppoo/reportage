@@ -21,7 +21,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "failed",
   "summary": {
     "actions": 4,
@@ -364,6 +364,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "exercises file, dir, text, empty, and logical expectation shapes",
       "path": "expectation_kinds.repor",
       "status": "passed",
@@ -635,6 +636,7 @@
         }
       ],
       "id": "test-2",
+      "ignores": [],
       "name": "a failing logical composition is attributed a diagnostic only at the composition",
       "path": "expectation_kinds.repor",
       "status": "failed",

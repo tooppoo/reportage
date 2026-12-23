@@ -22,7 +22,7 @@
   ],
   "noop": false,
   "processExitCode": 2,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "error",
   "summary": {
     "actions": 0,
@@ -37,6 +37,7 @@
       "actions": [],
       "assertions": [],
       "id": "test-1",
+      "ignores": [],
       "name": "checks stdout before any action ran",
       "path": "semantic_error.repor",
       "status": "error",

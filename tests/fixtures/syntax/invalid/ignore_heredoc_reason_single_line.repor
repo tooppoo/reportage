@@ -1,0 +1,7 @@
+# A heredoc reason spans lines, so it is only reachable in the multi-line assertion block form.
+case "single-line block with a heredoc reason" {
+  $ printf 'out\n'
+  assert { ignore stdout reason ```
+    not under test
+    ``` }
+}

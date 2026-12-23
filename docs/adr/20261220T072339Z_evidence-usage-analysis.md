@@ -55,3 +55,4 @@ An unasserted empty stderr is common and usually uninteresting. Whether it matte
 ## Subsequent Decisions
 
 - [Show unchecked observations as one warning per run, with details on request](20261221T083119Z_unchecked-observation-warning.md) adds the presentation this record deferred and chooses which findings it shows.
+- [Declare deliberately unasserted evidence with an `ignore` entry in the assertion block](20261223T020405Z_ignore-entry.md) makes suppression part of the analysis: a finding keeps its place and names the entry and its reason.

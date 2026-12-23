@@ -44,6 +44,9 @@
     - [assert that any expectation matches](#case-2-4-2-assert-that-any-expectation-matches)
     - [assert that no expectation matches](#case-2-4-3-assert-that-no-expectation-matches)
     - [Nested composite blocks](#case-2-4-4-nested-composite-blocks)
+  - [Leaving an observation unasserted on purpose](#file-2-5-leaving-an-observation-unasserted-on-purpose)
+    - [a build whose progress output is not under test](#case-2-5-1-a-build-whose-progress-output-is-not-under-test)
+    - [A smoke test that checks only the output](#case-2-5-2-a-smoke-test-that-checks-only-the-output)
 - [Basics](#group-3-basics)
   - [Minimal script](#file-3-1-minimal-script)
     - [always pass](#case-3-1-1-always-pass)
@@ -729,6 +732,45 @@ case "composite logic blocks" {
       stdout empty
     }
     stderr empty
+  }
+}
+```
+
+<a id="file-2-5-leaving-an-observation-unasserted-on-purpose"></a>
+### Leaving an observation unasserted on purpose
+
+Source: examples/ignore-entry.repor
+
+An `ignore` entry in an assertion block declares that the checkpoint's stdout, stderr or exit code is outside the specification, with a reason.
+It asserts nothing: the case still needs an expectation, and the ignored observation is recorded with its reason instead of being reported as unchecked.
+
+<a id="case-2-5-1-a-build-whose-progress-output-is-not-under-test"></a>
+#### a build whose progress output is not under test
+
+```reportage
+case "a build whose progress output is not under test" {
+  $ printf 'compiling\nlinking\n' >&2; printf 'built app\n'
+
+  assert {
+    exit 0
+    stdout text equals "built app\n"
+    ignore stderr reason "the build prints progress to stderr"
+  }
+}
+```
+
+<a id="case-2-5-2-a-smoke-test-that-checks-only-the-output"></a>
+#### A smoke test that checks only the output
+
+The exit code of this tool is unspecified, so the case says so instead of asserting a value.
+
+```reportage
+case "a tool whose exit code is unspecified" {
+  $ printf 'version 1.2.3\n'; exit 3
+
+  assert {
+    stdout text contains "version "
+    ignore exit reason "the exit code of --version is unspecified"
   }
 }
 ```

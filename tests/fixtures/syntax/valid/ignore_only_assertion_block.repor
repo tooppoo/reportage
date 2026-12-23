@@ -1,0 +1,9 @@
+case "a setup command whose output is irrelevant" {
+  $ printf 'setup\n'
+  assert { ignore stdout reason "setup output is not under test" }
+  $ printf 'ready\n'
+  assert {
+    exit 0
+    stdout text equals "ready\n"
+  }
+}

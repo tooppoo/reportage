@@ -80,6 +80,8 @@ semantic.binding.undefined
 semantic.binding.use_before_declaration
 semantic.binding.requires_action
 semantic.binding.type_mismatch
+semantic.ignore.asserted
+semantic.ignore.duplicate
 assertion.file.bytes.equals.mismatch
 assertion.file.bytes.equals.actual_missing
 assertion.file.bytes.equals.actual_not_regular_file

@@ -13,7 +13,8 @@ use crate::model::{
 };
 use crate::result::{
     ActionRecord, AssertionBlockResult, CaseResult, CaseStatus, ExecutionReport, ExpectationResult,
-    NoCasesPolicy, RecordedStep, RuntimeError, ScriptError, StepOrigin, StepPhase, StepRecord,
+    IgnoreRecord, NoCasesPolicy, RecordedStep, RuntimeError, ScriptError, StepOrigin, StepPhase,
+    StepRecord,
 };
 use crate::shim::CommandRegistry;
 use crate::text_value::{ResolveTextValue, TextResolutionContext};
@@ -515,27 +516,36 @@ fn execute_steps(
 
             Step::AssertionBlock(block) => {
                 record(RecordedStep::Assertion);
-                // Check that all expectations have the evidence they require.
+                // An `ignore` entry names the last action's process evidence, so it needs an
+                // action exactly as a process expectation does.
+                let names_process_evidence = if block
+                    .expectations()
+                    .iter()
+                    .any(|expectation| expectation.required_evidence().needs_action_result())
+                {
+                    Some("a process expectation")
+                } else if !block.ignores().is_empty() {
+                    Some("an ignore entry")
+                } else {
+                    None
+                };
+                if let (Some(what), None) =
+                    (names_process_evidence, &execution.checkpoint.last_action)
+                {
+                    return Err(StepAbort::Script(ScriptError {
+                        message: format!(
+                            "case '{}': {}assertion block at step {} uses {what} \
+                             (exit, stdout, stderr) but no '$' action has run yet; \
+                             the initial checkpoint has no last action result",
+                            case_name,
+                            phase,
+                            step_idx + 1,
+                        ),
+                        diagnostic_code: Some(DiagnosticCode::SemanticExpectationRequiresAction),
+                        origin: Some(origin),
+                    }));
+                }
                 for expectation in block.expectations() {
-                    if expectation.required_evidence().needs_action_result()
-                        && execution.checkpoint.last_action.is_none()
-                    {
-                        return Err(StepAbort::Script(ScriptError {
-                            message: format!(
-                                "case '{}': {}assertion block at step {} uses a process expectation \
-                                 (exit, stdout, stderr) but no '$' action has run yet; \
-                                 the initial checkpoint has no last action result",
-                                case_name,
-                                phase,
-                                step_idx + 1,
-                            ),
-                            diagnostic_code: Some(
-                                DiagnosticCode::SemanticExpectationRequiresAction,
-                            ),
-                            origin: Some(origin),
-                        }));
-                    }
-
                     // A file assertion path, a dir assertion subject path, and (for `dir`
                     // `contains`) its entry name, must all satisfy reportage's path / entry-name
                     // policy before evidence comparison begins. This is a semantic error, not an
@@ -609,6 +619,14 @@ fn execute_steps(
                         .last_action
                         .as_ref()
                         .map(|_| execution.actions.len() - 1),
+                    ignores: block
+                        .ignores()
+                        .iter()
+                        .map(|ignore| IgnoreRecord {
+                            evidence: ignore.evidence,
+                            reason: ignore.reason.clone(),
+                        })
+                        .collect(),
                 };
                 let failed = block_result.has_failures();
                 execution.assertion_blocks.push(block_result);

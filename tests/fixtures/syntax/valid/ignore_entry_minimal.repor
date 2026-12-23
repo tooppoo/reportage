@@ -1,0 +1,8 @@
+case "a command whose progress output is outside the specification" {
+  $ printf 'built\n'; printf 'progress\n' >&2
+  assert {
+    exit 0
+    stdout text equals "built\n"
+    ignore stderr reason "the build prints progress to stderr"
+  }
+}
