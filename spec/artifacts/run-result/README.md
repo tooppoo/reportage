@@ -39,6 +39,8 @@ Two further suites check properties the schema does not state: [`crates/reportag
 
 Because `result.json` is the canonical manifest, the typed consumer structs model the full stable contract this schema defines — every expectation kind, observation enum, and diagnostic shape — not only the shapes the representative fixtures happen to exercise. That is a requirement on the Rust consumer model; contract coverage itself comes from the schema validator. [`crates/reportage-cli/src/evidence/tests.rs`](../../../crates/reportage-cli/src/evidence/tests.rs) compares the two on damaged manifests and lists the violations the structs let through, so a change to only one of them fails. [What CI guarantees](../../output/json-report/README.md#what-ci-guarantees) is the same for both contracts.
 
+The [evidence verify command](../../output/evidence-verify/README.md) checks the public schema and domain invariants of an arbitrary saved bundle, including the referenced raw files.
+
 ## Representative fixtures
 
 `tests/fixtures/run_result/*.repor` holds one fixture script per required scenario:

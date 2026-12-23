@@ -950,8 +950,10 @@ dependencies = [
  "jsonschema",
  "predicates",
  "reportage-core",
+ "rustix",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

@@ -124,6 +124,10 @@ A VS Code view could show the following rows and open the corresponding lines or
 
 An AI consumer can follow the failed expectation's `actualRef` to the bytes and its checkpoint to the action. Use the source ranges to explain the sequence. The timeline cannot establish which files the command read or reproduce the environment on its own.
 
+## Bundle verification
+
+Use `reportage evidence verify <run-directory>` to check a saved bundle against the public manifest schema, domain invariants and raw evidence sizes and SHA-256 digests. The command works on an independently copied run directory without executing scripts or writing artifacts. The [verification contract](../../spec/output/evidence-verify/README.md) defines the structured output, read boundary, resource limits and assurance scope.
+
 ## Evidence dependency map
 
 The timeline answers *in what order* a case ran. The evidence dependency map answers *what each verification relied on*: which writes and actions produced which evidence, which bindings carried it forward, and which expectations read it. It is designed for AI and post-processing tools. Human-readable views belong to later tools such as the VS Code extension.

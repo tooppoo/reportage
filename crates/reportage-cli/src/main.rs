@@ -153,6 +153,29 @@ enum EvidenceCommand {
         reportage evidence usage .reportage/runs/<run-id> --format human\n  \
         reportage evidence usage .reportage/runs/<run-id> --case test-1")]
     Usage(EvidenceUsageArgs),
+
+    /// Verify the internal integrity of every case in a saved run.
+    ///
+    /// Reads the canonical manifest and referenced raw evidence without executing or writing
+    /// anything. Exit 0 means consistent, 2 inconsistent, 3 unable to complete verification.
+    /// The saved run's outcome does not determine the exit code.
+    Verify(EvidenceVerifyArgs),
+}
+
+#[derive(Parser)]
+struct EvidenceVerifyArgs {
+    /// Directory containing result.json.
+    #[arg(value_name = "RUN_DIRECTORY")]
+    run_directory: PathBuf,
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = EvidenceVerifyFormat::Json)]
+    format: EvidenceVerifyFormat,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum EvidenceVerifyFormat {
+    Json,
+    Human,
 }
 
 #[derive(Parser)]
@@ -468,6 +491,20 @@ fn main() {
             run_docs(docs_args, docs::DocumentProjection::ReportageSource)
         }
         Some(Commands::Evidence(evidence_args)) => match &evidence_args.command {
+            EvidenceCommand::Verify(args) => {
+                let report = evidence::verify::verify(&args.run_directory);
+                let code = report.exit_code();
+                let printed = match args.format {
+                    EvidenceVerifyFormat::Json => serde_json::to_string_pretty(&report).unwrap(),
+                    EvidenceVerifyFormat::Human => report.human(),
+                };
+                let written = if code == 0 {
+                    writeln!(std::io::stdout(), "{printed}")
+                } else {
+                    writeln!(std::io::stderr(), "{printed}")
+                };
+                std::process::exit(if written.is_ok() { code } else { 3 });
+            }
             EvidenceCommand::Graph(args) => {
                 let EvidenceGraphFormat::Json = args.format;
                 run_evidence(View::Json(Derived::Graph), &args.run)

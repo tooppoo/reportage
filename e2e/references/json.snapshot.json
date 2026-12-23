@@ -154,6 +154,15 @@
       }
     },
     {
+      "id": "evidence-verify",
+      "path": "spec/output/evidence-verify/README.md",
+      "title": "Evidence verification output contract",
+      "urls": {
+        "ai": "https://raw.githubusercontent.com/tooppoo/reportage/X.Y.Z/spec/output/evidence-verify/README.md",
+        "human": "https://github.com/tooppoo/reportage/blob/X.Y.Z/spec/output/evidence-verify/README.md"
+      }
+    },
+    {
       "id": "ai-generation-rules",
       "path": "docs/ai/generation-rules.md",
       "title": "AI generation rules",

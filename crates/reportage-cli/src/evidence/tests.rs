@@ -184,6 +184,12 @@ fn damaged_manifests_are_judged_as_the_published_schemas_judge_them() {
             for (damage, damaged) in damages {
                 let context = format!("{name}: {pointer} {damage}");
                 let conforms = manifest_contract.is_valid(&damaged);
+                let text = serde_json::to_vec(&damaged).unwrap();
+                assert_eq!(
+                    super::verify::strict_manifest(&text).is_ok(),
+                    conforms,
+                    "{context}: strict verify must agree with the published schema"
+                );
                 if conforms {
                     let text = serde_json::to_vec(&damaged).unwrap();
                     if let Err(reason) = parse_manifest(&text) {

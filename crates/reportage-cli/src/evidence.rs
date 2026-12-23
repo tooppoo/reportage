@@ -1,11 +1,14 @@
 //! `reportage evidence`: prints what can be derived from the evidence records of a saved run.
 //!
-//! The only file read is `<run-directory>/result.json`. No path recorded inside the bundle is ever
-//! opened, so a bundle from another machine, or an untrusted one, can be inspected safely.
-//! Output contracts: `spec/output/evidence-graph/` and `spec/output/evidence-usage/`.
+//! Graph and usage read only `<run-directory>/result.json`. Verification additionally reads
+//! the canonical raw evidence files through its own constrained file-access boundary.
+//! Output contracts live under `spec/output/evidence-*/`.
 
 mod manifest;
 mod usage_text;
+pub mod verify;
+mod verify_domain;
+mod verify_files;
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -150,7 +153,11 @@ fn checked_cases<T>(
 fn parse_manifest(text: &[u8]) -> Result<Value, String> {
     let manifest: Value = serde_json::from_slice(text)
         .map_err(|e| format!("the run manifest is not valid JSON: {e}"))?;
+    check_manifest_shape(text, &manifest)?;
+    Ok(manifest)
+}
 
+fn check_manifest_shape(text: &[u8], manifest: &Value) -> Result<(), String> {
     let version = manifest.get("schemaVersion").and_then(Value::as_u64);
     if version != Some(RUN_RESULT_SCHEMA_VERSION.into()) {
         let found = version.map_or("no usable schemaVersion".to_owned(), |v| {
@@ -174,7 +181,7 @@ fn parse_manifest(text: &[u8]) -> Result<Value, String> {
             "the run manifest violates the schemaVersion {RUN_RESULT_SCHEMA_VERSION} contract: an expectation has a kind that is not text"
         ));
     }
-    Ok(manifest)
+    Ok(())
 }
 
 /// Inside a tagged enum, serde also accepts a variant's position as its tag, so `"kind": 0` passes

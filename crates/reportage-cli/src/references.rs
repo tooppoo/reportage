@@ -163,6 +163,13 @@ pub const DOCUMENTS: &[DocumentEntry] = &[
         note: "Reads a finished run's result.json without rerunning anything. A finding is material for review, not an error.",
     },
     DocumentEntry {
+        id: "evidence-verify",
+        title: "Evidence verification output contract",
+        path: "spec/output/evidence-verify/README.md",
+        role: "How to verify the internal integrity of a saved canonical evidence bundle with reportage evidence verify",
+        note: "Reads the manifest and referenced raw evidence without executing or writing anything.",
+    },
+    DocumentEntry {
         id: "ai-generation-rules",
         title: "AI generation rules",
         path: "docs/ai/generation-rules.md",
