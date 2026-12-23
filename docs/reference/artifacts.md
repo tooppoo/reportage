@@ -86,9 +86,9 @@ A run layout:
 
 ## Case timeline
 
-Every concrete case gets `<test-id>/timeline.json` under the run directory, including cases without actions. A zero-case run has no timeline. The [decision](../adr/20261218T011500Z_case-timeline-projection.md) makes this file a disposable view. Rebuild it with `reportage_core::artifact::project_timeline` on the corresponding v3 `result.json` test. A write failure follows the usual artifact error policy.
+Every concrete case gets `<test-id>/timeline.json` under the run directory, including cases without actions. A zero-case run has no timeline. The [decision](../adr/20261218T011500Z_case-timeline-projection.md) makes this file a disposable view. Rebuild it with `reportage_core::artifact::project_timeline` on the corresponding v4 `result.json` test. A write failure follows the usual artifact error policy.
 
-### Execution records in manifest v3
+### Execution records in manifest v4
 
 `tests[].steps` contains exactly the attempted steps, in execution order. The array starts with any setup steps and ends at completion, the first failed assertion block or an error. An error before execution leaves the array empty. Each record carries the same zero-based, phase-local `step` as actions, assertions and step diagnostics. Scope that key to the concrete test. Array order determines chronology even when the index restarts.
 
@@ -99,16 +99,18 @@ For parsed input, `sourceRange.startLine` and `endLine` are inclusive, one-based
 | write | workspace-relative `path`, excluding payload. `bindingRefs` names the bindings the content substituted, in source order, when there are any | completed |
 | action | monotonic elapsed `durationMs` in whole milliseconds, including executor overhead. `actionRef` identifies the captured result when available | completed, including nonzero exit |
 | binding | `name`, `actionRef` and `stream` identifying the captured input, excluding the captured value | completed |
-| assertion | join `assertions[]` by the same `step` to obtain results and the phase-relative checkpoint | passed or failed |
+| assertion | join `assertions[]` and `ignores[]` by the same `step` to obtain results, ignore entries and the phase-relative checkpoint. A block of only `ignore` entries has no `assertions[]` record | passed or failed |
 
 Any kind can end in `error`. Follow the step’s `diagnosticRef` to the manifest diagnostic. An aborted block retains the source list without claiming outcomes for an incomplete evaluation.
+
+`tests[].ignores[]` records the [`ignore` entries](semantics.md#ignore-entry) of the evaluated blocks, in execution order: `id` (`ignore-<n>`), `step`, `checkpoint` (the action whose evidence is left unasserted), `subject` (`stdout`, `stderr` or `exit`) and `reason`. An ignore entry is never evaluated, so it has no status and adds nothing to `summary.assertions`.
 
 ### Timeline v1
 
 The root carries `schemaVersion` (1), `caseId` (the test id), `name`, `path`, `status` and the ordered `timeline` array. Each entry starts with the corresponding step record.
 
 - A completed action adds `exitCode`, `stdoutPath`, `stderrPath` and any `shimEventParseWarnings`. Resolve paths from the run root. The manifest owns stream sizes and digests.
-- An evaluated block replaces `expectationSources` with `checkpoint` and the nested `expectations` tree. Each node combines its original source and range with `kind`, `status` and applicable `operator`, `children`, `actualRef`, `path` and `diagnosticRef`. Top-level nodes include `assertionRef`. Use the block status to locate failures since a failing child may satisfy a negation.
+- An evaluated block replaces `expectationSources` with `checkpoint` and the nested `expectations` tree, which is empty for a block of only `ignore` entries. Each node combines its original source and range with `kind`, `status` and applicable `operator`, `children`, `actualRef`, `path` and `diagnosticRef`. Top-level nodes include `assertionRef`. Use the block status to locate failures since a failing child may satisfy a negation.
 - Keep future workspace delta, coverage and lint references on the canonical action, case or evidence they describe. Project them only when a producer supplies an explicit association. No paths or dependencies are inferred.
 
 A VS Code view could show the following rows and open the corresponding lines or raw stream on selection.
@@ -205,9 +207,9 @@ The analysis is possible because expectations are structured records that name t
 
 The result is derived on demand and is not stored in the bundle. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.
 
-### Usage v1
+### Usage v2
 
-The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `evidence` and, for a passed case, `findings`. `evidence` follows action order, then stdout, stderr, exit code. Every id is a node id of the map.
+The root carries `schemaVersion` (2), `caseId`, `name`, `path`, `status`, `evidence` and, for a passed case, `findings`. `evidence` follows action order, then stdout, stderr, exit code. Every id is a node id of the map.
 
 | `evidence[]` field | Meaning |
 | --- | --- |
@@ -240,6 +242,8 @@ For `write_bindings.repor` above, the first action's stdout is:
 
 A finding is `{"kind": "unasserted_evidence", "evidenceRef": "<evidence id>"}`. It is reported for every piece of evidence whose `assertedBy` is empty, including an empty stream and evidence used only through a binding. The referenced entry holds the facts a consumer needs to rank or filter findings.
 
+When an [`ignore` entry](semantics.md#ignore-entry) names the evidence, the finding also carries `ignoredBy`, the manifest's `tests[].ignores[].id`, and the entry's `reason`. The finding stays: an ignore entry records that the evidence was left unasserted on purpose, and does not turn it into asserted evidence.
+
 `findings` is absent when the case failed or ended in an error. Such a case may have stopped before the expectation that would have read the evidence. Absent therefore means "not judged", and an empty array means "judged, nothing unasserted".
 
 A finding is material for review. It is not an error, and false positives are expected. A smoke test may check only the exit code on purpose, and a command's log output may be outside the specification. The reverse also holds: evidence with an expectation is not necessarily verified well.
@@ -253,12 +257,13 @@ Most findings are ordinary: an action that printed nothing, or a setup command t
 | stdout, stderr | it has at least one byte and no binding captured it |
 | exit code | it is not `0` |
 
-- Captured output is left out because the case read it on purpose, and [references are not followed](#usage-v1) to where the value went.
+- Captured output is left out because the case read it on purpose, and [references are not followed](#usage-v2) to where the value went.
+- A finding that an `ignore` entry names is left out, because the script already declared it outside the specification with a reason.
 - A case that asserts only its exit code is not exempt. Output that nobody looked at is what the findings are for.
 
 `CaseEvidenceUsage::notable_findings` owns this rule, and every presentation shares it:
 
-- `reportage evidence usage <run-directory> --format human` lists each one with its case and line, and counts the findings it leaves out.
+- `reportage evidence usage <run-directory> --format human` lists each one with its case and line, then lists the findings `ignore` entries name with their reasons, and counts the findings it leaves out.
 - `reportage` ends a successful run with one warning on stderr. It holds the totals and the command that lists the details, so its size does not grow with the suite. A run that exits non-zero prints no such warning, because its failures come first. `--format=json` prints none either.
 
 ```text
@@ -281,7 +286,7 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 1,
@@ -352,6 +357,7 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "greets",
       "path": "passed.repor",
       "status": "passed",
@@ -423,7 +429,7 @@ For an empty, whitespace-only, or otherwise valid zero-case suite, the run manif
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 0,

@@ -284,7 +284,7 @@ assert_entry_line    = _{ ws* ~ ignore_entry ~ trail | assertion_or_heredoc_line
 ignore_entry     = { "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ ~ quoted_string }
 ignored_evidence = { "stdout" | "stderr" | "exit" }
 
-// Single-line form: assert { exit 0 } or assert {exit 0}
+// Single-line form: { exit 0 } or {exit 0}
 // Accepts exactly one expectation; rejects both empty and multiple expectations.
 single_assert = { ws* ~ expectation ~ ws* }
 
@@ -385,9 +385,9 @@ dir_contains    = { "contains" ~ ws+ ~ value_literal }
 
 logical_composition = { not_block | all_block | any_block }
 
-// Reuses single_assert / multi_assert (the assertion_block body forms) so a
-// composition block's multiple expectations are grouped exactly like an
-// assertion block's implicit `all` — plus empty_composition_body, which lets
+// Uses single_assert / multi_assert (the assertion_block body forms without
+// ignore_entry) so a composition block's multiple expectations are grouped
+// exactly like an assertion block's implicit `all` — plus empty_composition_body, which lets
 // a body with zero expectation expressions parse successfully so Reportage
 // can reject it as a semantic error (semantic.expectation.empty_block)
 // instead of conflating it with a generic syntax error.

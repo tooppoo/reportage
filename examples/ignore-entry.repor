@@ -1,0 +1,35 @@
+document file {
+  title "Leaving an observation unasserted on purpose"
+  group "Assertions"
+  order 50
+
+  description ```
+    An `ignore` entry in an assertion block declares that the checkpoint's stdout, stderr or exit code is outside the specification, with a reason.
+    It asserts nothing: the case still needs an expectation, and the ignored observation is recorded with its reason instead of being reported as unchecked.
+    ```
+}
+
+case "a build whose progress output is not under test" {
+  $ printf 'compiling\nlinking\n' >&2; printf 'built app\n'
+
+  assert {
+    exit 0
+    stdout text equals "built app\n"
+    ignore stderr reason "the build prints progress to stderr"
+  }
+}
+
+document case {
+  title "A smoke test that checks only the output"
+  description ```
+    The exit code of this tool is unspecified, so the case says so instead of asserting a value.
+    ```
+}
+case "a tool whose exit code is unspecified" {
+  $ printf 'version 1.2.3\n'; exit 3
+
+  assert {
+    stdout text contains "version "
+    ignore exit reason "the exit code of --version is unspecified"
+  }
+}

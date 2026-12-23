@@ -96,6 +96,35 @@ Semantics:
 - After a block failure, the same concrete case does not proceed to its next action. The runner may proceed to the next concrete case.
 - An assertion block is side-effect-free. It does not modify the checkpoint.
 
+### Ignore entry
+
+An ignore entry declares that one piece of the current checkpoint's process evidence is left unasserted on purpose:
+
+```repor
+case "a build whose progress output is outside the specification" {
+  $ make build
+  assert {
+    exit 0
+    ignore stderr reason "make prints progress to stderr"
+  }
+}
+```
+
+It is written `ignore <evidence> reason "<text>"`, where `<evidence>` is `stdout`, `stderr` or `exit`. The reason is required and is a plain string literal: neither a heredoc nor an interpolated literal, so it never holds captured output.
+
+Semantics:
+
+- An ignore entry is never evaluated and asserts nothing. It has no outcome and does not change a block's or a case's status.
+- It appears only directly inside `assert { ... }`, never inside `not` / `all` / `any`.
+- It names the last action result, so it needs a preceding action exactly as a [process expectation](#process-expectations) does. Before any `$` action in the same phase it is a script error, `semantic.expectation.requires_action`.
+- A block of only ignore entries does not satisfy a case's requirement to contain an assertion block, `parse.missing_assertion_block`.
+- Every assertion block between one action and the next in the same phase shares a checkpoint. Within it:
+  - ignoring evidence that an expectation compares, at any depth of `not` / `all` / `any` and before or after the entry, is a semantic error, `semantic.ignore.asserted`;
+  - ignoring the same evidence twice is a semantic error, `semantic.ignore.duplicate`.
+- The entry covers only its own checkpoint. The next action's evidence is not ignored.
+
+The run manifest records each entry with its reason in [`tests[].ignores[]`](artifacts.md#execution-records-in-manifest-v4). [Evidence usage analysis](artifacts.md#findings) marks the finding on the ignored evidence with the entry and its reason instead of removing it, and output for people [leaves it out of the unchecked observations](artifacts.md#findings-shown-by-default).
+
 ## Value literals
 
 Reportage separates its single-line literal syntaxes by semantic domain. Each surface form maps to exactly one kind of value, independent of the position it appears in:

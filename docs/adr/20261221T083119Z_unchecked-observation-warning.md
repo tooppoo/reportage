@@ -61,3 +61,7 @@ The stdout document is a versioned contract, and stderr text next to it would be
 ### Neutral Consequences
 
 - The wording of both human outputs is not a stable contract.
+
+## Subsequent Decisions
+
+- [Declare deliberately unasserted evidence with an `ignore` entry in the assertion block](20261223T020405Z_ignore-entry.md) leaves findings that an `ignore` entry names out of the warning and lists them with their reasons in the human view.

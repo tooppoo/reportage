@@ -480,6 +480,9 @@
               "include": "#logical-block"
             },
             {
+              "include": "#ignore-entry"
+            },
+            {
               "include": "#keywords"
             },
             {
@@ -564,6 +567,24 @@
               "include": "#punctuation"
             }
           ]
+        }
+      ]
+    },
+    "ignore-entry": {
+      "patterns": [
+        {
+          "match": "\\b(ignore)\\s+(stdout|stderr|exit)\\s+(reason)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.ignore.reportage"
+            },
+            "2": {
+              "name": "entity.name.function.expectation.reportage"
+            },
+            "3": {
+              "name": "keyword.other.reason.reportage"
+            }
+          }
         }
       ]
     },
