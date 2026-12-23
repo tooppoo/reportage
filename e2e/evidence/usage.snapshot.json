@@ -90,7 +90,7 @@
       ],
       "name": "captured but never asserted",
       "path": "inner.repor",
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "status": "passed"
     }
   ],
@@ -99,5 +99,5 @@
     "processExitCode": 0,
     "status": "passed"
   },
-  "schemaVersion": 1
+  "schemaVersion": 2
 }

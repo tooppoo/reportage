@@ -64,7 +64,7 @@ fn unasserted_observations_are_structured_findings_that_keep_what_was_observed()
     assert_eq!(
         serde_json::to_value(&report).unwrap(),
         json!({
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "caseId": "test-1",
             "name": "case",
             "path": "case.repor",
@@ -134,7 +134,8 @@ fn evidence_reaching_an_expectation_only_through_bindings_is_traced_but_still_un
             .findings
             .unwrap()
             .contains(&EvidenceFinding::UnassertedEvidence {
-                evidence_ref: "action-1/stdout".to_owned()
+                evidence_ref: "action-1/stdout".to_owned(),
+                ignored: None,
             })
     );
 }
@@ -197,4 +198,65 @@ fn an_unjudged_case_has_no_verdict_to_show_rather_than_an_empty_one() {
     let failed = case("failed", json!([]), json!([]));
     let report = analyze_evidence_usage(&failed).unwrap();
     assert_eq!(report.notable_findings(), None);
+}
+
+fn ignore(id: &str, checkpoint: &str, subject: &str) -> Value {
+    json!({
+        "id": id, "step": {"phase": "case", "index": 1}, "checkpoint": checkpoint,
+        "subject": subject, "reason": format!("{subject} is not under test"),
+    })
+}
+
+#[test]
+fn an_ignored_finding_names_its_ignore_entry_and_is_not_shown_by_default() {
+    let mut passed = case("passed", json!([assert_step(1)]), json!([]));
+    passed["ignores"] = json!([
+        ignore("ignore-1", "action-1", "stdout"),
+        ignore("ignore-2", "action-1", "exit")
+    ]);
+    let report = analyze_evidence_usage(&passed).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(&report).unwrap()["findings"],
+        json!([
+            {"kind": "unasserted_evidence", "evidenceRef": "action-1/stdout",
+             "ignoredBy": "ignore-1", "reason": "stdout is not under test"},
+            {"kind": "unasserted_evidence", "evidenceRef": "action-1/stderr"},
+            {"kind": "unasserted_evidence", "evidenceRef": "action-1/exit",
+             "ignoredBy": "ignore-2", "reason": "exit is not under test"},
+        ])
+    );
+    // Without the ignores, the 3-byte stdout and exit code 7 would both be shown.
+    assert_eq!(
+        report.notable_findings().unwrap(),
+        Vec::<&EvidenceUsage>::new()
+    );
+    let ignored: Vec<_> = report
+        .ignored_findings()
+        .unwrap()
+        .into_iter()
+        .map(|(usage, ignored)| (usage.id.as_str(), ignored.ignored_by.as_str()))
+        .collect();
+    assert_eq!(
+        ignored,
+        [
+            ("action-1/stdout", "ignore-1"),
+            ("action-1/exit", "ignore-2")
+        ]
+    );
+}
+
+#[test]
+fn an_unjudged_case_keeps_its_ignores_out_of_any_verdict() {
+    let mut failed = case("failed", json!([assert_step(1)]), json!([]));
+    failed["ignores"] = json!([ignore("ignore-1", "action-1", "stdout")]);
+    let report = analyze_evidence_usage(&failed).unwrap();
+    assert_eq!(report.ignored_findings(), None);
+}
+
+#[test]
+fn an_ignore_that_names_no_observation_yields_no_usage() {
+    let mut dangling = case("passed", json!([assert_step(1)]), json!([]));
+    dangling["ignores"] = json!([ignore("ignore-1", "action-2", "stdout")]);
+    assert_eq!(analyze_evidence_usage(&dangling), None);
 }

@@ -39,7 +39,7 @@ impl Derived {
     fn output_schema_version(self) -> u32 {
         match self {
             Derived::Graph => 1,
-            Derived::Usage => 1,
+            Derived::Usage => 2,
         }
     }
 

@@ -13,7 +13,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1,
+      "const": 2,
       "description": "Version of this document, independent of the usage's and the run manifest's own versions."
     },
     "run": {
@@ -48,7 +48,7 @@
   },
   "$defs": {
     "CaseEvidenceUsage": {
-      "description": "The evidence usage of one concrete case (usage v1). See docs/reference/artifacts.md — Evidence usage analysis.",
+      "description": "The evidence usage of one concrete case (usage v2). See docs/reference/artifacts.md — Evidence usage analysis.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -62,7 +62,7 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "const": 1,
+          "const": 2,
           "description": "Version of the usage, independent of the enclosing document's schemaVersion."
         },
         "caseId": {
@@ -271,7 +271,23 @@
         "evidenceRef": {
           "type": "string",
           "description": "The `id` of an `evidence` entry of the same case."
+        },
+        "ignoredBy": {
+          "type": "string",
+          "description": "The manifest's `tests[].ignores[].id` of the `ignore` entry that left the evidence unasserted on purpose. Absent when no ignore entry names the evidence."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason the `ignore` entry gives, copied from the manifest."
         }
+      },
+      "dependentRequired": {
+        "ignoredBy": [
+          "reason"
+        ],
+        "reason": [
+          "ignoredBy"
+        ]
       }
     }
   }

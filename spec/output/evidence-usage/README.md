@@ -17,7 +17,7 @@ A successful inspection prints to stdout and nothing to stderr.
 | `--format` | Output | Stable contract |
 | --- | --- | --- |
 | `json` (default) | one document with every observation and finding | yes, [`schema.json`](schema.json) |
-| `human` | [the findings shown by default](../../../docs/reference/artifacts.md#findings-shown-by-default), then how many findings were left out and how many cases were not judged | no; do not parse it |
+| `human` | [the findings shown by default](../../../docs/reference/artifacts.md#findings-shown-by-default), then the observations [`ignore` entries](../../../docs/reference/semantics.md#ignore-entry) left unasserted with their reasons, then how many findings were left out and how many cases were not judged | no; do not parse it |
 
 The human format escapes control characters in recorded text, so a bundle from elsewhere cannot control the terminal.
 
@@ -29,7 +29,7 @@ The JSON document has these fields:
 | `run` | `status`, `processExitCode` and `noop` of the inspected run, copied from `result.json` |
 | `cases` | one usage per case in manifest order, or exactly the selected one with `--case` |
 
-Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#usage-v1) defines its fields and [what a finding means](../../../docs/reference/artifacts.md#findings).
+Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#usage-v2) defines its fields and [what a finding means](../../../docs/reference/artifacts.md#findings).
 
 `cases` is `[]` for a run that recorded no cases. `run` tells [the two causes](../evidence-graph/README.md#output) apart.
 
@@ -41,7 +41,7 @@ Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/r
 | --- | --- |
 | absent | the case failed or ended in an error, so it was not judged |
 | `[]` | the case was judged, and every observation is asserted |
-| non-empty | the case was judged, and each entry names an observation that no expectation compared |
+| non-empty | the case was judged, and each entry names an observation that no expectation compared; `ignoredBy` and `reason` mark one that an `ignore` entry left unasserted on purpose |
 
 The usage records in `evidence` are present in every case.
 

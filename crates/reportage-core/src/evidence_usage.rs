@@ -1,8 +1,8 @@
 //! Evidence usage analysis: which of a case's observations its expectations verified.
 //!
-//! Reads one canonical manifest test through [`project_evidence_graph`], so it depends on the
-//! recorded references only, never on the script model or the evaluator. Not persisted. Rendering
-//! findings and suppressing them are consumer concerns.
+//! Reads one canonical manifest test through [`project_evidence_graph`] and the test's `ignores`
+//! records, so it depends on the recorded references only, never on the script model or the
+//! evaluator. Not persisted. Rendering findings is a consumer concern.
 //! See docs/reference/artifacts.md#evidence-usage-analysis for the vocabulary.
 
 use serde::Serialize;
@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::evidence_graph::project_evidence_graph;
 
 /// Version of the serialized form of [`CaseEvidenceUsage`].
-pub const EVIDENCE_USAGE_SCHEMA_VERSION: u32 = 1;
+pub const EVIDENCE_USAGE_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,7 +74,21 @@ pub enum Observation {
 pub enum EvidenceFinding {
     /// No expectation compared the evidence as its actual value. `evidence_ref` is an
     /// [`EvidenceUsage::id`] of the same case.
-    UnassertedEvidence { evidence_ref: String },
+    UnassertedEvidence {
+        evidence_ref: String,
+        /// The `ignore` entry that left this evidence unasserted on purpose, if any.
+        #[serde(flatten, skip_serializing_if = "Option::is_none")]
+        ignored: Option<Ignored>,
+    },
+}
+
+/// An `ignore` entry that a finding is attributed to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ignored {
+    /// The manifest's `tests[].ignores[].id`.
+    pub ignored_by: String,
+    pub reason: String,
 }
 
 impl CaseEvidenceUsage {
@@ -82,12 +96,42 @@ impl CaseEvidenceUsage {
     /// case was not judged. The serialized form keeps every finding.
     /// See docs/reference/artifacts.md#findings-shown-by-default for the policy.
     pub fn notable_findings(&self) -> Option<Vec<&EvidenceUsage>> {
+        let findings = self.findings_with_evidence()?;
+        let unignored = findings.filter(|(_, ignored)| ignored.is_none());
+        Some(
+            unignored
+                .map(|(usage, _)| usage)
+                .filter(|usage| usage.is_notable())
+                .collect(),
+        )
+    }
+
+    /// The evidence an `ignore` entry left unasserted, with that entry, or `None` when the case
+    /// was not judged.
+    pub fn ignored_findings(&self) -> Option<Vec<(&EvidenceUsage, &Ignored)>> {
+        let findings = self.findings_with_evidence()?;
+        Some(
+            findings
+                .filter_map(|(usage, ignored)| Some((usage, ignored?)))
+                .collect(),
+        )
+    }
+
+    fn findings_with_evidence(
+        &self,
+    ) -> Option<impl Iterator<Item = (&EvidenceUsage, Option<&Ignored>)>> {
         let findings = self.findings.as_ref()?;
-        let evidence = findings.iter().filter_map(|finding| {
-            let EvidenceFinding::UnassertedEvidence { evidence_ref } = finding;
-            self.evidence.iter().find(|usage| usage.id == *evidence_ref)
-        });
-        Some(evidence.filter(|usage| usage.is_notable()).collect())
+        Some(findings.iter().filter_map(|finding| {
+            let EvidenceFinding::UnassertedEvidence {
+                evidence_ref,
+                ignored,
+            } = finding;
+            let usage = self
+                .evidence
+                .iter()
+                .find(|usage| usage.id == *evidence_ref)?;
+            Some((usage, ignored.as_ref()))
+        }))
     }
 }
 
@@ -101,6 +145,17 @@ impl EvidenceUsage {
             Observation::ExitCode { value } => value != 0,
         };
         says_something && self.captured_by.is_empty()
+    }
+}
+
+impl Observation {
+    /// The serialized `kind`.
+    fn kind(&self) -> &'static str {
+        match self {
+            Observation::Stdout { .. } => "stdout",
+            Observation::Stderr { .. } => "stderr",
+            Observation::ExitCode { .. } => "exitCode",
+        }
     }
 }
 
@@ -164,6 +219,25 @@ pub fn analyze_evidence_usage(test: &Value) -> Option<CaseEvidenceUsage> {
         });
     }
 
+    // Every ignore record names one action's evidence; one that names none disagrees with the
+    // records it was derived with.
+    let mut ignores = Vec::new();
+    for ignore in test["ignores"].as_array().into_iter().flatten() {
+        let kind = match ignore["subject"].as_str()? {
+            "exit" => "exitCode",
+            subject => subject,
+        };
+        let usage = evidence.iter().find(|usage| {
+            usage.action_ref == ignore["checkpoint"].as_str().unwrap_or_default()
+                && usage.observation.kind() == kind
+        })?;
+        let ignored = Ignored {
+            ignored_by: ignore["id"].as_str()?.to_owned(),
+            reason: ignore["reason"].as_str()?.to_owned(),
+        };
+        ignores.push((usage.id.clone(), ignored));
+    }
+
     let status = test["status"].as_str()?;
     let findings = (status == "passed").then(|| {
         evidence
@@ -171,6 +245,10 @@ pub fn analyze_evidence_usage(test: &Value) -> Option<CaseEvidenceUsage> {
             .filter(|usage| usage.asserted_by.is_empty())
             .map(|usage| EvidenceFinding::UnassertedEvidence {
                 evidence_ref: usage.id.clone(),
+                ignored: ignores
+                    .iter()
+                    .find(|(id, _)| *id == usage.id)
+                    .map(|(_, ignored)| ignored.clone()),
             })
             .collect()
     });
