@@ -658,7 +658,10 @@ fn before_each_write_failure_is_attributed_to_the_before_each_phase() {
         &initialization_script,
         &default_env(),
         Path::new("test.repor"),
-        &default_commands(),
+        super::super::execution::CaseSetup {
+            commands: &default_commands(),
+            workspace: &Default::default(),
+        },
         || Err(std::io::Error::other("workspace unavailable")),
         super::super::execution::build_case_execution_environment,
     );
@@ -677,7 +680,10 @@ fn before_each_write_failure_is_attributed_to_the_before_each_phase() {
         &initialization_script,
         &default_env(),
         Path::new("test.repor"),
-        &default_commands(),
+        super::super::execution::CaseSetup {
+            commands: &default_commands(),
+            workspace: &Default::default(),
+        },
         crate::workspace::Workspace::new,
         |_, _, _| Err(std::io::Error::other("shim unavailable")),
     );

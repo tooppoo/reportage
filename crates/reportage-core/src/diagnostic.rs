@@ -164,6 +164,8 @@ pub enum DiagnosticCode {
     StepWriteParentNotADirectory,
     /// A `write` step failed due to an OS-level I/O error.
     StepWriteIoError,
+    /// Config-driven workspace inputs could not be materialized.
+    RuntimeWorkspaceMaterializationFailed,
     /// A document block contains no documentation field.
     ParseDocumentBlockEmpty,
     /// A document block declares the same documentation field more than once.
@@ -266,6 +268,7 @@ impl DiagnosticCode {
         Self::StepWriteTargetExists,
         Self::StepWriteParentNotADirectory,
         Self::StepWriteIoError,
+        Self::RuntimeWorkspaceMaterializationFailed,
         Self::ParseDocumentBlockEmpty,
         Self::ParseDocumentBlockDuplicateField,
         Self::ParseDocumentBlockInvalidOrder,
@@ -387,6 +390,9 @@ impl DiagnosticCode {
             Self::StepWriteTargetExists => "step.write.target_exists",
             Self::StepWriteParentNotADirectory => "step.write.parent_not_a_directory",
             Self::StepWriteIoError => "step.write.io_error",
+            Self::RuntimeWorkspaceMaterializationFailed => {
+                "runtime.workspace.materialization_failed"
+            }
             Self::ParseDocumentBlockEmpty => "parse.document_block.empty",
             Self::ParseDocumentBlockDuplicateField => "parse.document_block.duplicate_field",
             Self::ParseDocumentBlockInvalidOrder => "parse.document_block.invalid_order",

@@ -19,6 +19,7 @@ Diagnostic codes are dot-separated strings, consistent with the `parse.*` conven
 - `parse.*` — syntax parse or parse-domain validation failures (defined in [Parse diagnostics](diagnostics.md)).
 - `semantic.*` — the script, normalized semantic model, or expectation definition is invalid, and the evaluator must reject it before evidence comparison can begin.
 - `assertion.*` — the script and expectation are valid, but the observed evidence does not satisfy the expectation.
+- `runtime.*` — case environment initialization failed before a step ran.
 - `step.*` — a side-effecting step (e.g. `write`) is valid, but failed while actually running: a runtime step error. Unlike `assertion.*`, there is no expectation being compared against evidence; unlike `semantic.*`, the step was not rejected before it ran. See [Language semantics](semantics.md) — Write step.
 
 Uppercase prefix forms such as `RPT-ASSERT-EXIT-MISMATCH` are **not** adopted.
@@ -94,6 +95,7 @@ assertion.file.text.equals.actual_not_regular_file
 assertion.file.text.equals.actual_unreadable
 assertion.stdout.text.equals.mismatch
 assertion.stderr.text.equals.mismatch
+runtime.workspace.materialization_failed
 step.write.target_exists
 step.write.parent_not_a_directory
 step.write.io_error

@@ -16,6 +16,9 @@ pest = "2"
 pest_derive = "2"
 sha2 = "0.11"
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
 [dev-dependencies]
 base64 = "=0.23.1"
 # default-features carries rstest's async-timeout support, which pulls the

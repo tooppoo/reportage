@@ -5,7 +5,26 @@
 //! expectations resolve paths against it. See docs/reference/execution-model.md —
 //! Workspace lifecycle, and docs/reference/semantics.md — Write step.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use crate::config::{WorkspaceConfig, WorkspacePlacement};
+
+#[cfg(unix)]
+mod materialize;
+
+/// Config-driven input placement; the base directory is resolved at runtime.
+/// An empty setup is also used for explicit script execution.
+#[derive(Debug, Default)]
+pub struct WorkspaceSetup {
+    base: PathBuf,
+    config: WorkspaceConfig,
+}
+
+impl WorkspaceSetup {
+    pub fn new(base: PathBuf, config: WorkspaceConfig) -> Self {
+        Self { base, config }
+    }
+}
 
 use crate::diagnostic::DiagnosticCode;
 use crate::model::{FileMode, WorkspacePath};
@@ -23,6 +42,8 @@ type ApplyMode = fn(&std::fs::File, FileMode) -> std::io::Result<()>;
 /// workspace preservation, so unconditional cleanup on drop is correct.
 pub struct Workspace {
     dir: tempfile::TempDir,
+    #[cfg(unix)]
+    cleanup_dirs: Vec<std::fs::File>,
 }
 
 /// Error writing a file into a workspace via a `write` step.
@@ -99,6 +120,8 @@ impl Workspace {
     pub fn new() -> std::io::Result<Self> {
         Ok(Self {
             dir: tempfile::TempDir::new()?,
+            #[cfg(unix)]
+            cleanup_dirs: Vec::new(),
         })
     }
 
@@ -107,6 +130,48 @@ impl Workspace {
     /// paths relative to it.
     pub fn root(&self) -> &Path {
         self.dir.path()
+    }
+
+    /// Install the declared initial state before any step or shim can run.
+    pub fn materialize(&mut self, setup: &WorkspaceSetup) -> std::io::Result<()> {
+        if setup.config.placements.is_empty() {
+            return Ok(());
+        }
+        let base = if setup.base.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            &setup.base
+        };
+        let canonical_base = base.canonicalize()?;
+        // Establish all parent directories before creating any placement. This
+        // also catches ancestor aliases on case-insensitive filesystems: an
+        // ancestor placement may never replace a directory reserved for a child.
+        for placement in &setup.config.placements {
+            if self.parent_path_is_blocked(&placement.destination) {
+                return Err(placement_error(
+                    placement,
+                    std::io::Error::new(
+                        std::io::ErrorKind::AlreadyExists,
+                        "destination parent is blocked",
+                    ),
+                ));
+            }
+            let destination = self.root().join(placement.destination.as_str());
+            std::fs::create_dir_all(
+                destination
+                    .parent()
+                    .expect("workspace-relative destination"),
+            )
+            .map_err(|error| placement_error(placement, error))?;
+        }
+        for placement in &setup.config.placements {
+            #[cfg(unix)]
+            let result = self.place(&canonical_base, placement);
+            #[cfg(not(unix))]
+            let result: std::io::Result<()> = Err(std::io::ErrorKind::Unsupported.into());
+            result.map_err(|error| placement_error(placement, error))?;
+        }
+        Ok(())
     }
 
     /// Writes `content` to `path`, resolved against the workspace root.
@@ -220,6 +285,30 @@ impl Workspace {
             }
         }
         false
+    }
+}
+
+fn placement_error(placement: &WorkspacePlacement, error: std::io::Error) -> std::io::Error {
+    std::io::Error::new(
+        error.kind(),
+        format!(
+            "{:?} '{}' to '{}': {error}",
+            placement.method,
+            placement.source.as_path().display(),
+            placement.destination.as_str()
+        ),
+    )
+}
+
+#[cfg(unix)]
+impl Drop for Workspace {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt as _;
+        // Restore access to copied directories before TempDir removes the tree.
+        // Use handles to the copies, so a symlink planted later is never chmod'd.
+        for directory in &self.cleanup_dirs {
+            let _ = directory.set_permissions(std::fs::Permissions::from_mode(0o700));
+        }
     }
 }
 

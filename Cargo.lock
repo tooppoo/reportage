@@ -966,6 +966,7 @@ dependencies = [
  "pest",
  "pest_derive",
  "rstest",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",

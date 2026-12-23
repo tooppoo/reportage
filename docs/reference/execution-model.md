@@ -127,12 +127,12 @@ Bindings declared by a `variant` (see [semantics.md — Parameter bindings](sema
 For each concrete case:
 
 1. Create an isolated case workspace.
-2. Create a case-local `bin` directory for PATH shims.
-3. Generate registered command shims in the case-local `bin` directory.
-4. Prepend the case-local `bin` directory to `PATH`.
-5. Apply variant bindings, if the case is parameterized.
-6. Run `before_each` steps, if the module defines `before_each`.
-7. Establish the initial checkpoint.
+2. Materialize the configured workspace inputs, if any.
+3. If commands are registered, create the case-local `bin` directory, generate its PATH shims and prepend it to `PATH`.
+4. Apply variant bindings, if the case is parameterized.
+5. Establish the first checkpoint from the populated workspace.
+6. Run `before_each` steps, if the module defines `before_each`, beginning at the setup-entry checkpoint.
+7. Establish the body-entry checkpoint when setup completes.
 8. Run the concrete case body steps in source order. Each action gets its own coverage directory (see [Coverage directory](#coverage-directory)).
 9. Collect command results, logs, and coverage artifacts.
 10. Destroy the case workspace unless preservation is enabled.
@@ -143,7 +143,11 @@ Files created by `before_each` and files created by the `case` are both isolated
 
 ## Workspace lifecycle
 
-Each concrete case receives its own workspace.
+Each concrete case receives its own workspace. A config-driven run can populate it with [declared workspace inputs](configuration.md#workspace) before any step executes. A fresh copy is made for each case, while explicit symlinks share the referenced files and directories. Use shared links for read-only inputs; writes through them can affect other cases and the source tree.
+
+Placement is workspace initialization. It produces no action result, stdout, stderr, exit status or step record. If placement fails, the case records a runtime error with diagnostic code `runtime.workspace.materialization_failed` and no attempted steps. Neither its setup nor its body runs. Partial placements are discarded with the workspace. Cleanup removes symbolic links themselves and leaves their sources intact. The runner refuses to initialize a workspace inside a directory selected for copying.
+
+The placement implementation checks config-relative source containment and rejects symlinks in copied trees. It creates each destination without overwriting existing entries. Destination overlap and conflicts with runner-owned shim paths are rejected before execution. The runner creates all destination parents before placing any inputs, so filesystem aliases that collide with a parent directory also cause a placement failure. These checks apply to initialization in the runner-owned workspace on a stable filesystem; this lifecycle does not constrain arbitrary shell commands or create a filesystem sandbox.
 
 The workspace is the root for:
 

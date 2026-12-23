@@ -533,6 +533,7 @@ fn main() {
             scripts,
             &CommandRegistry::default(),
             coverage_override.unwrap_or_default(),
+            &reportage_core::workspace::WorkspaceSetup::default(),
         ),
         InvocationMode::Config(config_path) => run_with_config(config_path, coverage_override),
     };
@@ -589,6 +590,7 @@ fn run_scripts(
     scripts: Vec<PathBuf>,
     commands: &CommandRegistry,
     coverage: CoverageCollection,
+    workspace: &reportage_core::workspace::WorkspaceSetup,
 ) -> ExecutionReport {
     let (validated, file_errors) = suite::load_and_validate(&scripts);
 
@@ -607,7 +609,13 @@ fn run_scripts(
     };
     let mut all_cases = Vec::new();
     for file in validated {
-        let run = evaluator::evaluate(&file.script, &env, &file.source_path, commands);
+        let run = evaluator::evaluate_with_workspace(
+            &file.script,
+            &env,
+            &file.source_path,
+            commands,
+            workspace,
+        );
         all_cases.extend(run.cases);
     }
 
@@ -667,6 +675,7 @@ fn run_with_config(
         discovered,
         &commands,
         coverage_override.unwrap_or(config.coverage),
+        &reportage_core::workspace::WorkspaceSetup::new(base_dir, config.workspace),
     )
 }
 
