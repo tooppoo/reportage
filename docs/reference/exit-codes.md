@@ -63,6 +63,7 @@ The category therefore has no manifest representation yet; the process exit code
 
 ## Notes
 
+- Invalid workspace declarations and overlapping destinations are config errors (exit code `2`). Failure to materialize declared inputs is a case-level runtime error (exit code `3`, diagnostic `runtime.workspace.materialization_failed`), before any setup or body step runs. See [Workspace configuration](configuration.md#workspace).
 - A non-zero exit code from an action (`$ false` exits with `1`) is not itself an error. It is captured as the action's result and evaluated by explicit `assert exit` assertions.
 - Exit code `3` is reserved for infrastructure failures such as the POSIX shell not being found on `PATH`, or required artifact generation failing. It does not mean "the action exited non-zero".
 - A config problem is exit code `2`, not `3`: a config file that cannot be read, a KDL parse error, an invalid structure or version, a forbidden path, and a command `exec` target that is not a usable executable path. The one config-time exception is failing to read the current working directory while making an `exec` path absolute, which is runtime infrastructure and exits `3`.

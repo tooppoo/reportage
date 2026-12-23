@@ -8,7 +8,7 @@ mod expectation;
 mod observation;
 mod text;
 
-pub use execution::evaluate;
+pub use execution::{evaluate, evaluate_with_workspace};
 pub use expectation::{ExpectedContentsError, evaluate_expectation_at_checkpoint};
 
 #[cfg(test)]

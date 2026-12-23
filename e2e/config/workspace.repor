@@ -1,0 +1,298 @@
+# Model generator, inputs, expected output and shared dependencies in a config
+# subdirectory. The inner run needs neither a project-copy script nor a shim.
+case "config materializes independent inputs and shared dependencies before setup" {
+  write <"project/scripts/generate.sh"> mode=0o751 ```
+    #!/bin/sh
+    cat models/model.txt node_modules/library.txt > generated.txt
+    ```
+  write <"project/models/model.txt"> "model\n"
+  write <"project/models/sub/info.txt"> "nested\n"
+  write <"project/public/data/golden.txt"> "model\nlibrary\n"
+  write <"project/node_modules/library.txt"> "library\n"
+  write <"project/shared.txt"> "shared\n"
+  $ printf '\000\377\012' > project/models/binary && cp project/models/binary project/public/data/binary
+  assert {
+    exit 0
+  }
+
+  write <"project/reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        copy "scripts/generate.sh"
+        copy "models"
+        copy "public/data" to="expected"
+        symlink "node_modules"
+        symlink "shared.txt" to="nested/shared.txt"
+        copy "models/model.txt" to="nested/model.txt"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"project/inner.repor"> ```
+    before_each {
+      assert {
+        file <"models/model.txt"> text equals "model\n"
+        file <"models/sub/info.txt"> text equals "nested\n"
+        dir <"expected"> exists
+        file <"nested/model.txt"> text equals "model\n"
+      }
+      $ test -x scripts/generate.sh && test -L node_modules && test -L nested/shared.txt && printf '\000\377\012' | cmp - models/binary && cmp models/binary expected/binary
+      assert {
+        exit 0
+      }
+      $ ./scripts/generate.sh && cmp generated.txt expected/golden.txt
+      assert {
+        exit 0
+      }
+    }
+
+    case "modify the first copy and share a file" {
+      $ printf changed > models/model.txt && rm expected/golden.txt && printf updated > node_modules/shared-marker.txt
+      assert {
+        exit 0
+      }
+      $ pwd > nested/shared.txt
+      assert {
+        exit 0
+      }
+    }
+
+    case "receive a fresh copy in the next case" {
+      assert {
+        file <"models/model.txt"> text equals "model\n"
+        file <"expected/golden.txt"> exists
+        file <"node_modules/shared-marker.txt"> text equals "updated"
+      }
+      $ test -n "$(cat nested/shared.txt)" && test ! -e "$(cat nested/shared.txt)"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --config project/reportage.kdl
+  assert {
+    exit 0
+    file <"project/models/model.txt"> text equals "model\n"
+    file <"project/public/data/golden.txt"> text equals "model\nlibrary\n"
+    file <"project/node_modules/library.txt"> text equals "library\n"
+    file <"project/node_modules/shared-marker.txt"> text equals "updated"
+  }
+  $ test -s project/shared.txt && test ! -e "$(cat project/shared.txt)"
+  assert {
+    exit 0
+  }
+}
+
+case "invalid workspace overlap is a config error before any run" {
+  write <"input"> "protected"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        symlink "input" to="shared"
+        copy "input" to="shared/overwritten"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "must not run" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+  $ reportage
+  assert {
+    exit 2
+    stderr text contains "overlap"
+    file <"input"> text equals "protected"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "placement failure stops before before_each and records a runtime error" {
+  write <"shared/data.txt"> "untouched"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        symlink "shared"
+        copy "missing"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    before_each {
+      $ printf broken > shared/data.txt
+      assert {
+        exit 0
+      }
+    }
+    case "must not run" {
+      $ printf broken > shared/data.txt
+      assert {
+        exit 0
+      }
+    }
+    ```
+  $ reportage --format json
+  assert {
+    exit 3
+    stdout text contains "\"code\": \"runtime.workspace.materialization_failed\""
+    stdout text contains "\"actions\": []"
+    stdout text contains "\"status\": \"error\""
+    file <"shared/data.txt"> text equals "untouched"
+  }
+}
+
+case "explicit script mode does not materialize config inputs" {
+  write <"input.txt"> "input"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        copy "input.txt"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "explicit script" {
+      assert {
+        not {
+          file <"input.txt"> exists
+        }
+      }
+    }
+    ```
+  $ reportage inner.repor
+  assert {
+    exit 0
+  }
+}
+
+case "write keeps its symlink parent boundary with configured links" {
+  write <"shared/data.txt"> "protected"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        symlink "shared"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "write through a link" {
+      write <"shared/new.txt"> "forbidden"
+      assert {
+        file <"shared/new.txt"> exists
+      }
+    }
+    ```
+  $ reportage
+  assert {
+    exit 3
+    stderr text contains "step.write.parent_not_a_directory"
+    file <"shared/data.txt"> text equals "protected"
+    not {
+      file <"shared/new.txt"> exists
+    }
+  }
+}
+
+case "workspace input is available at body entry without process evidence" {
+  write <"input.txt"> "initial"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      workspace {
+        copy "input.txt" to="nested/input.txt"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "initial input" {
+      assert {
+        file <"nested/input.txt"> text equals "initial"
+      }
+    }
+    ```
+  $ reportage --format json
+  assert {
+    exit 0
+    stdout text contains "\"actions\": []"
+    stdout text contains "\"checkpoint\": \"initial\""
+  }
+}
+
+case "runner shim directory cannot be used as a placement destination" {
+  write <"shared/tool"> "protected"
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      commands {
+        command "tool" {
+          exec "shared/tool"
+        }
+      }
+      workspace {
+        symlink "shared" to="bin"
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+  write <"inner.repor"> ```
+    case "must not run" {
+      $ tool
+      assert {
+        exit 0
+      }
+    }
+    ```
+  $ reportage
+  assert {
+    exit 2
+    stderr text contains "runner-owned 'bin'"
+    file <"shared/tool"> text equals "protected"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}

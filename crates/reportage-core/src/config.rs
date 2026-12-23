@@ -1,11 +1,15 @@
 use kdl::{KdlDocument, KdlNode};
 
+use std::path::{Path, PathBuf};
+
+use crate::model::WorkspacePath;
 use crate::result::CoverageCollection;
 use crate::shim::CommandName;
 
 #[derive(Debug)]
 pub struct ReportageConfig {
     pub commands: CommandsConfig,
+    pub workspace: WorkspaceConfig,
     pub tests: TestsConfig,
     /// `reportage.coverage.collect`; enabled when the block or node is absent.
     pub coverage: CoverageCollection,
@@ -25,6 +29,35 @@ pub struct CommandConfig {
     /// Resolution against the config file's directory happens at run setup time, not here.
     /// See docs/reference/configuration.md — Commands.
     pub exec: String,
+}
+
+/// A config-relative source path, distinct from a case-relative destination.
+#[derive(Debug, Clone)]
+pub struct WorkspaceSource(PathBuf);
+
+impl WorkspaceSource {
+    pub fn as_path(&self) -> &Path {
+        &self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlacementMethod {
+    Copy,
+    Symlink,
+}
+
+#[derive(Debug)]
+pub struct WorkspacePlacement {
+    pub(crate) method: PlacementMethod,
+    pub(crate) source: WorkspaceSource,
+    pub(crate) destination: WorkspacePath,
+}
+
+/// A validated, conflict-free list of placements for each concrete case.
+#[derive(Debug, Default)]
+pub struct WorkspaceConfig {
+    pub(crate) placements: Vec<WorkspacePlacement>,
 }
 
 #[derive(Debug)]
@@ -84,11 +117,13 @@ pub fn parse_config(source: &str) -> Result<ReportageConfig, ConfigError> {
 
     validate_version(children)?;
     let commands = parse_commands(children)?;
+    let workspace = parse_workspace(children, !commands.commands.is_empty())?;
     let tests = parse_tests(children)?;
     let coverage = parse_coverage(children)?;
 
     Ok(ReportageConfig {
         commands,
+        workspace,
         tests,
         coverage,
     })
@@ -261,6 +296,104 @@ fn parse_commands(children: &KdlDocument) -> Result<CommandsConfig, ConfigError>
     Ok(CommandsConfig { commands })
 }
 
+fn parse_workspace(
+    children: &KdlDocument,
+    shims_registered: bool,
+) -> Result<WorkspaceConfig, ConfigError> {
+    let mut blocks = children
+        .nodes()
+        .iter()
+        .filter(|node| node.name().value() == "workspace");
+    let Some(block) = blocks.next() else {
+        return Ok(WorkspaceConfig::default());
+    };
+    if blocks.next().is_some() || !block.entries().is_empty() {
+        return Err(ConfigError::InvalidStructure(
+            "'workspace' must be a single block without arguments or properties".into(),
+        ));
+    }
+    let body = block.children().ok_or_else(|| {
+        ConfigError::InvalidStructure("'workspace' node must have a block".into())
+    })?;
+    let mut placements: Vec<WorkspacePlacement> = Vec::new();
+    for node in body.nodes() {
+        let method = match node.name().value() {
+            "copy" => PlacementMethod::Copy,
+            "symlink" => PlacementMethod::Symlink,
+            name => {
+                return Err(ConfigError::InvalidStructure(format!(
+                    "unknown node '{name}' in 'workspace' block"
+                )));
+            }
+        };
+        let mut source = None;
+        let mut destination = None;
+        for entry in node.entries() {
+            let value = entry.value().as_string().ok_or_else(|| {
+                ConfigError::InvalidStructure("workspace placement requires string paths".into())
+            })?;
+            match entry.name().map(|name| name.value()) {
+                None if source.is_none() => source = Some(value),
+                Some("to") if destination.is_none() => destination = Some(value),
+                _ => return Err(invalid_placement()),
+            }
+        }
+        let source = source.ok_or_else(invalid_placement)?;
+        if node.children().is_some() {
+            return Err(invalid_placement());
+        }
+        let source_path = placement_path(source)?;
+        let destination = match destination {
+            Some(path) => placement_path(path)?,
+            None => source_path.clone(),
+        };
+        let source = WorkspaceSource(PathBuf::from(source_path.as_str()));
+        let path = Path::new(destination.as_str());
+        if shims_registered && path.starts_with("bin") {
+            return Err(ConfigError::InvalidStructure(format!(
+                "workspace destination '{}' conflicts with runner-owned 'bin' directory",
+                destination.as_str()
+            )));
+        }
+        for existing in &placements {
+            let other = Path::new(existing.destination.as_str());
+            if path.starts_with(other) || other.starts_with(path) {
+                return Err(ConfigError::InvalidStructure(format!(
+                    "workspace destinations '{}' and '{}' overlap",
+                    existing.destination.as_str(),
+                    destination.as_str()
+                )));
+            }
+        }
+        placements.push(WorkspacePlacement {
+            method,
+            source,
+            destination,
+        });
+    }
+    Ok(WorkspaceConfig { placements })
+}
+
+fn invalid_placement() -> ConfigError {
+    ConfigError::InvalidStructure(
+        "workspace placement requires exactly one source path, optional string 'to', and no block"
+            .into(),
+    )
+}
+
+fn placement_path(value: &str) -> Result<WorkspacePath, ConfigError> {
+    if value.contains('\0') {
+        return Err(ConfigError::InvalidStructure(
+            "workspace paths must not contain NUL bytes".into(),
+        ));
+    }
+    WorkspacePath::parse(value).map_err(|_| {
+        ConfigError::InvalidStructure(format!(
+            "invalid workspace path '{value}': empty, absolute paths and dot segments are forbidden"
+        ))
+    })
+}
+
 fn parse_tests(children: &KdlDocument) -> Result<TestsConfig, ConfigError> {
     let tests_node = children
         .get("tests")
@@ -307,6 +440,103 @@ fn validate_path_value(path: &str) -> Result<(), ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn workspace_config(body: &str) -> Result<ReportageConfig, ConfigError> {
+        parse_config(&format!(
+            "reportage {{ config {{ version 1; }}; {body}; tests {{ path \"a.repor\"; }}; }}"
+        ))
+    }
+
+    #[test]
+    fn workspace_placements_preserve_paths_and_methods() {
+        let config = workspace_config(
+            r#"workspace {
+            copy "scripts/generator"
+            symlink "public/data" to="expected/data"
+            copy "models" to="expected/models"
+        }"#,
+        )
+        .unwrap();
+        let entries = &config.workspace.placements;
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0].method, PlacementMethod::Copy);
+        assert_eq!(entries[0].source.as_path(), Path::new("scripts/generator"));
+        assert_eq!(entries[0].destination.as_str(), "scripts/generator");
+        assert_eq!(entries[1].method, PlacementMethod::Symlink);
+        assert_eq!(entries[1].source.as_path(), Path::new("public/data"));
+        assert_eq!(entries[1].destination.as_str(), "expected/data");
+        assert!(
+            workspace_config("workspace {}")
+                .unwrap()
+                .workspace
+                .placements
+                .is_empty()
+        );
+        assert!(
+            parse_config("reportage { config { version 1; }; tests { path \"a.repor\"; }; }")
+                .unwrap()
+                .workspace
+                .placements
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn workspace_rejects_invalid_structure_and_paths() {
+        for block in [
+            "workspace",
+            "workspace \"unexpected\" {}",
+            "workspace {}; workspace {}",
+            "workspace { link \"a\"; }",
+            "workspace { copy; }",
+            "workspace { copy 1; }",
+            "workspace { copy \"a\" \"b\"; }",
+            "workspace { copy \"a\" other=\"b\"; }",
+            "workspace { copy \"a\" to=1; }",
+            "workspace { copy \"a\" to=\"b\" to=\"c\"; }",
+            "workspace { copy \"a\" {}; }",
+            "workspace { copy \"\"; }",
+            "workspace { copy \"/absolute\"; }",
+            "workspace { copy \"a/../b\"; }",
+            "workspace { symlink \"a\" to=\"\"; }",
+            "workspace { symlink \"a\" to=\"/outside\"; }",
+            "workspace { symlink \"a\" to=\"./a\"; }",
+            r#"workspace { copy "a\u{0}"; }"#,
+        ] {
+            assert!(workspace_config(block).is_err(), "{block}");
+        }
+    }
+
+    #[test]
+    fn overlapping_destinations_are_rejected_in_either_order() {
+        // Component-wise containment, including redundant slash spelling.
+        for (left, right) in [("a", "a"), ("a", "a/b"), ("a//b", "a/b/"), ("a/b", "a/b/c")] {
+            for (left, right) in [(left, right), (right, left)] {
+                let block = format!(
+                    r#"workspace {{ copy "first" to="{left}"; symlink "second" to="{right}"; }}"#
+                );
+                assert!(workspace_config(&block).is_err(), "{block}");
+            }
+        }
+        assert!(
+            workspace_config(r#"workspace { copy "a" to="parent/a"; symlink "b" to="parent/b"; }"#)
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn registered_shims_reserve_their_bin_directory() {
+        let commands = r#"commands { command "tool" { exec "tool.sh"; }; }"#;
+        for destination in ["bin", "bin/tool", "bin/sub/file"] {
+            let block =
+                format!(r#"{commands}; workspace {{ symlink "source" to="{destination}"; }}"#);
+            assert!(workspace_config(&block).is_err(), "{block}");
+        }
+        assert!(workspace_config(r#"workspace { copy "bin"; }"#).is_ok());
+        assert!(
+            workspace_config(&format!(r#"{commands}; workspace {{ copy "binary"; }}"#)).is_ok()
+        );
+    }
 
     #[test]
     fn parse_minimal_config() {

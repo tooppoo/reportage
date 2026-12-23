@@ -18,7 +18,7 @@ use crate::result::{
 };
 use crate::shim::CommandRegistry;
 use crate::text_value::{ResolveTextValue, TextResolutionContext};
-use crate::workspace::Workspace;
+use crate::workspace::{Workspace, WorkspaceSetup};
 
 /// Evaluates every case in `script`, loaded from the file at `source_path`.
 ///
@@ -31,21 +31,46 @@ pub fn evaluate(
     source_path: &Path,
     commands: &CommandRegistry,
 ) -> ExecutionReport {
-    evaluate_with(
+    evaluate_with_workspace(
         script,
         env,
         source_path,
         commands,
+        &WorkspaceSetup::default(),
+    )
+}
+
+/// Evaluates cases with the config-driven initial workspace state.
+pub fn evaluate_with_workspace(
+    script: &Script,
+    env: &ExecutionEnvironment,
+    source_path: &Path,
+    commands: &CommandRegistry,
+    workspace: &WorkspaceSetup,
+) -> ExecutionReport {
+    evaluate_with(
+        script,
+        env,
+        source_path,
+        CaseSetup {
+            commands,
+            workspace,
+        },
         Workspace::new,
         build_case_execution_environment,
     )
+}
+
+pub(super) struct CaseSetup<'a> {
+    pub commands: &'a CommandRegistry,
+    pub workspace: &'a WorkspaceSetup,
 }
 
 pub(super) fn evaluate_with(
     script: &Script,
     env: &ExecutionEnvironment,
     source_path: &Path,
-    commands: &CommandRegistry,
+    setup: CaseSetup<'_>,
     create_workspace: fn() -> std::io::Result<Workspace>,
     build_environment: fn(
         &ExecutionEnvironment,
@@ -64,7 +89,7 @@ pub(super) fn evaluate_with(
                     script.before_each.as_ref(),
                     env,
                     source_path,
-                    commands,
+                    &setup,
                     create_workspace,
                     build_environment,
                 );
@@ -210,7 +235,7 @@ fn evaluate_case(
     before_each: Option<&BeforeEach>,
     env: &ExecutionEnvironment,
     source_path: &Path,
-    commands: &CommandRegistry,
+    setup: &CaseSetup<'_>,
     create_workspace: fn() -> std::io::Result<Workspace>,
     build_environment: fn(
         &ExecutionEnvironment,
@@ -240,7 +265,7 @@ fn evaluate_case(
 
     // Each concrete case gets its own isolated workspace, destroyed when
     // this function returns. See docs/reference/semantics.md — Workspace lifecycle.
-    let workspace = match create_workspace() {
+    let mut workspace = match create_workspace() {
         Ok(w) => w,
         Err(e) => {
             return abort_before_execution(
@@ -258,11 +283,26 @@ fn evaluate_case(
         }
     };
 
+    if let Err(error) = workspace.materialize(setup.workspace) {
+        return abort_before_execution(
+            &case.name,
+            source_path,
+            CaseStatus::RuntimeError(RuntimeError {
+                message: format!(
+                    "case '{}': failed to materialize workspace: {error}",
+                    case.name
+                ),
+                diagnostic_code: Some(DiagnosticCode::RuntimeWorkspaceMaterializationFailed),
+                origin: None,
+            }),
+        );
+    }
+
     // When commands are registered, materialize a fresh set of shims into this case's own `bin`
     // directory and prepend it to `env`'s PATH prefixes, so `$` steps resolve registered command
     // names through the shim before falling through to `env`'s own prefixes and the inherited
     // PATH. See docs/reference/semantics.md — Command resolution through PATH shims.
-    let case_env = match build_environment(env, commands, workspace.root()) {
+    let case_env = match build_environment(env, setup.commands, workspace.root()) {
         Ok(case_env) => case_env,
         Err(e) => {
             return abort_before_execution(
@@ -696,7 +736,7 @@ pub(super) fn build_case_execution_environment(
     }
 
     let bin_dir = workspace_root.join("bin");
-    std::fs::create_dir_all(&bin_dir)?;
+    std::fs::create_dir(&bin_dir)?;
     commands
         .materialize(&bin_dir)
         .map_err(|e| std::io::Error::other(e.to_string()))?;
