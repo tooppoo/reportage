@@ -128,3 +128,14 @@ examples-docs-check:
     exit 1
   fi
   echo "examples/README.md is up to date."
+
+# Embed the authoritative runnable examples in the README and user guides.
+[group('docs')]
+guide-docs-gen:
+  python3 scripts/docs/sync-guide-examples.py --write
+
+# Check committed snippets without rewriting them.
+[group('check')]
+[group('docs')]
+guide-docs-check:
+  python3 scripts/docs/sync-guide-examples.py --check

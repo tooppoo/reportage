@@ -76,6 +76,23 @@ All of these sets are executable: none is a dead document. Running `examples/**/
 
 Because `e2e/` and `examples/` are both executable, a representative case that is useful to read, such as a minimal passing case or a common assertion pattern, can be shared between the two: keep it under `examples/` for the documentation-oriented reading, and reference or mirror it under `e2e/` when it also needs to be part of the CI-run regression fixture. Prefer this reuse over hand-maintaining near-duplicate scripts in both directories.
 
+## Executable guide examples
+
+The README and user guides embed complete executable examples from files under [`examples/`](../../../examples/). The existing examples suite runs every `.repor` there; the [Getting started integration test](../../../crates/reportage-cli/tests/integration_test/getting_started.rs) additionally runs the tutorial from an empty directory, checks its reported result and captured bytes on success and failure, and loads its discovery configuration. Installation remains the responsibility of the installer smoke tests.
+
+To add or change a published example:
+
+1. Write the runnable `.repor` file under `examples/`. Include every setup step needed to execute it. The current examples configuration discovers it automatically.
+2. Add an embedded-example region to the README or a Markdown file under `docs/guide/`, using the source's repository-relative path.
+
+   ```text
+   <!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
+   <!-- END EXAMPLE -->
+   ```
+
+3. Run `just guide-docs-gen` (requires Python 3) and `just examples-docs-gen` to refresh the guide regions and the top-level examples index. The guide check rejects unmarked `reportage`, `repor` and `kdl` fences. For an intentional partial fragment or non-executable pseudocode, use a plain text fence and state why it is incomplete.
+4. Run `just check`. CI runs the examples through the real runner, compares the embedded regions with their sources and checks the Getting started workflow. The drift check is read-only and fails on differences. When adding configuration snippets, exercise the corresponding source configuration in an integration test, as the tutorial does with `examples/getting-started/hello.kdl`.
+
 ## Suite runner and coverage path
 
 All four suites are run by the Rust integration test [`crates/reportage-cli/tests/self_test.rs`](../../../crates/reportage-cli/tests/self_test.rs), so they execute inside `cargo llvm-cov ... nextest` in CI and are part of coverage collection.

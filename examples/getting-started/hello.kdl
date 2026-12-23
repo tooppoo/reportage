@@ -1,0 +1,8 @@
+reportage {
+  config {
+    version 1
+  }
+  tests {
+    path "hello.repor"
+  }
+}

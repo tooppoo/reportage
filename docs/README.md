@@ -25,7 +25,7 @@ edit their sources and regenerate, never the files themselves.
 
 ## Where to start
 
-- New to reportage: start at [the user guide index](guide/README.md).
+- New to reportage: start at [Getting started](guide/getting-started.md) or browse [the user guide index](guide/README.md).
 - Need the exact behavior of a construct or command: start at [the reference index](reference/README.md).
 - Changing reportage itself: start at [the design index](design/README.md) for constraints, and [the reference index](reference/README.md) for the contracts to preserve.
 - An AI agent writing `.repor` files: start at [the AI guide](ai/README.md).

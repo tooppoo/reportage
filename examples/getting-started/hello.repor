@@ -1,0 +1,9 @@
+case "greeting from a file" {
+  write <"message.txt"> "Hello, reportage!\n"
+  $ cat message.txt
+  assert {
+    exit 0
+    stdout text equals "Hello, reportage!\n"
+    stderr empty
+  }
+}

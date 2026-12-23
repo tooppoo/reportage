@@ -5,70 +5,61 @@
 [![codecov](https://codecov.io/gh/tooppoo/reportage/graph/badge.svg?token=qdk2zXMPED)](https://codecov.io/gh/tooppoo/reportage)
 [![CodeQL](https://github.com/tooppoo/reportage/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/tooppoo/reportage/actions/workflows/github-code-scanning/codeql)
 
-`reportage` is an explicit, runtime-agnostic, coverage-aware E2E scenario runner with shell-like actions.
+reportage is an **Evidence First** end-to-end scenario runner. It lets you describe observable behavior at a system boundary through shell actions and explicit expectations on exit codes, stdout, stderr, files and directories. Each concrete case runs in an isolated workspace. Completed runs retain a structured result, captured stdout and stderr, and collected coverage files.
 
-It starts with CLI E2E tests, but the execution model is intentionally built around adapters and PATH shims so that other runtime targets, such as web framework processes, can be supported later.
-
-reportage is inspired by Go's `testscript`, especially its lightweight script-oriented approach to E2E testing. It is not intended to be a compatible implementation. The v0 design focuses on explicit, structured scenarios with shell-like actions, per-case isolation, assertion blocks with checkpoint-based verification, case-local parameterized tests, and coverage-aware command execution through adapters.
+The same scenarios work across language runtimes. Coverage-aware execution is available through PATH shims and runtime-specific adapters that connect existing coverage tools.
 
 ## Status
 
-reportage is in early design. The documents in this repository describe the intended v0 direction and may change as implementation work validates or rejects specific choices.
+reportage is a released v0 tool under active development. The language, CLI and artifact contracts are still evolving. The [latest release](https://github.com/tooppoo/reportage/releases/latest) and this development branch can have different capabilities. The quick start below works with 0.0.10 and 0.0.11. The [Getting started guide](docs/guide/getting-started.md) also covers the evidence and workspace features introduced in 0.0.11.
 
-## Quick Start
+Use `reportage --version` and `reportage references` to find documentation for an installed release. When building from this checkout, follow the references in this checkout.
 
-### homebrew
+## Quick start
 
-```sh
-brew install tooppoo/tap-catalog/reportage
-```
-
-### curl
+Install on Linux or macOS (on Windows, use WSL or Linux-based CI):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/tooppoo/reportage/refs/heads/main/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+reportage --version
 ```
+
+Homebrew users can also run `brew install tooppoo/tap-catalog/reportage`.
+
+Create an empty project directory and save this scenario as `hello.repor`.
+
+<!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
+```reportage
+case "greeting from a file" {
+  write <"message.txt"> "Hello, reportage!\n"
+  $ cat message.txt
+  assert {
+    exit 0
+    stdout text equals "Hello, reportage!\n"
+    stderr empty
+  }
+}
+```
+<!-- END EXAMPLE -->
+
+Run it from that directory:
+
+```sh
+reportage hello.repor
+```
+
+A successful run exits with code 0 and prints the path to its `result.json` manifest on the `Results:` line. Open that file to inspect the recorded assertions and the references to the raw stdout and stderr files. With 0.0.11, the saved bundle can also be checked with `reportage evidence verify`.
+
+Continue with [Getting started](docs/guide/getting-started.md) to try a failing assertion, inspect the evidence bundle and configure a suite.
 
 ## Documentation
 
-- [Philosophy](docs/design/philosophy.md): design principles and scope boundaries.
-- [Syntax](docs/reference/syntax.md): normative v0 syntax grammar, generated from `crates/reportage-core/src/reportage.pest`.
-- [Semantics](docs/reference/semantics.md): entry point for the semantics document set, plus language semantic rules such as value literals, expectations, and assertion evaluation.
-- [Execution Model](docs/reference/execution-model.md): runner execution order, case workspace lifecycle, checkpoints, shell execution, and coverage adapter responsibilities.
-- [Testing](docs/design/testing/README.md): how reportage tests itself, self-testing, Rust integration tests, and Rust unit tests, and how to choose between them.
-- [Why reportage? / Why not reportage?](docs/guide/why-reportage.md): When does `reportage` work well, and when does it not?
-- [Design Principles](docs/design/design-principles.md): thin core, transparent shims, opt-in adapters, and evidence-first boundaries.
-- [v0 Technical Selection](docs/design/v0-technical-selection.md): implementation foundation and links to detailed technical specs.
-- [Configuration](docs/reference/configuration.md): KDL v2 config shape, commands, tests, and validation rules.
-- [Path Matching](docs/reference/path-matching.md): path-like config value rules and test glob semantics.
-- [Artifacts](docs/reference/artifacts.md): default artifact generation and early result layout.
-- [TBD](docs/planning/TBD.md): intentionally deferred features and design topics.
-- [ADR](docs/adr/README.md): historical records of past decisions and rejected alternatives. Not needed to understand current behavior.
+- [Getting started](docs/guide/getting-started.md) — install, write and run your first test, read results and configure a project.
+- [Why reportage? / Why not reportage?](docs/guide/why-reportage.md) — when evidence-oriented E2E scenarios are useful.
+- [Runnable examples](examples/README.md) — tested scenarios illustrating the language.
+- [Reference](docs/reference/README.md) — syntax, semantics, configuration, exit codes, artifacts and shims.
+- [AI guide](docs/ai/README.md) — version-aware reference discovery and validation for AI-authored scenarios.
+- [Design and development](docs/README.md) — design principles, testing, and intentionally deferred topics.
 
-## v0 Direction
-
-The v0 design is intentionally narrow. Items currently in the grammar ([`docs/reference/syntax.md`](docs/reference/syntax.md)):
-
-- POSIX shell execution for `$` steps.
-- Native Windows shell execution is out of scope; use WSL, a devcontainer, or Linux CI on Windows.
-- One test file may contain multiple `case` blocks.
-- Each concrete case runs in an isolated workspace.
-- Registered commands are resolved through PATH shims.
-- Coverage integration belongs to adapters and shims; reportage does not implement a coverage engine.
-
-Planned for v0 but not yet declared in `reportage.pest`:
-
-- `before_each` is optional, at most one per file, and runs before every concrete case.
-- `params` are case-local in v0.
-- Each parameter `variant` expands into a concrete case.
-- `assert ... jq ...` uses external `jq` in v0.
-
-## Non-goals for v0
-
-- No native Windows shell support.
-- No `before_all` or `after_all`.
-- No `after_each` unless a concrete need appears later.
-- No module-scope parameters in v0.
-- No embedded jq engine in v0.
-- No full shell parser or shell rewriting.
-- No hidden fixture namespace such as `@fixture` in v0.
+For a deeper explanation of Evidence First and the limits of what a run establishes, see [Philosophy](docs/design/philosophy.md#observable-evidence-first).

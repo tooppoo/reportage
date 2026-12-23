@@ -27,7 +27,7 @@ The primary field of reportage is the verification of externally observable evid
 
 reportage does not primarily inspect internal program state, model business scenarios as natural-language prose, or automate rich interactive UI behavior. It focuses on evidence that appears at system boundaries: process results, files, generated artifacts, structured output, HTTP responses, logs, and coverage artifacts.
 
-In CLI-first v0, this begins with command execution and process evidence: exit codes, stdout, and stderr. Planned file assertions, jq-based structured output assertions, generated artifact assertions, and future HTTP response assertions extend the same principle rather than introducing a different testing model.
+In CLI-first v0, this covers command execution, exit codes, stdout, stderr, files and directories. Structured output and HTTP responses can be examined through shell commands. Dedicated structured-output and HTTP expectations are deferred topics; the same evidence-first principle applies to them.
 
 Ordinary assertions check what the system under test produced, not the route it took. The assertion DSL therefore has no command invocation contracts such as "`app` was invoked once" or "`app` was called with `--json`". Those describe internal collaboration, and they would fail a scenario whose observable behavior is still correct. Invocation metadata from shims and adapters remains available as evidence for diagnosis and reproduction.
 
@@ -43,16 +43,7 @@ That workflow is already close to a shell script.
 
 reportage starts from this observation. For developer-facing E2E tests, shell-like action syntax is often the most direct way to express a test step. The goal is not to make tests read like prose. The goal is to make executable behavior easy to read, write, review, and run.
 
-```reportage
-case "check json output" {
-  $ mycli check --json
-
-  assert {
-    exit 0
-    stdout jq '.ok == true'
-  }
-}
-```
+The [Getting started scenario](../guide/getting-started.md#write-and-run-a-test) demonstrates this with a file, a shell action and explicit expectations.
 
 ## More than shell scripts
 
@@ -66,15 +57,13 @@ reportage keeps the directness of shell scripts, but adds the missing test struc
 
 - `case` blocks;
 - `before_each` setup;
-- case-local `params` and `variant`s;
-- file heredocs;
+- `write` steps with string and heredoc literals;
 - explicit assertions;
-- jq-based JSON checks;
 - isolated workspaces;
 - PATH-shim based command mediation;
 - adapter-based coverage integration.
 
-Not all of the above are yet declared in `reportage.pest`. See [the generated syntax reference](../reference/syntax.md) for the current v0 grammar.
+See [the generated syntax reference](../reference/syntax.md) for the current grammar and [deferred topics](../planning/TBD.md) for additional design work.
 
 Ordinary filesystem operations should remain ordinary shell operations in v0. If a test needs to create a directory, copy fixture files, move files, or remove temporary files, it can use `$ mkdir`, `$ cp`, `$ mv`, or `$ rm`. reportage should add syntax where the shell is weak as a test format, not duplicate shell commands unnecessarily.
 
@@ -112,15 +101,15 @@ reportage should make Arrange, Act, Assert easy to express:
 - act with `$` shell steps;
 - assert with explicit `assert` statements.
 
-The DSL should not require formal `arrange`, `act`, or `assert` blocks in v0. CLI E2E tests often need repeated act/assert cycles in the same case, such as `init`, assert, then `check`, assert. A strict phase model would make those scenarios more awkward.
+The DSL permits the arrange and act steps to interleave with explicit assertion blocks. CLI E2E tests often need repeated act/assert cycles in the same case, such as `init`, assert, then `check`, assert. A strict phase model would make those scenarios more awkward.
 
 ## Isolation by default
 
 Each concrete case should run in its own workspace.
 
-This includes cases expanded from parameter variants. Files created by `before_each` and files created inside a `case` are both written into that concrete case workspace. They are discarded when the case finishes, unless a debug option preserves them.
+Files created by `before_each` and files created inside a `case` are both written into that concrete case workspace. The runner discards the workspace when the case finishes. [Configured workspace inputs](../reference/configuration.md#workspace) may include explicitly shared symlink targets, which should be treated as read-only by the tests.
 
-The v0 design deliberately avoids shared mutable test state:
+The default workspace lifecycle avoids implicit shared mutable test state:
 
 - no `before_all`;
 - no `after_all`;
@@ -136,11 +125,7 @@ The script syntax should not depend on whether the system under test is written 
 
 Runtime-specific behavior belongs behind adapters and shims.
 
-A reportage script should say:
-
-```reportage
-$ mycli check --json
-```
+A reportage action can invoke a shell command such as `$ mycli check --json`.
 
 It should not need to say whether `mycli` is implemented as:
 
@@ -163,7 +148,7 @@ reportage should provide an execution boundary where coverage tools can be conne
 
 1. the adapter prepares coverage-aware command shims;
 2. reportage runs the E2E script through those shims;
-3. the adapter collects and finalizes coverage artifacts.
+3. the runner retains the raw coverage files that the action produces, with runtime-specific processing handled by the adapter.
 
 The runner orchestrates coverage-aware execution. The adapter and existing ecosystem tools measure coverage.
 
@@ -171,7 +156,7 @@ The runner orchestrates coverage-aware execution. The adapter and existing ecosy
 
 v0 uses PATH shims to mediate command execution.
 
-For each concrete case, reportage creates a case-local `bin` directory, places registered command shims in it, and prepends that directory to `PATH`. `$` steps are then executed by the POSIX shell.
+When commands are registered, reportage creates a case-local `bin` directory, places registered command shims in it, and prepends that directory to `PATH`. `$` steps are then executed by the POSIX shell.
 
 This keeps `$` steps close to real shell scripts while still allowing adapters to intercept registered commands.
 
@@ -185,23 +170,7 @@ This avoids ambiguity between setup steps, shell steps, and verification. Each `
 
 Using a block rather than individual assertion lines makes the grouping and failure aggregation unit visible in the source.
 
-Examples:
-
-```reportage
-assert {
-  exit 0
-}
-
-assert {
-  exit 0
-  stderr empty
-  stdout text contains "created"
-  stdout matches /release [0-9]+\.[0-9]+\.[0-9]+/
-  stdout jq '.ok == true'
-  file exists "CHANGELOG.md"
-  file-count ".rellog/entries/*.kdl" == 0
-}
-```
+See the [runnable assertion examples](../../examples/README.md) and the [language semantics](../reference/semantics.md) for supported expectations.
 
 ## Small syntax before expressive power
 
@@ -211,14 +180,11 @@ For v0, this means:
 
 - case grouping is done by files, not nested `describe` blocks;
 - cases do not nest;
-- `params` are case-local;
-- parameter variants use `variant`, not context-dependent `case` syntax;
-- heredoc file content is raw unless `template` is explicitly requested;
+- text literals are kept distinct from explicitly interpolated literals;
 - ordinary filesystem operations use `$` shell steps instead of dedicated syntax;
-- `jq` assertions depend on external `jq`;
 - native Windows shell execution is out of scope.
 
-Additional features should be introduced only when concrete examples show that the current model is insufficient.
+Additional features should be introduced only when concrete examples show that the current model is insufficient. Parameter declarations and variants remain [deferred design topics](../planning/TBD.md).
 
 ## CLI first, not CLI only
 
