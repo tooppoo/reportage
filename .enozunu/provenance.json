@@ -635,6 +635,27 @@
       }
     },
     {
+      "source_name": "rellog",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/rellog",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "skills/rellog",
+        "resolved_revision": "47f837bcdb52b6f77d8f7b688f7a02e7ded0a0ee"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/rellog",
+      "declared_in": {
+        "type": "local",
+        "path": "./enozunu.kdl",
+        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+      }
+    },
+    {
       "source_name": "claude",
       "kind": "instruction",
       "source": {
@@ -1144,6 +1165,27 @@
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/adr",
+      "declared_in": {
+        "type": "local",
+        "path": "./enozunu.kdl",
+        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+      }
+    },
+    {
+      "source_name": "rellog",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/rellog",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "skills/rellog",
+        "resolved_revision": "47f837bcdb52b6f77d8f7b688f7a02e7ded0a0ee"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/rellog",
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",

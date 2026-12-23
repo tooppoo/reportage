@@ -57,3 +57,6 @@
 - When changing reportage syntax, style, always use the `reportage-syntax-change` skill.
 - When changing behavior of reportage CLI, always use the `reportage-behavior-change` skill.
 - When about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them), always use the `adr` skill.
+- When completing a change whose intent or outcome should be preserved for future releases, always use the `rellog` skill.
+- When reviewing, revising, or tracing existing change records, always use the `rellog` skill.
+- When selecting changes for a release, drafting or reviewing release notes, or preparing, amending, or checking the readiness of a release, always use the `rellog` skill.

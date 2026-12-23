@@ -32,6 +32,14 @@
         "value": "main"
       },
       "resolved_revision": "f0258c3258ba6f79eed6d78fc1ad266445feff79"
+    },
+    {
+      "url": "https://github.com/tooppoo/rellog",
+      "selector": {
+        "type": "branch",
+        "value": "main"
+      },
+      "resolved_revision": "47f837bcdb52b6f77d8f7b688f7a02e7ded0a0ee"
     }
   ]
 }
