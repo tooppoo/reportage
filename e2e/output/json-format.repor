@@ -13,7 +13,7 @@ case "--format=json reports schemaVersion and a passed status for a passing scri
 
   assert {
     exit 0
-    stdout text contains "\"schemaVersion\": 2"
+    stdout text contains "\"schemaVersion\": 3"
     stdout text contains "\"status\": \"passed\""
   }
 }

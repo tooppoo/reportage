@@ -22,7 +22,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "failed",
   "summary": {
     "actions": 1,
@@ -80,6 +80,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "greets wrong",
       "path": "assertion_failure.repor",
       "status": "failed",

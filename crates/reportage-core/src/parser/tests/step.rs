@@ -1,8 +1,8 @@
 use super::*;
 use crate::diagnostic::DiagnosticCode;
 use crate::model::{
-    RuntimeEvidenceSource, SideEffectingStep, Step, TextLiteral, TextValueExpression,
-    WorkspacePathError,
+    ProcessEvidence, RuntimeEvidenceSource, SideEffectingStep, Step, TextLiteral,
+    TextValueExpression, WorkspacePathError,
 };
 use rstest::rstest;
 
@@ -524,4 +524,33 @@ fn before_each_write_step_absolute_path_is_rejected() {
     let err = parse(&src).unwrap_err();
     assert!(matches!(err, ParseError::InvalidWorkspacePath { .. }));
     assert_eq!(err.code().as_str(), "semantic.workspace_path.absolute");
+}
+
+/// A checkpoint ends at the next action and at the end of its phase, so evidence ignored at one
+/// checkpoint may be asserted at another.
+#[test]
+fn an_ignore_entry_is_checked_only_against_its_own_checkpoint() {
+    let src = "before_each {\n  $ printf setup\n  assert { ignore stdout reason \"setup output\" }\n}\n\ncase \"c\" {\n  $ printf one\n  assert {\n    exit 0\n    ignore stdout reason \"first\"\n  }\n  $ printf two\n  assert { stdout text equals \"two\" }\n}\n";
+    let script = parse_script(src).unwrap();
+    let Step::AssertionBlock(block) = &script.cases[0].steps[1] else {
+        panic!("the first case body assertion block must parse as an assertion block");
+    };
+    assert_eq!(block.ignores()[0].evidence, ProcessEvidence::Stdout);
+    assert_eq!(block.ignores()[0].reason, "first");
+}
+
+#[test]
+fn ignoring_what_a_nested_negation_compares_is_rejected() {
+    let src = "case \"c\" {\n  $ printf out\n  assert {\n    ignore stdout reason \"x\"\n    not {\n      stdout empty\n    }\n  }\n}\n";
+    let err = parse_script(src).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            ParseError::IgnoredEvidenceAsserted {
+                evidence: "stdout",
+                ..
+            }
+        ),
+        "{err:?}"
+    );
 }

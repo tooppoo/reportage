@@ -18,7 +18,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2,
+      "const": 3,
       "description": "Version of this external JSON contract. Distinct from the reportage CLI/crate version (see `tool.version`)."
     },
     "tool": { "$ref": "#/$defs/Tool" },
@@ -155,7 +155,7 @@
     "Test": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "path", "status", "actions", "assertions"],
+      "required": ["id", "name", "path", "status", "actions", "assertions", "ignores"],
       "properties": {
         "id": { "type": "string", "description": "Document-local id (e.g. 'test-1')." },
         "name": { "type": "string" },
@@ -168,6 +168,11 @@
         "assertions": {
           "type": "array",
           "items": { "$ref": "#/$defs/Assertion" }
+        },
+        "ignores": {
+          "type": "array",
+          "description": "The `ignore` entries of the case's evaluated assertion blocks, in execution order. An ignore entry declares that a checkpoint's process evidence is left unasserted on purpose: it is never evaluated and asserts nothing.",
+          "items": { "$ref": "#/$defs/Ignore" }
         }
       }
     },
@@ -237,6 +242,18 @@
           "type": "array",
           "items": { "type": "string" }
         }
+      }
+    },
+    "Ignore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "step", "checkpoint", "subject", "reason"],
+      "properties": {
+        "id": { "type": "string", "description": "Document-local id (e.g. 'ignore-1')." },
+        "step": { "$ref": "#/$defs/StepOrigin" },
+        "checkpoint": { "type": "string", "description": "The action id (e.g. 'action-2') whose result the entry names. Never 'initial': an ignore entry needs an action, exactly as a process expectation does." },
+        "subject": { "type": "string", "enum": ["stdout", "stderr", "exit"], "description": "The process evidence left unasserted." },
+        "reason": { "type": "string", "description": "Why the evidence is not asserted, as the script wrote it." }
       }
     },
     "Assertion": {

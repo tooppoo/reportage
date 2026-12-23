@@ -27,7 +27,7 @@ use crate::result::{
 
 /// Version of the canonical artifact result contract (`spec/artifacts/run-result/schema.json`).
 /// Distinct from the `--format=json` stdout contract's own `schemaVersion` (`spec/output/json-report/schema.json`) and from the reportage CLI/crate version.
-pub const RUN_RESULT_SCHEMA_VERSION: u32 = 3;
+pub const RUN_RESULT_SCHEMA_VERSION: u32 = 4;
 
 /// Projects a [`StepOrigin`] into the external contract's `step` object.
 ///
@@ -326,6 +326,19 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         }
     }
 
+    let mut ignores = Vec::new();
+    for block in &case.assertion_blocks {
+        for ignore in &block.ignores {
+            ignores.push(json!({
+                "id": format!("ignore-{}", ignores.len() + 1),
+                "step": step_json(block.origin),
+                "checkpoint": checkpoint_id(block.checkpoint_action_index),
+                "subject": ignore.evidence.keyword(),
+                "reason": ignore.reason,
+            }));
+        }
+    }
+
     json!({
         "id": id,
         "name": case.name,
@@ -334,6 +347,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         "status": status,
         "actions": actions,
         "assertions": assertions,
+        "ignores": ignores,
     })
 }
 
@@ -487,6 +501,14 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// The `checkpoint` of a record: the action whose result it verifies, or `initial`.
+fn checkpoint_id(checkpoint_action_index: Option<usize>) -> String {
+    match checkpoint_action_index {
+        Some(idx) => action_id(idx),
+        None => "initial".to_string(),
+    }
+}
+
 fn assertion_json(
     test_id: &str,
     assertion_id: &str,
@@ -495,10 +517,7 @@ fn assertion_json(
     expectation: &ExpectationResult,
     diagnostics: &mut DiagnosticsBuilder,
 ) -> Value {
-    let checkpoint = match checkpoint_action_index {
-        Some(idx) => action_id(idx),
-        None => "initial".to_string(),
-    };
+    let checkpoint = checkpoint_id(checkpoint_action_index);
 
     let mut value = json!({
         "id": assertion_id,

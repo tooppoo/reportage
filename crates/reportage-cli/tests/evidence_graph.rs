@@ -186,19 +186,19 @@ fn a_directory_without_a_usable_manifest_is_refused() {
     assert!(refusal(&inspect(dir.path(), &[])).contains("cannot read the run manifest"));
 
     for (content, reason) in [
-        ("{\"schemaVersion\": 3, ", "not valid JSON"),
+        ("{\"schemaVersion\": 4, ", "not valid JSON"),
         ("[]", "no usable schemaVersion"),
         (
-            "{\"schemaVersion\": 2}",
-            "has schemaVersion 2; this reportage supports only 3",
+            "{\"schemaVersion\": 3}",
+            "has schemaVersion 3; this reportage supports only 4",
+        ),
+        (
+            "{\"schemaVersion\": 5}",
+            "has schemaVersion 5; this reportage supports only 4",
         ),
         (
             "{\"schemaVersion\": 4}",
-            "has schemaVersion 4; this reportage supports only 3",
-        ),
-        (
-            "{\"schemaVersion\": 3}",
-            "violates the schemaVersion 3 contract",
+            "violates the schemaVersion 4 contract",
         ),
     ] {
         std::fs::write(&manifest, content).unwrap();

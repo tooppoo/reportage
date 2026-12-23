@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::diagnostic::{DiagnosticCode, DiagnosticLocation};
-use crate::model::{LogicalOperator, Script};
+use crate::model::{LogicalOperator, ProcessEvidence, Script};
 use crate::shim_event::ShimInvocationEvent;
 
 /// The captured output of a single `$` action step.
@@ -495,6 +495,15 @@ pub struct AssertionBlockResult {
     /// (`exit`/`stdout`/`stderr`) — see `execute_steps`'s "uses a process expectation
     /// ... but no '$' action has run yet" check.
     pub checkpoint_action_index: Option<usize>,
+    /// The block's `ignore` entries, in source order. They are recorded, never evaluated.
+    pub ignores: Vec<IgnoreRecord>,
+}
+
+/// An `ignore` entry of an evaluated assertion block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IgnoreRecord {
+    pub evidence: ProcessEvidence,
+    pub reason: String,
 }
 
 impl AssertionBlockResult {

@@ -22,7 +22,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "failed",
   "summary": {
     "actions": 2,
@@ -100,6 +100,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "text equals matches inline expected text",
       "path": "text_equals.repor",
       "status": "passed",
@@ -203,6 +204,7 @@
         }
       ],
       "id": "test-2",
+      "ignores": [],
       "name": "text equals records a bounded mismatch",
       "path": "text_equals.repor",
       "status": "failed",

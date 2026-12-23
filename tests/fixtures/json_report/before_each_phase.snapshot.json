@@ -2,7 +2,7 @@
   "artifactRoot": "<ARTIFACT_ROOT>",
   "diagnostics": [],
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 2,
@@ -123,6 +123,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "acts after the setup action",
       "path": "before_each_phase.repor",
       "status": "passed"

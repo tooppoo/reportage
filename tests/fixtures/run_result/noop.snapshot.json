@@ -5,7 +5,7 @@
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 0,

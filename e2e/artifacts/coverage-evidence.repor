@@ -146,7 +146,7 @@ case "--format=json keeps coverage references in result.json only" {
 
   assert {
     exit 0
-    stdout text contains "\"schemaVersion\": 2"
+    stdout text contains "\"schemaVersion\": 3"
     not {
       stdout text contains "coverage/run.profraw"
     }

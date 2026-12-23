@@ -38,7 +38,7 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "failed",
   "summary": {
     "actions": 3,
@@ -117,6 +117,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "bytes equals matches a workspace expected file",
       "path": "contents_equals.repor",
       "status": "passed",
@@ -246,6 +247,7 @@
         }
       ],
       "id": "test-2",
+      "ignores": [],
       "name": "bytes equals records a bounded mismatch",
       "path": "contents_equals.repor",
       "status": "failed",
@@ -347,6 +349,7 @@
         }
       ],
       "id": "test-3",
+      "ignores": [],
       "name": "bytes equals records an unread actual side",
       "path": "contents_equals.repor",
       "status": "failed",

@@ -2,7 +2,7 @@
   "artifactRoot": "<ARTIFACT_ROOT>",
   "diagnostics": [],
   "processExitCode": 0,
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "status": "passed",
   "summary": {
     "actions": 1,
@@ -71,6 +71,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "greets",
       "path": "passed.repor",
       "status": "passed"

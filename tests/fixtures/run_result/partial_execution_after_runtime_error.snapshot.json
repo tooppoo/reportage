@@ -22,7 +22,7 @@
   ],
   "noop": false,
   "processExitCode": 3,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "error",
   "summary": {
     "actions": 1,
@@ -93,6 +93,7 @@
         }
       ],
       "id": "test-1",
+      "ignores": [],
       "name": "one action runs before a later runtime error",
       "path": "partial_execution_after_runtime_error.repor",
       "status": "error",
