@@ -194,6 +194,10 @@ pub enum DiagnosticCode {
     SemanticBindingTypeMismatch,
     StepBindingNonUtf8,
     StepBindingNotSingleLine,
+    /// An `ignore` entry names evidence that an expectation of the same checkpoint compares.
+    SemanticIgnoreAsserted,
+    /// The same evidence is ignored twice at one checkpoint.
+    SemanticIgnoreDuplicate,
 }
 
 impl DiagnosticCode {
@@ -280,6 +284,8 @@ impl DiagnosticCode {
         Self::SemanticBindingTypeMismatch,
         Self::StepBindingNonUtf8,
         Self::StepBindingNotSingleLine,
+        Self::SemanticIgnoreAsserted,
+        Self::SemanticIgnoreDuplicate,
     ];
 
     /// The stable external string representation of this code.
@@ -399,6 +405,8 @@ impl DiagnosticCode {
             Self::SemanticBindingTypeMismatch => "semantic.binding.type_mismatch",
             Self::StepBindingNonUtf8 => "step.binding.non_utf8",
             Self::StepBindingNotSingleLine => "step.binding.not_single_line",
+            Self::SemanticIgnoreAsserted => "semantic.ignore.asserted",
+            Self::SemanticIgnoreDuplicate => "semantic.ignore.duplicate",
         }
     }
 }

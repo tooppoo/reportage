@@ -1,0 +1,10 @@
+# An ignore entry belongs to the assertion block itself, never to a not / all / any block.
+case "ignore inside a composition" {
+  $ printf 'out\n'
+  assert {
+    exit 0
+    all {
+      ignore stdout reason "not under test"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# An ignore entry must give a reason.
+case "ignore without a reason" {
+  $ printf 'out\n'
+  assert {
+    exit 0
+    ignore stdout
+  }
+}

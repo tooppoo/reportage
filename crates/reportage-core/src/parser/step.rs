@@ -6,10 +6,10 @@ use super::text_expression::{
 use super::{ParseError, Rule};
 use crate::model::{
     ActionStep, BeforeEach, BeforeEachError, BindingDeclaration, Case, Expectation, FileMode,
-    LocatedSpan, RepresentationExpectation, RuntimeEvidenceSource, SideEffectingStep, Step,
-    TextValueExpression, WorkspacePath, WriteFileStep,
+    LocatedSpan, ProcessEvidence, RepresentationExpectation, RuntimeEvidenceSource,
+    SideEffectingStep, Step, TextValueExpression, WorkspacePath, WriteFileStep,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// The `write` step's content position: the same `TextValueExpression` model,
 /// grammar, and parser in a case body and in `before_each`. The two differ only
@@ -46,6 +46,7 @@ pub(super) fn parse_before_each_block(
     }
 
     validate_bindings(&steps, &BindingScope::empty())?;
+    validate_ignores(&steps)?;
     BeforeEach::new(steps).map_err(|BeforeEachError::Empty| ParseError::EmptyBeforeEach { line })
 }
 
@@ -104,8 +105,12 @@ pub(super) fn parse_case_block(
         match pair.as_rule() {
             Rule::action_step => steps.push(parse_action_step(pair)?),
             Rule::assertion_block => {
-                has_assertion_block = true;
-                steps.push(parse_assertion_block(pair)?);
+                let step = parse_assertion_block(pair)?;
+                // A block of only `ignore` entries asserts nothing, so it does not count.
+                if let Step::AssertionBlock(block) = &step {
+                    has_assertion_block |= !block.expectations().is_empty();
+                }
+                steps.push(step);
             }
             Rule::write_step_string | Rule::write_step_heredoc => {
                 steps.push(Step::SideEffect(parse_write_step(pair)?))
@@ -128,7 +133,52 @@ pub(super) fn parse_case_block(
     }
 
     validate_bindings(&steps, scope)?;
+    validate_ignores(&steps)?;
     Ok(Case { name, steps })
+}
+
+/// Rejects an `ignore` entry that contradicts the checkpoint it is written at: evidence that an
+/// expectation of the same checkpoint compares, or evidence already ignored there. A checkpoint
+/// lasts from one action to the next within one phase, so every assertion block in between
+/// shares it, before or after the `ignore`.
+fn validate_ignores(steps: &[Step]) -> Result<(), ParseError> {
+    let checkpoints = steps.split(|step| matches!(step, Step::Action(_)));
+    for checkpoint in checkpoints {
+        let blocks = checkpoint.iter().filter_map(|step| match step {
+            Step::AssertionBlock(block) => Some(block),
+            _ => None,
+        });
+        let mut ignored: HashMap<ProcessEvidence, LocatedSpan> = HashMap::new();
+        let mut compared: HashSet<ProcessEvidence> = HashSet::new();
+        for block in blocks {
+            for ignore in block.ignores() {
+                if ignored.insert(ignore.evidence, ignore.span).is_some() {
+                    return Err(ParseError::DuplicateIgnore {
+                        evidence: ignore.evidence.keyword(),
+                        span: ignore.span,
+                    });
+                }
+            }
+            compared.extend(
+                block
+                    .expectations()
+                    .iter()
+                    .flat_map(Expectation::compared_process_evidence),
+            );
+        }
+        let mut contradicted: Vec<_> = ignored
+            .into_iter()
+            .filter(|(evidence, _)| compared.contains(evidence))
+            .collect();
+        contradicted.sort_by_key(|(_, span)| span.start);
+        if let Some((evidence, span)) = contradicted.into_iter().next() {
+            return Err(ParseError::IgnoredEvidenceAsserted {
+                evidence: evidence.keyword(),
+                span,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Validates one step sequence's binding flow in source order, starting from

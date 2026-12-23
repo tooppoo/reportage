@@ -1,4 +1,6 @@
-use super::literal::{RequiredKind, parse_file_contents_reference, parse_value_literal};
+use super::literal::{
+    RequiredKind, extract_string_inner, parse_file_contents_reference, parse_value_literal,
+};
 use super::step::valid_binding_identifier;
 use super::text_expression::{
     parse_heredoc_text_value_expression, parse_inline_text_value_expression,
@@ -6,9 +8,9 @@ use super::text_expression::{
 use super::{ParseError, Rule};
 use crate::model::{
     AssertionBlock, BytesOperation, DirExpectation, DirMatcher, ExitExpectation, Expectation,
-    FileExpectation, FileMatcher, LocatedSpan, LogicalExpectation, LogicalOperator,
-    OutputExpectation, OutputMatcher, RepresentationExpectation, RepresentedExpectation, Step,
-    Subject, TextOperation,
+    FileExpectation, FileMatcher, IgnoreEntry, LocatedSpan, LogicalExpectation, LogicalOperator,
+    OutputExpectation, OutputMatcher, ProcessEvidence, RepresentationExpectation,
+    RepresentedExpectation, Step, Subject, TextOperation,
 };
 
 /// Names of the expected-value positions that take a wrong-kind literal
@@ -45,16 +47,49 @@ pub(super) fn parse_assertion_block(pair: pest::iterators::Pair<Rule>) -> Result
         .next()
         .expect("assertion_block must have body");
 
-    let expectations = parse_expectation_body(body)?;
+    let mut expectations = Vec::new();
+    let mut ignores = Vec::new();
+    // single_assert_entry holds one entry; multi_assert_entries promotes each line's entry.
+    for entry in body.into_inner() {
+        match entry.as_rule() {
+            Rule::expectation => expectations.push(parse_expectation(entry)?),
+            Rule::heredoc_expectation => expectations.push(parse_heredoc_expectation(entry)?),
+            Rule::ignore_entry => ignores.push(parse_ignore_entry(entry)),
+            rule => unreachable!("unexpected rule in assertion block body: {rule:?}"),
+        }
+    }
 
-    let block = AssertionBlock::new(expectations)
-        .expect("grammar guarantees at least one expectation in assertion block");
+    let block = AssertionBlock::with_ignores(expectations, ignores)
+        .expect("grammar guarantees at least one entry in assertion block");
     Ok(Step::AssertionBlock(block))
 }
 
-/// Parses the shared body form used by both `assert { ... }` and `not` / `all` / `any` composition blocks: a single expectation on one line, one or more expectations each on their own line, or (composition blocks only) zero expectations.
-///
-/// `assert { ... }`'s grammar never actually produces `empty_composition_body` (its body form requires at least one expectation), so this is dead code for that caller; it exists purely so both callers can share one function.
+fn parse_ignore_entry(pair: pest::iterators::Pair<Rule>) -> IgnoreEntry {
+    // ignore_entry = { "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ ~ quoted_string }
+    let (line, column) = pair.line_col();
+    let range = pair.as_span();
+    let span = LocatedSpan {
+        start: range.start(),
+        end: range.end(),
+        line,
+        column,
+    };
+    let mut inner = pair.into_inner();
+    let evidence = match inner.next().expect("ignore_entry names evidence").as_str() {
+        "stdout" => ProcessEvidence::Stdout,
+        "stderr" => ProcessEvidence::Stderr,
+        "exit" => ProcessEvidence::Exit,
+        other => unreachable!("grammar admits no other ignored evidence: {other}"),
+    };
+    let reason = extract_string_inner(inner.next().expect("ignore_entry has a reason"));
+    IgnoreEntry {
+        evidence,
+        reason,
+        span,
+    }
+}
+
+/// Parses the body of a `not` / `all` / `any` composition block: a single expectation on one line, one or more expectations each on their own line, or zero expectations.
 fn parse_expectation_body(
     body: pest::iterators::Pair<Rule>,
 ) -> Result<Vec<Expectation>, ParseError> {

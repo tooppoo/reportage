@@ -207,6 +207,13 @@ struct SnapshotSpan {
 }
 
 #[derive(Serialize)]
+struct SnapshotIgnore<'a> {
+    evidence: &'static str,
+    reason: &'a str,
+    span: SnapshotSpan,
+}
+
+#[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum SnapshotStep<'a> {
     Action {
@@ -214,6 +221,9 @@ enum SnapshotStep<'a> {
     },
     AssertionBlock {
         expectations: Vec<SnapshotExpectation<'a>>,
+        /// Omitted when empty, which keeps every snapshot from before `ignore` byte-identical.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        ignores: Vec<SnapshotIgnore<'a>>,
     },
     WriteFile {
         path: &'a str,
@@ -243,6 +253,18 @@ impl<'a> From<&'a Step> for SnapshotStep<'a> {
                     .expectations()
                     .iter()
                     .map(SnapshotExpectation::from)
+                    .collect(),
+                ignores: block
+                    .ignores()
+                    .iter()
+                    .map(|ignore| SnapshotIgnore {
+                        evidence: ignore.evidence.keyword(),
+                        reason: &ignore.reason,
+                        span: SnapshotSpan {
+                            start: ignore.span.start,
+                            end: ignore.span.end,
+                        },
+                    })
                     .collect(),
             },
             Step::SideEffect(side_effect) => Self::from(side_effect),
@@ -751,7 +773,11 @@ fn invalid_syntax_fixtures_are_rejected() {
             // A `before_each` assertion verifies setup and never counts toward
             // a case body's own assertion requirement, so both shapes reach the
             // same diagnostic.
-            "case_without_assertion_block" | "before_each_only_assertion_block" => {
+            // An `ignore` entry asserts nothing, so a block of only ignores
+            // does not satisfy the requirement either.
+            "case_without_assertion_block"
+            | "before_each_only_assertion_block"
+            | "case_with_only_ignore_block" => {
                 assert!(matches!(err, ParseError::MissingAssertionBlock { .. }));
                 assert_eq!(err.code().as_str(), "parse.missing_assertion_block");
             }
@@ -955,7 +981,7 @@ fn invalid_syntax_fixtures_are_rejected() {
 }
 
 #[test]
-fn semantic_invalid_binding_fixtures_parse_grammar_but_fail_construction_validation() {
+fn semantic_invalid_fixtures_parse_grammar_but_fail_construction_validation() {
     // A binding reference inside an interpolated literal is validated by the
     // same scope walk as a direct `&name` reference, so the two forms share
     // these diagnostics. See #71.
@@ -999,6 +1025,9 @@ fn semantic_invalid_binding_fixtures_parse_grammar_but_fail_construction_validat
             "case_body_binding_requires_case_body_action",
             "semantic.binding.requires_action",
         ),
+        ("ignore_asserted_evidence", "semantic.ignore.asserted"),
+        ("ignore_asserted_in_later_block", "semantic.ignore.asserted"),
+        ("ignore_duplicate", "semantic.ignore.duplicate"),
         (
             "interpolated_text_invalid_identifier",
             "semantic.binding.invalid_identifier",

@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "a command whose progress output is outside the specification",
+      "span": {
+        "start": 0,
+        "end": 240
+      },
+      "steps": [
+        {
+          "kind": "action",
+          "command": "printf 'built\\n'; printf 'progress\\n' >&2"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [
+            {
+              "kind": "exit",
+              "expected": 0
+            },
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
+                "value": {
+                  "kind": "quoted",
+                  "value": "built\n"
+                }
+              }
+            }
+          ],
+          "ignores": [
+            {
+              "evidence": "stderr",
+              "reason": "the build prints progress to stderr",
+              "span": {
+                "start": 175,
+                "end": 233
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

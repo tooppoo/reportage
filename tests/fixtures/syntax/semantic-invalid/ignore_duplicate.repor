@@ -1,0 +1,10 @@
+case "stderr is ignored twice at the same checkpoint" {
+  $ printf 'out\n'
+  assert {
+    stdout text equals "out\n"
+    ignore stderr reason "progress output"
+  }
+  assert {
+    ignore stderr reason "progress output, again"
+  }
+}

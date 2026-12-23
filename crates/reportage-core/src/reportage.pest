@@ -264,9 +264,25 @@ evidence_source    = { "stdout_line" | "stderr_line" | "stdout" | "stderr" }
 
 assertion_block = {
     "assert" ~ ws* ~ "{"
-    ~ (single_assert | multi_assert)
+    ~ (single_assert_entry | multi_assert_entries)
     ~ ws* ~ "}"
 }
+
+// An assertion block's own body: the composition bodies below plus
+// `ignore_entry`, which only an assertion block may hold. A `not` / `all` /
+// `any` block reuses single_assert / multi_assert, so an `ignore` there is a
+// syntax error. Accepts the same shapes as single_assert / multi_assert.
+single_assert_entry  = { ws* ~ (ignore_entry | expectation) ~ ws* }
+multi_assert_entries = { trail ~ comment_line* ~ assert_entry_line ~ (comment_line | assert_entry_line)* ~ ws* }
+assert_entry_line    = _{ ws* ~ ignore_entry ~ trail | assertion_or_heredoc_line }
+
+// `ignore <evidence> reason "<text>"` declares that the checkpoint's process
+// evidence is left unasserted on purpose. It is not an expectation: it is
+// never evaluated and does not count as asserting the evidence. The reason is
+// a plain string literal, so it can never hold captured output.
+// See docs/reference/semantics.md — Ignore entry.
+ignore_entry     = { "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ ~ quoted_string }
+ignored_evidence = { "stdout" | "stderr" | "exit" }
 
 // Single-line form: assert { exit 0 } or assert {exit 0}
 // Accepts exactly one expectation; rejects both empty and multiple expectations.

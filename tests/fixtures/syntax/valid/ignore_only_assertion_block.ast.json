@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "a setup command whose output is irrelevant",
+      "span": {
+        "start": 0,
+        "end": 222
+      },
+      "steps": [
+        {
+          "kind": "action",
+          "command": "printf 'setup\\n'"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [],
+          "ignores": [
+            {
+              "evidence": "stdout",
+              "reason": "setup output is not under test",
+              "span": {
+                "start": 84,
+                "end": 137
+              }
+            }
+          ]
+        },
+        {
+          "kind": "action",
+          "command": "printf 'ready\\n'"
+        },
+        {
+          "kind": "assertion_block",
+          "expectations": [
+            {
+              "kind": "exit",
+              "expected": 0
+            },
+            {
+              "kind": "represented",
+              "subject": {
+                "kind": "stdout"
+              },
+              "representation": "text",
+              "operation": {
+                "kind": "equals",
+                "value": {
+                  "kind": "quoted",
+                  "value": "ready\n"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

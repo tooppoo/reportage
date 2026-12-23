@@ -679,13 +679,44 @@ pub struct ActionStep {
 #[derive(Debug)]
 pub struct AssertionBlock {
     expectations: Vec<Expectation>,
+    ignores: Vec<IgnoreEntry>,
 }
 
 /// Error returned when constructing an `AssertionBlock` with invalid content.
 #[derive(Debug, PartialEq)]
 pub enum AssertionBlockError {
-    /// An assertion block must contain at least one expectation.
+    /// An assertion block must contain at least one expectation or ignore entry.
     Empty,
+}
+
+/// Process evidence of the checkpoint's last action, as an `ignore` entry names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ProcessEvidence {
+    Stdout,
+    Stderr,
+    Exit,
+}
+
+impl ProcessEvidence {
+    /// The keyword the script writes for this evidence.
+    pub const fn keyword(self) -> &'static str {
+        match self {
+            ProcessEvidence::Stdout => "stdout",
+            ProcessEvidence::Stderr => "stderr",
+            ProcessEvidence::Exit => "exit",
+        }
+    }
+}
+
+/// `ignore <evidence> reason "<text>"` in an assertion block: the checkpoint's `evidence` is left
+/// unasserted on purpose. It is never evaluated and does not assert the evidence.
+/// See docs/reference/semantics.md — Ignore entry.
+#[derive(Debug)]
+pub struct IgnoreEntry {
+    pub evidence: ProcessEvidence,
+    pub reason: String,
+    /// Locates the `ignore` keyword.
+    pub span: LocatedSpan,
 }
 
 impl AssertionBlock {
@@ -693,14 +724,30 @@ impl AssertionBlock {
     ///
     /// An empty block (`assert { }`) is always a script error.
     pub fn new(expectations: Vec<Expectation>) -> Result<Self, AssertionBlockError> {
-        if expectations.is_empty() {
+        Self::with_ignores(expectations, Vec::new())
+    }
+
+    /// Construct an `AssertionBlock` that may also hold ignore entries. It must hold at least one
+    /// entry of either kind.
+    pub fn with_ignores(
+        expectations: Vec<Expectation>,
+        ignores: Vec<IgnoreEntry>,
+    ) -> Result<Self, AssertionBlockError> {
+        if expectations.is_empty() && ignores.is_empty() {
             return Err(AssertionBlockError::Empty);
         }
-        Ok(Self { expectations })
+        Ok(Self {
+            expectations,
+            ignores,
+        })
     }
 
     pub fn expectations(&self) -> &[Expectation] {
         &self.expectations
+    }
+
+    pub fn ignores(&self) -> &[IgnoreEntry] {
+        &self.ignores
     }
 }
 
@@ -737,6 +784,30 @@ impl Expectation {
     /// `LastActionResult`, `Stdout`, and `Stderr` are only available after a `$` action has run.
     ///
     /// For a logical composition, this is the requirement of whichever (possibly nested) child needs a preceding `$` action — covering `LastActionResult`, `Stdout`, and `Stderr` alike, not just exit code — so a composition wrapping any process expectation is still rejected at the initial checkpoint the same way a bare process expectation is.
+    /// The process evidence this expectation, or any expectation nested in it, compares.
+    pub fn compared_process_evidence(&self) -> Vec<ProcessEvidence> {
+        match self {
+            Expectation::Represented(represented) => match represented.subject {
+                Subject::Stdout => vec![ProcessEvidence::Stdout],
+                Subject::Stderr => vec![ProcessEvidence::Stderr],
+                Subject::File(_) => vec![],
+            },
+            Expectation::Exit(_) => vec![ProcessEvidence::Exit],
+            Expectation::Stdout(_) => vec![ProcessEvidence::Stdout],
+            Expectation::Stderr(_) => vec![ProcessEvidence::Stderr],
+            Expectation::Jq(j) => match j.source {
+                OutputSource::Stdout => vec![ProcessEvidence::Stdout],
+                OutputSource::Stderr => vec![ProcessEvidence::Stderr],
+            },
+            Expectation::File(_) | Expectation::Dir(_) | Expectation::FileCount(_) => vec![],
+            Expectation::Logical(l) => l
+                .children()
+                .iter()
+                .flat_map(Expectation::compared_process_evidence)
+                .collect(),
+        }
+    }
+
     pub fn required_evidence(&self) -> EvidenceRequirement {
         match self {
             Expectation::Represented(represented) => match represented.subject {

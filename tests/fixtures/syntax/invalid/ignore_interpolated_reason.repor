@@ -1,0 +1,9 @@
+# A reason is a plain string literal, so it can never hold captured output.
+case "ignore with an interpolated reason" {
+  $ printf 'out\n'
+  let out <- stdout
+  assert {
+    exit 0
+    ignore stdout reason &"printed &{out}"
+  }
+}

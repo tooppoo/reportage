@@ -1,0 +1,8 @@
+# An ignore entry asserts nothing, so a case whose only assertion block holds ignores has no assertion.
+case "only ignores" {
+  $ printf 'out\n'
+  assert {
+    ignore stdout reason "not under test"
+    ignore exit reason "not under test"
+  }
+}
