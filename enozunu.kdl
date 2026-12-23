@@ -25,6 +25,13 @@ enozunu config-version=1 {
           path "ai/skills/adr"
         }
       }
+      skill "rellog" {
+        git {
+          url "https://github.com/tooppoo/rellog"
+          branch "main"
+          path "skills/rellog"
+        }
+      }
     }
   }
 
@@ -38,6 +45,11 @@ enozunu config-version=1 {
       }
       use-skills "adr" {
         when "about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them)"
+      }
+      use-skills "rellog" {
+        when "completing a change whose intent or outcome should be preserved for future releases"
+        when "reviewing, revising, or tracing existing change records"
+        when "selecting changes for a release, drafting or reviewing release notes, or preparing, amending, or checking the readiness of a release"
       }
     }
     codex {
