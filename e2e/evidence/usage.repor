@@ -348,7 +348,7 @@ case "help leads from evidence to evidence usage" {
   $ reportage evidence --help
   assert {
     exit 0
-    stdout text contains "usage  Print which observations of a saved run its expectations verified"
+    stdout text contains "usage   Print which observations of a saved run its expectations verified"
   }
 
   $ reportage evidence usage --help

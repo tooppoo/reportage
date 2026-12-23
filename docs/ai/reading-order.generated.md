@@ -119,6 +119,13 @@ This is the recommended reading order for AI agents authoring, editing, or revie
 - Role: How to find observations of a saved run that no expectation verified, with `reportage evidence usage`
 - Note: Reads a finished run's result.json without rerunning anything. A finding is material for review, not an error.
 
+## Evidence verification output contract
+
+- Link: [Evidence verification output contract](../../spec/output/evidence-verify/README.md)
+- Path: `spec/output/evidence-verify/README.md`
+- Role: How to verify the internal integrity of a saved canonical evidence bundle with reportage evidence verify
+- Note: Reads the manifest and referenced raw evidence without executing or writing anything.
+
 ## AI generation rules
 
 - Link: [AI generation rules](generation-rules.md)

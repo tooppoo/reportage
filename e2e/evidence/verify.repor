@@ -1,0 +1,69 @@
+case "evidence verify checks a moved failed run independently of its outcome" {
+  write <"inner.repor"> ```
+    case "inner fail" {
+      $ echo hello
+      assert {
+        exit 1
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id verify-fail inner.repor
+  assert {
+    exit 1
+  }
+
+  $ mv .reportage/runs/verify-fail moved && rm -r .reportage && rm inner.repor && rm moved/test-1/timeline.json
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence verify moved
+  assert {
+    exit 0
+    stderr empty
+    stdout text contains "\"schemaVersion\": 1"
+    stdout text contains "\"status\": \"verified\""
+  }
+
+  $ printf 'HELLO\n' > moved/test-1/action-1/stdout.bin
+  $ reportage evidence verify moved --format json
+  assert {
+    exit 2
+    stdout empty
+    stderr text contains "\"status\": \"inconsistent\""
+    stderr text contains "\"reason\": \"digest_mismatch\""
+    not {
+      stderr text contains "HELLO"
+    }
+  }
+
+  $ find . -type f | LC_ALL=C sort
+  assert {
+    exit 0
+    stdout text equals ```
+      ./moved/result.json
+      ./moved/test-1/action-1/stderr.bin
+      ./moved/test-1/action-1/stdout.bin
+      ```
+  }
+}
+
+case "evidence verify help advertises its read-only contract" {
+  $ reportage evidence verify --help
+  assert {
+    exit 0
+    stdout text contains "<RUN_DIRECTORY>"
+    stdout text contains "without executing or writing"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+
+  $ reportage evidence verify
+  assert {
+    exit 4
+    stdout empty
+    stderr text contains "<RUN_DIRECTORY>"
+  }
+}

@@ -26,6 +26,7 @@ Documents here are either generated from an executable source, mechanically chec
 - [Artifacts](artifacts.md): the `.reportage/runs/<run-id>/` bundle, the `result.json` canonical manifest, and the raw evidence policy. Its JSON examples are mechanically checked against fixture snapshots.
 - The stdout JSON contract for `--format=json` is owned by [`spec/output/json-report/`](../../spec/output/json-report/README.md), and the run result artifact contract by [`spec/artifacts/run-result/`](../../spec/artifacts/run-result/README.md).
 - The `reportage evidence graph` command, which traces what each expectation of a saved run relied on, and its output contract are owned by [`spec/output/evidence-graph/`](../../spec/output/evidence-graph/README.md).
+- The `reportage evidence verify` command checks the internal integrity of a saved canonical bundle. Its contract is owned by [Evidence verification output](../../spec/output/evidence-verify/README.md).
 - The `reportage evidence usage` command, which shows which observations of a saved run its expectations verified, and its output contract are owned by [`spec/output/evidence-usage/`](../../spec/output/evidence-usage/README.md).
 
 ## Diagnostics

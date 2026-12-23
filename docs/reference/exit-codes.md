@@ -100,6 +100,19 @@ The exit code describes the inspection. The outcome of the inspected run and any
 | `3`  | **Runtime/infrastructure error** — writing to stdout failed, so any output already received is incomplete. |
 | `4`  | **CLI usage error** — clap rejected the invocation, e.g. a missing run directory. |
 
+## `evidence verify` exit codes
+
+The [verification report](../../spec/output/evidence-verify/README.md) describes the consistency of a stored canonical bundle independently of the original run's status.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | **Success** — all applicable checks completed successfully. |
+| `2` | **Input validation error** — a manifest or canonical evidence inconsistency was found. |
+| `3` | **Runtime/infrastructure error** — a check could not complete due to I/O, a resource limit or unsupported platform, or writing the report failed. |
+| `4` | **CLI usage error** — clap rejected the invocation. |
+
+A JSON report is printed to stdout on success and stderr on verification failure.
+
 ## Documentation generation exit codes
 
 `reportage docs` and `reportage docs-reportage` (see [Documentation generation](docs-generation.md)) parse sources but never run them, so the run command's "Test/assertion failure" code does not apply.

@@ -1,8 +1,8 @@
 //! The Rust shape of the artifact manifest `result.json`, schemaVersion 4.
 //!
 //! The contract itself is stated in `spec/artifacts/run-result/schema.internal.json`; this is the
-//! reader's view of it. `jsonschema` is not used at run time because it triples the size of the
-//! binary. `tests.rs` beside this file compares the two on damaged manifests and lists every kind
+//! reader's view of it. Graph and usage rely on this model; verify also validates the public
+//! schema using `jsonschema`. `tests.rs` beside this file compares the two on damaged manifests and lists every kind
 //! of violation this model lets through, so a change to only one of them fails there.
 //!
 //! The structs model the *full* contract, including shapes no fixture produces, in the schema's
