@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "workspace-materialization",
-  "revision": 1,
+  "revision": 2,
   "intent": "各 concrete case に必要な既存の入力ファイルや依存ディレクトリを、専用のコピー処理や shim 登録を用意せず宣言的に配置できるようにする。",
   "outcome": "reportage.kdl の optional な workspace block に copy と symlink を指定すると、config-driven run の各 case の最初の checkpoint より前に入力を配置できる。copy は独立したファイルやディレクトリを作り、symlink は依存データを共有する。配置先の衝突や不正パスは検出され、配置失敗は case の runtime error として報告される。",
   "sources": [
-    "issue:333"
+    "issue:333",
+    "pr:334"
   ]
 }
