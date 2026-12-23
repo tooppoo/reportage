@@ -302,10 +302,13 @@
       "patterns": [
         {
           "name": "meta.heredoc.block.reportage",
-          "begin": "^(\\s*)(write|file|stdout|stderr)\\b(.*?)(`{3,})\\s*$",
+          "begin": "^(\\s*)(write|file|stdout|stderr|ignore)\\b(.*?)(`{3,})\\s*$",
           "beginCaptures": {
             "2": {
               "patterns": [
+                {
+                  "include": "#ignore-keywords"
+                },
                 {
                   "include": "#keywords"
                 }
@@ -327,6 +330,9 @@
                 },
                 {
                   "include": "#keywords"
+                },
+                {
+                  "include": "#ignore-keywords"
                 }
               ]
             },
@@ -567,6 +573,18 @@
               "include": "#punctuation"
             }
           ]
+        }
+      ]
+    },
+    "ignore-keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.ignore.reportage",
+          "match": "\\bignore\\b"
+        },
+        {
+          "name": "keyword.other.reason.reportage",
+          "match": "\\breason\\b"
         }
       ]
     },

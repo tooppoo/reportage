@@ -274,15 +274,19 @@ assertion_block = {
 // syntax error. Accepts the same shapes as single_assert / multi_assert.
 single_assert_entry  = { ws* ~ (ignore_entry | expectation) ~ ws* }
 multi_assert_entries = { trail ~ comment_line* ~ assert_entry_line ~ (comment_line | assert_entry_line)* ~ ws* }
-assert_entry_line    = _{ ws* ~ ignore_entry ~ trail | assertion_or_heredoc_line }
+assert_entry_line    = _{ ws* ~ ignore_entry ~ trail | ws* ~ heredoc_ignore_entry | assertion_or_heredoc_line }
 
 // `ignore <evidence> reason "<text>"` declares that the checkpoint's process
 // evidence is left unasserted on purpose. It is not an expectation: it is
 // never evaluated and does not count as asserting the evidence. The reason is
-// a plain string literal, so it can never hold captured output.
+// a string literal or, in the multi-line form only, a heredoc literal. Neither
+// is interpolated, so a reason can never hold captured output. The heredoc
+// form consumes its own trailing line, like heredoc_assertion_line.
 // See docs/reference/semantics.md — Ignore entry.
-ignore_entry     = { "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ ~ quoted_string }
-ignored_evidence = { "stdout" | "stderr" | "exit" }
+ignore_entry         = { ignore_target ~ quoted_string }
+heredoc_ignore_entry = { ignore_target ~ heredoc_literal }
+ignore_target        = _{ "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ }
+ignored_evidence     = { "stdout" | "stderr" | "exit" }
 
 // Single-line form: { exit 0 } or {exit 0}
 // Accepts exactly one expectation; rejects both empty and multiple expectations.

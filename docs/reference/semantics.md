@@ -110,7 +110,7 @@ case "a build whose progress output is outside the specification" {
 }
 ```
 
-It is written `ignore <evidence> reason "<text>"`, where `<evidence>` is `stdout`, `stderr` or `exit`. The reason is required and is a plain string literal: neither a heredoc nor an interpolated literal, so it never holds captured output.
+It is written `ignore <evidence> reason <text>`, where `<evidence>` is `stdout`, `stderr` or `exit`. The reason is required. It is a string literal or, in the multi-line block form, a [heredoc literal](#heredoc-literal), dedented the same way. It is never an interpolated literal, so it never holds captured output.
 
 Semantics:
 

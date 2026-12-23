@@ -60,6 +60,28 @@ case "an ignored observation is recorded with its reason and leaves the warning"
   }
 }
 
+case "a heredoc reason is recorded dedented" {
+  write <"inner.repor"> ````
+    case "builds" {
+      $ printf 'progress\n' >&2
+      assert {
+        exit 0
+        ignore stderr reason ```
+          The build prints progress to stderr.
+          Its wording is not part of the specification.
+          ```
+      }
+    }
+    ````
+
+  $ reportage --debug-run-id ignore-heredoc inner.repor
+  assert {
+    exit 0
+    stderr empty
+    file <".reportage/runs/ignore-heredoc/result.json"> text contains "\"reason\": \"The build prints progress to stderr.\\nIts wording is not part of the specification.\\n\""
+  }
+}
+
 case "an ignore entry covers only its own checkpoint" {
   write <"inner.repor"> ```
     case "two actions" {

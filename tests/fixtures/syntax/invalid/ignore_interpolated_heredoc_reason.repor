@@ -1,0 +1,11 @@
+# A heredoc reason is never interpolated, so it can never hold captured output.
+case "ignore with an interpolated heredoc reason" {
+  $ printf 'out\n'
+  let out <- stdout
+  assert {
+    exit 0
+    ignore stdout reason &```
+      printed &{out}
+      ```
+  }
+}

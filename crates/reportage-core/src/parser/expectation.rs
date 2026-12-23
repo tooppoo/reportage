@@ -1,3 +1,4 @@
+use super::heredoc::parse_heredoc_literal;
 use super::literal::{
     RequiredKind, extract_string_inner, parse_file_contents_reference, parse_value_literal,
 };
@@ -54,7 +55,9 @@ pub(super) fn parse_assertion_block(pair: pest::iterators::Pair<Rule>) -> Result
         match entry.as_rule() {
             Rule::expectation => expectations.push(parse_expectation(entry)?),
             Rule::heredoc_expectation => expectations.push(parse_heredoc_expectation(entry)?),
-            Rule::ignore_entry => ignores.push(parse_ignore_entry(entry)),
+            Rule::ignore_entry | Rule::heredoc_ignore_entry => {
+                ignores.push(parse_ignore_entry(entry)?);
+            }
             rule => unreachable!("unexpected rule in assertion block body: {rule:?}"),
         }
     }
@@ -64,8 +67,9 @@ pub(super) fn parse_assertion_block(pair: pest::iterators::Pair<Rule>) -> Result
     Ok(Step::AssertionBlock(block))
 }
 
-fn parse_ignore_entry(pair: pest::iterators::Pair<Rule>) -> IgnoreEntry {
-    // ignore_entry = { "ignore" ~ ws+ ~ ignored_evidence ~ ws+ ~ "reason" ~ ws+ ~ quoted_string }
+fn parse_ignore_entry(pair: pest::iterators::Pair<Rule>) -> Result<IgnoreEntry, ParseError> {
+    // ignore_entry = { ignore_target ~ quoted_string }
+    // heredoc_ignore_entry = { ignore_target ~ heredoc_literal }
     let (line, column) = pair.line_col();
     let range = pair.as_span();
     let span = LocatedSpan {
@@ -81,12 +85,16 @@ fn parse_ignore_entry(pair: pest::iterators::Pair<Rule>) -> IgnoreEntry {
         "exit" => ProcessEvidence::Exit,
         other => unreachable!("grammar admits no other ignored evidence: {other}"),
     };
-    let reason = extract_string_inner(inner.next().expect("ignore_entry has a reason"));
-    IgnoreEntry {
+    let reason = inner.next().expect("ignore_entry has a reason");
+    let reason = match reason.as_rule() {
+        Rule::heredoc_literal => parse_heredoc_literal(reason)?.into_text(),
+        _ => extract_string_inner(reason),
+    };
+    Ok(IgnoreEntry {
         evidence,
         reason,
         span,
-    }
+    })
 }
 
 /// Parses the body of a `not` / `all` / `any` composition block: a single expectation on one line, one or more expectations each on their own line, or zero expectations.
