@@ -144,7 +144,7 @@ fn the_generated_documents_expose_no_reportage_construct() {
             "assert {",
             "before_each",
             "write <",
-            "```reportage",
+            "```repor",
             ".repor",
         ] {
             assert!(

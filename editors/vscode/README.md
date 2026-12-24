@@ -41,7 +41,7 @@ The example files under [examples/](examples/) are run by reportage's own e2e su
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 document file {
   title "Reportage syntax examples"
   group "Editor preview"
@@ -64,7 +64,7 @@ From [examples/document_file.repor](examples/document_file.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 before_each {
   write <"before-each-seed.txt"> "seed\n"
 }
@@ -87,7 +87,7 @@ From [examples/before_each.repor](examples/before_each.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 document case {
   title "Documented case"
   description "Attaches display metadata to the case that follows."
@@ -111,7 +111,7 @@ From [examples/document_case.repor](examples/document_case.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Case block" {
   $ true
 
@@ -130,7 +130,7 @@ From [examples/case_block.repor](examples/case_block.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Action step" {
   $ printf 'one\ntwo\n' | grep 'two'
 
@@ -152,7 +152,7 @@ From [examples/action_step.repor](examples/action_step.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Write step (string)" {
   write <"greeting.txt"> "hello\n"
 
@@ -176,7 +176,7 @@ From [examples/write_step_string.repor](examples/write_step_string.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Write step (heredoc)" {
   write <"report.md"> ```
     # Report
@@ -203,7 +203,7 @@ From [examples/write_step_heredoc.repor](examples/write_step_heredoc.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Write step (mode)" {
   write <"bin/tool"> mode=0o755 ```
     #!/bin/sh
@@ -230,7 +230,7 @@ From [examples/write_step_mode.repor](examples/write_step_mode.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Assert (single expectation)" {
   $ true
 
@@ -249,7 +249,7 @@ From [examples/assert_single_expectation.repor](examples/assert_single_expectati
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Assert (block)" {
   $ printf 'ok\n'
 
@@ -271,7 +271,7 @@ From [examples/assert_block.repor](examples/assert_block.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Exit expectation" {
   $ sh -c 'exit 3'
 
@@ -290,7 +290,7 @@ From [examples/exit_expectation.repor](examples/exit_expectation.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout text contains" {
   $ printf 'alpha beta\n'
 
@@ -309,7 +309,7 @@ From [examples/stdout_text_contains.repor](examples/stdout_text_contains.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout text contains (heredoc)" {
   $ printf 'alpha\nbeta\ngamma\n'
 
@@ -333,7 +333,7 @@ From [examples/stdout_text_contains_heredoc.repor](examples/stdout_text_contains
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout empty" {
   $ true
 
@@ -352,7 +352,7 @@ From [examples/stdout_empty.repor](examples/stdout_empty.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout bytes equals" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n'
@@ -372,7 +372,7 @@ From [examples/stdout_bytes_equals.repor](examples/stdout_bytes_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout text equals" {
   $ printf 'hello\n'
 
@@ -391,7 +391,7 @@ From [examples/stdout_text_equals.repor](examples/stdout_text_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stdout text equals (heredoc)" {
   $ printf 'hello\n'
 
@@ -414,7 +414,7 @@ From [examples/stdout_text_equals_heredoc.repor](examples/stdout_text_equals_her
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr text contains" {
   $ printf 'warning: low disk\n' 1>&2
 
@@ -433,7 +433,7 @@ From [examples/stderr_text_contains.repor](examples/stderr_text_contains.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr text contains (heredoc)" {
   $ printf 'alpha\nbeta\ngamma\n' 1>&2
 
@@ -457,7 +457,7 @@ From [examples/stderr_text_contains_heredoc.repor](examples/stderr_text_contains
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr empty" {
   $ printf 'quiet\n'
 
@@ -476,7 +476,7 @@ From [examples/stderr_empty.repor](examples/stderr_empty.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr bytes equals" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n' 1>&2
@@ -496,7 +496,7 @@ From [examples/stderr_bytes_equals.repor](examples/stderr_bytes_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr text equals" {
   $ printf 'hello\n' 1>&2
 
@@ -515,7 +515,7 @@ From [examples/stderr_text_equals.repor](examples/stderr_text_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Stderr text equals (heredoc)" {
   $ printf 'hello\n' 1>&2
 
@@ -538,7 +538,7 @@ From [examples/stderr_text_equals_heredoc.repor](examples/stderr_text_equals_her
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File exists" {
   $ touch marker.txt
 
@@ -557,7 +557,7 @@ From [examples/file_exists.repor](examples/file_exists.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File text contains" {
   write <"notes.txt"> "remember the milk\n"
 
@@ -578,7 +578,7 @@ From [examples/file_text_contains.repor](examples/file_text_contains.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File text contains (heredoc)" {
   write <"notes.txt"> ```
     line one
@@ -606,7 +606,7 @@ From [examples/file_text_contains_heredoc.repor](examples/file_text_contains_her
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File bytes equals" {
   $ printf 'hello\n' > actual.txt
 
@@ -625,7 +625,7 @@ From [examples/file_bytes_equals.repor](examples/file_bytes_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File text equals" {
   write <"greeting.txt"> "hello\n"
 
@@ -646,7 +646,7 @@ From [examples/file_text_equals.repor](examples/file_text_equals.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "File text equals (heredoc)" {
   $ printf 'hello\n' > actual.txt
 
@@ -669,7 +669,7 @@ From [examples/file_text_equals_heredoc.repor](examples/file_text_equals_heredoc
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Dir exists" {
   $ mkdir out
 
@@ -688,7 +688,7 @@ From [examples/dir_exists.repor](examples/dir_exists.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Dir contains" {
   $ mkdir out && touch out/result.json
 
@@ -707,7 +707,7 @@ From [examples/dir_contains.repor](examples/dir_contains.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Not block" {
   $ printf 'alpha\n'
 
@@ -730,7 +730,7 @@ From [examples/not_block.repor](examples/not_block.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "All block" {
   $ printf 'alpha\n'
 
@@ -754,7 +754,7 @@ From [examples/all_block.repor](examples/all_block.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Any block" {
   $ printf 'alpha\n'
 
@@ -778,7 +778,7 @@ From [examples/any_block.repor](examples/any_block.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Ignore entry" {
   $ printf 'ok\n'; printf 'progress\n' >&2
 
@@ -801,7 +801,7 @@ From [examples/ignore_entry.repor](examples/ignore_entry.repor).
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Workspace path literal" {
   write <"data.txt"> "payload\n"
 
@@ -825,7 +825,7 @@ From [examples/workspace_path_literal.repor](examples/workspace_path_literal.rep
 <details>
 <summary>Example</summary>
 
-````reportage
+````repor
 case "Fixture reference literal" {
   $ printf 'hello\n' > actual.txt
 

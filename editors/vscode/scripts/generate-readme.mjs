@@ -106,7 +106,7 @@ function renderSnippetsSection(entries, examples) {
           "<details>",
           "<summary>Example</summary>",
           "",
-          `${fence}reportage`,
+          `${fence}repor`,
           example,
           fence,
           "",

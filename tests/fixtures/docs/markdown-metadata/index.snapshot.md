@@ -34,7 +34,7 @@ Second paragraph after a blank line.
 
 A backtick run inside the source forces a longer fence.
 
-``````reportage
+``````repor
 case "echoes backticks" {
   $ echo '`````'
 
@@ -56,7 +56,7 @@ Source: sources/duplicate-a.repor
 <a id="case-2-1-1-same-case"></a>
 #### same case
 
-```reportage
+```repor
 case "first duplicate case" {
   $ true
 
@@ -69,7 +69,7 @@ case "first duplicate case" {
 <a id="case-2-1-2-same-case"></a>
 #### same case
 
-```reportage
+```repor
 case "second duplicate case" {
   $ true
 
@@ -87,7 +87,7 @@ Source: sources/duplicate-b.repor
 <a id="case-2-2-1-sibling-with-the-same-file-title"></a>
 #### sibling with the same file title
 
-```reportage
+```repor
 case "sibling with the same file title" {
   $ true
 
@@ -105,7 +105,7 @@ Source: sources/normalized-duplicate.repor
 <a id="case-2-3-1-normalizes-to-the-same-slug-as-dup-title"></a>
 #### normalizes to the same slug as Dup Title
 
-```reportage
+```repor
 case "normalizes to the same slug as Dup Title" {
   $ true
 
@@ -130,7 +130,7 @@ ASCII slug を持たない title と group の例。
 
 コマンドによってファイルが生成されたことを検証する。
 
-```reportage
+```repor
 case "file exists" {
   $ touch test.txt
 
