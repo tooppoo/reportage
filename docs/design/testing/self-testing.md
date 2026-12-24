@@ -78,20 +78,14 @@ Because `e2e/` and `examples/` are both executable, a representative case that i
 
 ## Executable guide examples
 
-The README and user guides embed complete executable examples from files under [`examples/`](../../../examples/). The existing examples suite runs every `.repor` there; the [Getting started integration test](../../../crates/reportage-cli/tests/integration_test/getting_started.rs) additionally runs the tutorial from an empty directory, checks its reported result and captured bytes on success and failure, and loads its discovery configuration. Installation remains the responsibility of the installer smoke tests.
+In the README and the Markdown files directly under [`docs/guide/`](../../guide/README.md), a fenced block tagged `repor` is a complete, runnable script. The Markdown is its only source: the [published example tests](../../../crates/reportage-cli/tests/integration_test/getting_started.rs) extract every such block and run it with the real runner in an empty directory, where it must pass. They also walk through the Getting started guide using its own script and configuration, checking the reported result and the captured evidence on success and failure. Installation remains the responsibility of the installer smoke tests.
 
-To add or change a published example:
+To add or change an example in these documents:
 
-1. Write the runnable `.repor` file under `examples/`. Include every setup step needed to execute it. The current examples configuration discovers it automatically.
-2. Add an embedded-example region to the README or a Markdown file under `docs/guide/`, using the source's repository-relative path.
-
-   ```text
-   <!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
-   <!-- END EXAMPLE -->
-   ```
-
-3. Run `just guide-docs-gen` (requires Python 3) and `just examples-docs-gen` to refresh the guide regions and the top-level examples index. The guide check rejects unmarked `reportage`, `repor` and `kdl` fences. For an intentional partial fragment or non-executable pseudocode, use a plain text fence and state why it is incomplete.
-4. Run `just check`. CI runs the examples through the real runner, compares the embedded regions with their sources and checks the Getting started workflow. The drift check is read-only and fails on differences. When adding configuration snippets, exercise the corresponding source configuration in an integration test, as the tutorial does with `examples/getting-started/hello.kdl`.
+1. Write the whole script in a `repor` block, including every setup step it needs. It is picked up automatically.
+2. For a partial fragment or non-executable pseudocode, use a `text` block and state in the prose why it is incomplete. The tests reject `reportage` blocks here, because they would be left unexecuted without notice.
+3. For a configuration snippet, use a `kdl` block and exercise it in an integration test, as the Getting started walkthrough does. `kdl` blocks are not run on their own.
+4. Run `cargo nextest run --locked -p reportage-cli getting_started`, or `just check` for everything CI runs.
 
 ## Suite runner and coverage path
 

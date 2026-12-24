@@ -10,12 +10,6 @@ This file records every document in this repository that is produced by a genera
 | [`docs/reference/semantic-rules.md`](reference/semantic-rules.md) | [`crates/reportage-core/src/bin/gen_semantic_docs.rs`](../crates/reportage-core/src/bin/gen_semantic_docs.rs) (`just semantic-docs-gen`, drift-checked by `just semantic-docs-check`), from the JSON specs under [`spec/language/semantics/`](../spec/language/semantics/README.md) | The JSON specs are the source of truth for each rule's normative fields and conformance cases; the catalog is a read-only view of them. |
 | [`docs/ai/reading-order.generated.md`](ai/reading-order.generated.md) | [`crates/reportage-cli/src/bin/gen_ai_reading_order.rs`](../crates/reportage-cli/src/bin/gen_ai_reading_order.rs) (`just ai-docs-gen`, drift-checked by `just ai-docs-check`), from the `DOCUMENTS` table in [`crates/reportage-cli/src/references.rs`](../crates/reportage-cli/src/references.rs) | Generating the reading order from the same table `reportage references --format=json` reads keeps the two from drifting apart. |
 
-## Generated example regions
-
-| Path | Generator and source | Reason |
-| --- | --- | --- |
-| [README](../README.md) and [user guides](guide/README.md) | [`scripts/docs/sync-guide-examples.py`](../scripts/docs/sync-guide-examples.py) (`just guide-docs-gen`, drift-checked by `just guide-docs-check`) embeds source files from [`examples/`](../examples/) between example markers | The same runnable scripts drive the examples suite and the published examples. The surrounding prose is maintained by hand. |
-
 ## Generated documents outside `docs/`
 
 | Path | Generator and source | Reason |

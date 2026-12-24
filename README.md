@@ -29,8 +29,7 @@ Homebrew users can also run `brew install tooppoo/tap-catalog/reportage`.
 
 Create an empty project directory and save this scenario as `hello.repor`.
 
-<!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
-```reportage
+```repor
 case "greeting from a file" {
   write <"message.txt"> "Hello, reportage!\n"
   $ cat message.txt
@@ -41,7 +40,6 @@ case "greeting from a file" {
   }
 }
 ```
-<!-- END EXAMPLE -->
 
 Run it from that directory:
 

@@ -31,10 +31,9 @@ mkdir reportage-demo
 cd reportage-demo
 ```
 
-Save [this scenario](../../examples/getting-started/hello.repor) as `hello.repor`.
+Save this scenario as `hello.repor`.
 
-<!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
-```reportage
+```repor
 case "greeting from a file" {
   write <"message.txt"> "Hello, reportage!\n"
   $ cat message.txt
@@ -45,7 +44,6 @@ case "greeting from a file" {
   }
 }
 ```
-<!-- END EXAMPLE -->
 
 The case writes an input file inside its isolated workspace, runs `cat`, then checks the process result, including the exact stdout text and empty stderr. Run it:
 
@@ -117,9 +115,8 @@ The process returns 1 and the report has `status: "failed"`. The captured eviden
 
 ## Configure a suite
 
-Save [this configuration](../../examples/getting-started/hello.kdl) as `reportage.kdl` beside `hello.repor`.
+Save this configuration as `reportage.kdl` beside `hello.repor`.
 
-<!-- BEGIN EXAMPLE: examples/getting-started/hello.kdl -->
 ```kdl
 reportage {
   config {
@@ -130,7 +127,6 @@ reportage {
   }
 }
 ```
-<!-- END EXAMPLE -->
 
 Run the configured suite:
 

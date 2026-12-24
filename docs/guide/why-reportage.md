@@ -8,8 +8,7 @@ Its primary value is a reviewable connection between what the test requires and 
 
 For example:
 
-<!-- BEGIN EXAMPLE: examples/getting-started/hello.repor -->
-```reportage
+```repor
 case "greeting from a file" {
   write <"message.txt"> "Hello, reportage!\n"
   $ cat message.txt
@@ -20,7 +19,6 @@ case "greeting from a file" {
   }
 }
 ```
-<!-- END EXAMPLE -->
 
 The setup, action and expectations are visible in one place. An exit code of 0 establishes the command completed successfully; the stdout and stderr expectations separately verify its output. The [Getting started guide](getting-started.md) runs this exact scenario and shows how to investigate an expectation failure.
 
