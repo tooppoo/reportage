@@ -37,7 +37,7 @@ even though its path sorts last.
 
 Runs the smallest possible command.
 
-```reportage
+```repor
 case "prints hello" {
   $ echo hello
 
@@ -51,7 +51,7 @@ case "prints hello" {
 <a id="case-1-1-2-undocumented-sibling-case"></a>
 #### undocumented sibling case
 
-```reportage
+```repor
 case "undocumented sibling case" {
   $ true
 
@@ -69,7 +69,7 @@ Source: sources/a-second.repor
 <a id="case-1-2-1-second-guide-case"></a>
 #### second guide case
 
-```reportage
+```repor
 case "second guide case" {
   $ true
 
@@ -87,7 +87,7 @@ Source: sources/m-unordered.repor
 <a id="case-1-3-1-unordered-guide-case"></a>
 #### unordered guide case
 
-```reportage
+```repor
 case "unordered guide case" {
   $ true
 
@@ -107,7 +107,7 @@ Source: sources/no-cases.repor
 
 A valid source with zero cases still appears in the document.
 
-```reportage
+```repor
 before_each {
   write <"seed.txt"> "seed\n"
 }
@@ -121,7 +121,7 @@ Source: sources/undocumented.repor
 <a id="case-2-2-1-fallback-case-one"></a>
 #### fallback case one
 
-```reportage
+```repor
 before_each {
   write <"seed.txt"> "seed\n"
 
@@ -144,7 +144,7 @@ case "fallback case one" {
 <a id="case-2-2-2-fallback-case-two"></a>
 #### fallback case two
 
-```reportage
+```repor
 before_each {
   write <"seed.txt"> "seed\n"
 
@@ -175,7 +175,7 @@ Source: sources/advanced.repor
 <a id="case-3-1-1-lowercase-group-case"></a>
 #### lowercase group case
 
-```reportage
+```repor
 case "lowercase group case" {
   $ true
 

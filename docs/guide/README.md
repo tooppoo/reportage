@@ -1,29 +1,18 @@
 # User guide
 
-This section is for people using reportage: deciding whether to adopt it, writing `.repor` scripts, configuring a project, and reading run results.
-
-This guide is navigational and conceptual. Exact contracts — grammar, assertion semantics, configuration rules, exit codes, output schemas — live in [the reference section](../reference/README.md) and are linked from here rather than restated.
+Start here when deciding whether to adopt reportage, writing scenarios, configuring a project or reading results.
 
 ## Documents
 
-- [Why reportage? / Why not reportage?](why-reportage.md): read this first when deciding whether reportage fits your project. It explains the execution model reportage is built around and names the cases where a more specialized tool is the better choice.
+- [Getting started](getting-started.md) — install, create your first test, read successful and failed evidence, configure a suite.
+- [Why reportage? / Why not reportage?](why-reportage.md) — evidence-oriented end-to-end testing and how to choose a tool.
 
 ## Common tasks
 
-### Learn the script syntax
+- Learn the language with [runnable examples](../../examples/README.md), [Syntax](../reference/syntax.md) and [Semantics](../reference/semantics.md).
+- Configure test discovery, initial inputs and command registration with [Configuration](../reference/configuration.md) and [Path matching](../reference/path-matching.md).
+- Interpret results with [Exit codes](../reference/exit-codes.md), [Artifacts](../reference/artifacts.md) and [Diagnostics](../reference/semantic-diagnostics.md).
+- Connect coverage tooling with [Shims](../reference/shims.md) and [Shim scaffold](../reference/shim-scaffold.md).
+- Guide AI-authored scenarios with the [AI guide](../ai/README.md) and version-matched references from `reportage references --format=json`.
 
-Known-good runnable scripts are the fastest way in: see [`examples/`](../../examples/) in the repository root. The normative grammar is the generated [syntax reference](../reference/syntax.md), and the behavior of each construct is defined in [the language semantics reference](../reference/semantics.md).
-
-### Configure a project
-
-Test discovery and command registration live in `reportage.kdl`. See [the configuration reference](../reference/configuration.md) for the format and [the path matching reference](../reference/path-matching.md) for how test file patterns resolve.
-
-### Run tests and interpret results
-
-- Process exit codes and their severity model: [the exit code reference](../reference/exit-codes.md).
-- The artifact bundle written under `.reportage/runs/`: [the artifacts reference](../reference/artifacts.md).
-- Diagnostic codes appearing in output: [the parse diagnostics reference](../reference/diagnostics.md) and [the semantic and assertion diagnostics reference](../reference/semantic-diagnostics.md).
-
-### Connect coverage tooling
-
-reportage delegates coverage to adapters and PATH shims rather than measuring coverage itself. See [the shims reference](../reference/shims.md) for the command-resolution model and [the shim scaffold reference](../reference/shim-scaffold.md) for generating a starting-point coverage shim with `reportage shim scaffold`.
+The [reference section](../reference/README.md) owns the exact contracts. For an installed release, follow its reference index rather than relying on development-branch documentation.

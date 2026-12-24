@@ -218,7 +218,7 @@ fn crlf_sources_are_normalized_to_lf_in_the_generated_markdown_document() {
         "generated document must not contain CR bytes"
     );
     assert!(generated.contains(
-        "```reportage\nbefore_each {\n  write <\"seed.txt\"> \"seed\\n\"\n}\n\ncase \"crlf case\" {\n  $ true\n\n  assert {\n    exit 0\n  }\n}\n```"
+        "```repor\nbefore_each {\n  write <\"seed.txt\"> \"seed\\n\"\n}\n\ncase \"crlf case\" {\n  $ true\n\n  assert {\n    exit 0\n  }\n}\n```"
     ));
 }
 

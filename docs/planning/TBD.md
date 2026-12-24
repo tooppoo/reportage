@@ -135,7 +135,7 @@ Deferred because v0 adopts a single model: assertion block failure stops the cas
 
 A future syntax for writing expectations inline with the action that produces them:
 
-```reportage
+```text
 $ rellog init {
   exit 0
   dir exists .rellog
@@ -194,9 +194,9 @@ Deferred because the adapter boundary should be validated with a small initial i
 
 Deferred because v0 uses POSIX shell execution to keep shell semantics small and predictable.
 
-### Embedded jq
+### Structured output expectations
 
-Deferred because v0 uses external `jq`.
+Deferred because an action can pipe its output to `jq` or a similar tool and assert the result with the existing expectations.
 
 ### Full shell parsing or shell rewriting
 

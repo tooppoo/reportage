@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "repor-fence-language",
+  "revision": 1,
+  "intent": "Markdown 内の Reportage コードブロックの言語名を、ファイル拡張子と同じ repor に統一する。",
+  "outcome": "reportage docs-reportage --format markdown が出力するソースのコードブロックの言語名が reportage から repor に変わる。生成した Markdown を reportage という言語名で処理している場合は repor に変更する必要がある。コードブロックの内容、それ以外の構造、text 形式の出力は変わらない。",
+  "sources": [
+    "issue:335",
+    "pr:341"
+  ],
+  "relations": {
+    "executable-getting-started": "related"
+  }
+}

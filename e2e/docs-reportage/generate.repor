@@ -80,7 +80,7 @@ case "the presentation options apply to the Reportage source projection" {
     exit 0
     stdout text contains "generated: out/readme.md"
     file <"out/readme.md"> text contains "# Reportage internals"
-    file <"out/readme.md"> text contains "case \"one\" {"
+    file <"out/readme.md"> text contains "```repor\ncase \"one\" {"
     not {
       file <"out/index.md"> exists
     }

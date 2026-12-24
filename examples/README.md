@@ -99,7 +99,7 @@ The action body, including the backslash and newline, is passed to the shell unc
 <a id="case-1-1-1-long-pipeline-split-across-lines-with-backslash-continuation"></a>
 #### long pipeline split across lines with backslash continuation
 
-```reportage
+```repor
 case "long pipeline split across lines with backslash continuation" {
   $ printf 'one\ntwo\nthree\n' \
     | grep 'two' \
@@ -123,7 +123,7 @@ Whatever the command writes to stdout and stderr is captured and can be checked 
 <a id="case-1-2-1-action-is-shell-so-it-is-possible-http-request"></a>
 #### action is shell, so it is possible HTTP request!
 
-```reportage
+```repor
 case "action is shell, so it is possible HTTP request!" {
   $ curl https://example.com
 
@@ -147,7 +147,7 @@ A binding reference such as `&output` can supply text to `write`, `contains`, an
 <a id="case-1-3-1-capture-exact-stdout-and-write-it-to-a-file"></a>
 #### capture exact stdout and write it to a file
 
-```reportage
+```repor
 case "capture exact stdout and write it to a file" {
   $ printf 'hello\nworld\n'
   let output <- stdout
@@ -167,7 +167,7 @@ case "capture exact stdout and write it to a file" {
 `stdout_line` removes one trailing LF or CRLF before binding the value.
 The captured line remains available only after its declaration and only within this case.
 
-```reportage
+```repor
 case "capture one stdout line without its trailing newline" {
   $ printf 'reportage\n'
   let word <- stdout_line
@@ -184,7 +184,7 @@ case "capture one stdout line without its trailing newline" {
 <a id="case-1-3-3-capture-exact-stderr-including-newlines"></a>
 #### capture exact stderr including newlines
 
-```reportage
+```repor
 case "capture exact stderr including newlines" {
   $ printf 'warning: retrying\nerror: unavailable\n' >&2
   let diagnostics <- stderr
@@ -201,7 +201,7 @@ case "capture exact stderr including newlines" {
 <a id="case-1-3-4-capture-one-stderr-line-for-a-later-assertion"></a>
 #### capture one stderr line for a later assertion
 
-```reportage
+```repor
 case "capture one stderr line for a later assertion" {
   $ printf 'warning: retrying\n' >&2
   let warning <- stderr_line
@@ -226,7 +226,7 @@ Inside an interpolated literal `&` is reserved, so a literal ampersand is writte
 <a id="case-1-4-1-assert-a-captured-revision-inside-surrounding-expected-text"></a>
 #### assert a captured revision inside surrounding expected text
 
-```reportage
+```repor
 case "assert a captured revision inside surrounding expected text" {
   $ printf 'abc123\n'
   let revision <- stdout_line
@@ -245,7 +245,7 @@ case "assert a captured revision inside surrounding expected text" {
 An interpolated heredoc is dedented against its closing fence first, and the binding value is then inserted exactly as captured.
 A multi-line binding value is never re-indented to match the reference's own indentation: the runtime value is inserted unchanged.
 
-````reportage
+````repor
 case "render a fixture file from a value produced by the run" {
   $ printf 'file:///source-repo\n'
   let source_url <- stdout_line
@@ -273,7 +273,7 @@ case "render a fixture file from a value produced by the run" {
 A raw literal keeps `&{name}` as literal text, so a shell script or another template engine's syntax can be written verbatim.
 Only the `&`-prefixed forms interpolate.
 
-````reportage
+````repor
 case "write a shell script whose own placeholder must survive verbatim" {
   $ printf 'v1\n'
   let tag <- stdout_line
@@ -297,7 +297,7 @@ case "write a shell script whose own placeholder must survive verbatim" {
 `\&` produces a literal `&`, so `\&{name}` is the literal text `&{name}` rather than a binding reference.
 An interpolated heredoc keeps every other backslash literal, exactly as a raw heredoc does.
 
-````reportage
+````repor
 case "mix literal ampersands, escaped markers, and real references" {
   $ printf 'v1\n'
   let tag <- stdout_line
@@ -332,7 +332,7 @@ Expectations that inspect the action's captured output streams.
 <a id="case-2-1-1-stdout-is-empty"></a>
 #### stdout is empty
 
-```reportage
+```repor
 case "stdout is empty" {
   $ true
 
@@ -345,7 +345,7 @@ case "stdout is empty" {
 <a id="case-2-1-2-stdout-contains-text"></a>
 #### stdout contains text
 
-```reportage
+```repor
 case "stdout contains text" {
   $ echo "Hello, World!"
 
@@ -358,7 +358,7 @@ case "stdout contains text" {
 <a id="case-2-1-3-stdout-contains-consecutive-lines"></a>
 #### stdout contains consecutive lines
 
-````reportage
+````repor
 case "stdout contains consecutive lines" {
   $ printf 'Resolving...\nCreated: report.html\nCreated: report.json\nDone\n'
 
@@ -374,7 +374,7 @@ case "stdout contains consecutive lines" {
 <a id="case-2-1-4-stderr-is-empty"></a>
 #### stderr is empty
 
-```reportage
+```repor
 case "stderr is empty" {
   $ true
 
@@ -387,7 +387,7 @@ case "stderr is empty" {
 <a id="case-2-1-5-stderr-contains-text"></a>
 #### stderr contains text
 
-```reportage
+```repor
 case "stderr contains text" {
   $ cat nonexistent.file
 
@@ -409,7 +409,7 @@ It applies to a workspace file with `file <"...">`, and to `stdout` / `stderr`.
 <a id="case-2-2-1-file-text-equals-against-a-string-literal"></a>
 #### file text equals against a string literal
 
-```reportage
+```repor
 case "file text equals against a string literal" {
   $ printf 'hello\n' > actual.txt
 
@@ -425,7 +425,7 @@ case "file text equals against a string literal" {
 A heredoc literal spells the expected text out line by line instead of packing it into one string with `\n` escapes.
 Each content line becomes one line of text, dedented relative to the closing fence, and a trailing newline is implied.
 
-````reportage
+````repor
 case "file text equals against a heredoc literal" {
   $ printf 'hello\nworld\n' > actual.txt
 
@@ -441,7 +441,7 @@ case "file text equals against a heredoc literal" {
 <a id="case-2-2-3-stdout-text-equals-against-a-string-literal"></a>
 #### stdout text equals against a string literal
 
-```reportage
+```repor
 case "stdout text equals against a string literal" {
   $ printf 'hello\n'
 
@@ -454,7 +454,7 @@ case "stdout text equals against a string literal" {
 <a id="case-2-2-4-stdout-and-stderr-text-equals-against-heredoc-literals"></a>
 #### stdout and stderr text equals against heredoc literals
 
-````reportage
+````repor
 case "stdout and stderr text equals against heredoc literals" {
   $ sh -c 'printf "hello\nworld\n"; printf "warn\nline\n" >&2'
 
@@ -483,7 +483,7 @@ Both path kinds forbid `.` and `..` path segments, so this file also shows the d
 <a id="case-2-3-1-file-bytes-equals-against-a-workspace-file"></a>
 #### file bytes equals against a workspace file
 
-```reportage
+```repor
 case "file bytes equals against a workspace file" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n' > actual.txt
@@ -500,7 +500,7 @@ case "file bytes equals against a workspace file" {
 A fixture reference `@"..."` names a file that lives with the test definition (here `fixtures/expected.txt`), not a file the case produced in its workspace.
 Use it to compare output against checked-in expected data that every run shares.
 
-```reportage
+```repor
 case "file bytes equals against a fixture file" {
   $ printf 'hello, fixture!\n' > actual.txt
 
@@ -513,7 +513,7 @@ case "file bytes equals against a fixture file" {
 <a id="case-2-3-3-stdout-bytes-equals-against-a-fixture-file"></a>
 #### stdout bytes equals against a fixture file
 
-```reportage
+```repor
 case "stdout bytes equals against a fixture file" {
   $ printf 'hello, fixture!\n'
 
@@ -526,7 +526,7 @@ case "stdout bytes equals against a fixture file" {
 <a id="case-2-3-4-stdout-bytes-equals-against-a-workspace-file"></a>
 #### stdout bytes equals against a workspace file
 
-```reportage
+```repor
 case "stdout bytes equals against a workspace file" {
   $ printf 'hello\n' > expected.txt
   $ printf 'hello\n'
@@ -540,7 +540,7 @@ case "stdout bytes equals against a workspace file" {
 <a id="case-2-3-5-file-bytes-equals-accepts-dot-segment-like-names-not-just-dot-segments"></a>
 #### file bytes equals accepts dot-segment-like names, not just dot segments
 
-```reportage
+```repor
 case "file bytes equals accepts dot-segment-like names, not just dot segments" {
   # ".." / "." *segments* (a whole path component equal to ".." or ".") are rejected — see the
   # invalid cases below — but a name that merely *starts* with dots is an ordinary file name and
@@ -561,7 +561,7 @@ case "file bytes equals accepts dot-segment-like names, not just dot segments" {
 reportage can test reportage: this case writes an inner `.repor` with `write`, runs it with `reportage inner.repor` as the action, and asserts the failing exit code and the diagnostic id on stderr.
 The following cases reuse this pattern to pin down each path-segment diagnostic.
 
-````reportage
+````repor
 case "file bytes equals rejects a fixture reference as the actual subject" {
   # A fixture reference (@"...") names test-definition-side content; it can only ever be used as
   # bytes equals's *expected* value, never as the `file` checkpoint subject (the actual side).
@@ -586,7 +586,7 @@ case "file bytes equals rejects a fixture reference as the actual subject" {
 <a id="case-2-3-7-file-bytes-equals-rejects-a-dot-segment-in-the-actual-path"></a>
 #### file bytes equals rejects a dot segment in the actual path
 
-````reportage
+````repor
 case "file bytes equals rejects a dot segment in the actual path" {
   write <"inner.repor"> ```
     case "inner" {
@@ -609,7 +609,7 @@ case "file bytes equals rejects a dot segment in the actual path" {
 <a id="case-2-3-8-bytes-equals-rejects-a-dot-segment-in-a-workspace-path-expected-value"></a>
 #### bytes equals rejects a dot segment in a workspace-path expected value
 
-````reportage
+````repor
 case "bytes equals rejects a dot segment in a workspace-path expected value" {
   write <"inner.repor"> ```
     case "inner" {
@@ -632,7 +632,7 @@ case "bytes equals rejects a dot segment in a workspace-path expected value" {
 <a id="case-2-3-9-bytes-equals-rejects-a-dot-segment-in-a-fixture-reference-expected-value"></a>
 #### bytes equals rejects a dot segment in a fixture-reference expected value
 
-````reportage
+````repor
 case "bytes equals rejects a dot segment in a fixture-reference expected value" {
   write <"inner.repor"> ```
     case "inner" {
@@ -664,7 +664,7 @@ Logic blocks nest freely to express composite conditions.
 <a id="case-2-4-1-assert-that-all-expectations-match"></a>
 #### assert that all expectations match
 
-```reportage
+```repor
 case "assert that all expectations match" {
   $ echo "assert with and"
 
@@ -680,7 +680,7 @@ case "assert that all expectations match" {
 <a id="case-2-4-2-assert-that-any-expectation-matches"></a>
 #### assert that any expectation matches
 
-```reportage
+```repor
 case "assert that any expectation matches" {
   $ echo "assert with or"
 
@@ -696,7 +696,7 @@ case "assert that any expectation matches" {
 <a id="case-2-4-3-assert-that-no-expectation-matches"></a>
 #### assert that no expectation matches
 
-```reportage
+```repor
 case "assert that no expectation matches" {
   $ echo "assert with not"
 
@@ -714,7 +714,7 @@ case "assert that no expectation matches" {
 `all`, `any`, and `not` can contain each other to any depth.
 The top-level expectations still AND together, so this asserts the nested `any { ... }` and a bare `stderr empty` at once.
 
-```reportage
+```repor
 case "composite logic blocks" {
   $ echo "composite logic blocks"
 
@@ -747,7 +747,7 @@ It asserts nothing: the case still needs an expectation, and the ignored observa
 <a id="case-2-5-1-a-build-whose-progress-output-is-not-under-test"></a>
 #### a build whose progress output is not under test
 
-```reportage
+```repor
 case "a build whose progress output is not under test" {
   $ printf 'compiling\nlinking\n' >&2; printf 'built app\n'
 
@@ -764,7 +764,7 @@ case "a build whose progress output is not under test" {
 
 The exit code of this tool is unspecified, so the case says so instead of asserting a value.
 
-```reportage
+```repor
 case "a tool whose exit code is unspecified" {
   $ printf 'version 1.2.3\n'; exit 3
 
@@ -790,7 +790,7 @@ Every reportage script is built from these three pieces.
 <a id="case-3-1-1-always-pass"></a>
 #### always pass
 
-```reportage
+```repor
 case "always pass" {
   $ true
   assert {
@@ -811,7 +811,7 @@ A case passes when every expectation in its `assert` block holds — including `
 <a id="case-3-2-1-always-true"></a>
 #### always true
 
-```reportage
+```repor
 case "always true" {
   $ true
   assert {
@@ -823,7 +823,7 @@ case "always true" {
 <a id="case-3-2-2-always-false"></a>
 #### always false
 
-```reportage
+```repor
 case "always false" {
   $ false
   assert {
@@ -845,7 +845,7 @@ Blank lines and comment lines between cases belong to the file, not to any case.
 <a id="case-3-3-1-grep-finds-the-expected-line"></a>
 #### grep finds the expected line
 
-````reportage
+````repor
 case "grep finds the expected line" {
   write <"notes.txt"> ```
   alpha
@@ -863,7 +863,7 @@ case "grep finds the expected line" {
 <a id="case-3-3-2-grep-reports-no-match"></a>
 #### grep reports no match
 
-```reportage
+```repor
 case "grep reports no match" {
   write <"notes.txt"> "alpha\n"
   $ grep beta notes.txt
@@ -890,7 +890,7 @@ The block is separate from `#` comments and never affects execution.
 <a id="case-4-1-1-file-exists"></a>
 #### file exists
 
-```reportage
+```repor
 case "file exists" {
   $ touch test.txt
 
@@ -903,7 +903,7 @@ case "file exists" {
 <a id="case-4-1-2-file-contains-text"></a>
 #### file contains text
 
-```reportage
+```repor
 case "file contains text" {
   $ echo "FizzBuzz" > test.txt
 
@@ -928,7 +928,7 @@ Case documentation is optional and per case.
 This block documents the next case.
 `reportage docs-reportage` uses its `title` as the case heading and renders this `description` above the case source.
 
-```reportage
+```repor
 case "file exists" {
   $ touch test.txt
 
@@ -941,7 +941,7 @@ case "file exists" {
 <a id="case-4-2-2-file-contains-text"></a>
 #### file contains text
 
-```reportage
+```repor
 case "file contains text" {
   $ echo "FizzBuzz" > test.txt
 
@@ -965,7 +965,7 @@ Expectations about a file in the case workspace, addressed by a workspace path `
 <a id="case-5-1-1-file-exists"></a>
 #### file exists
 
-```reportage
+```repor
 case "file exists" {
   $ echo "file exists" > test.txt
 
@@ -978,7 +978,7 @@ case "file exists" {
 <a id="case-5-1-2-file-contains-text"></a>
 #### file contains text
 
-```reportage
+```repor
 case "file contains text" {
   $ echo "FizzBuzz" > test.txt
 
@@ -999,7 +999,7 @@ Expectations about a directory in the case workspace, addressed by a workspace p
 <a id="case-5-2-1-dir-exists"></a>
 #### dir exists
 
-```reportage
+```repor
 case "dir exists" {
   $ mkdir out
 
@@ -1012,7 +1012,7 @@ case "dir exists" {
 <a id="case-5-2-2-dir-contains-an-entry"></a>
 #### dir contains an entry
 
-```reportage
+```repor
 case "dir contains an entry" {
   $ mkdir out && touch out/result.json
 
@@ -1037,7 +1037,7 @@ Setup a `write` cannot express therefore belongs here too: creating an empty dir
 <a id="case-6-1-1-the-seeded-files-are-present-before-any-action"></a>
 #### the seeded files are present before any action
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1072,7 +1072,7 @@ case "the seeded files are present before any action" {
 <a id="case-6-1-2-a-case-body-sees-what-the-setup-command-created"></a>
 #### a case body sees what the setup command created
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1110,7 +1110,7 @@ An action only updates the checkpoint, so a setup action is verified by an `asse
 The binding is then usable for the rest of `before_each` — here, interpolated into a `write` — and for the whole case body.
 Every step is replayed inside each concrete case's own workspace, so the captured value is that case's own.
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1147,7 +1147,7 @@ case "a case body reads a binding the setup captured" {
 Each case gets its own copy of the seeded state, so a case may modify or delete a seeded file without affecting any other case.
 The next case below still sees the pristine seeded files.
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1185,7 +1185,7 @@ case "a case mutates only its own copy of the seeded state" {
 <a id="case-6-1-5-a-later-case-still-sees-the-pristine-seeded-state"></a>
 #### a later case still sees the pristine seeded state
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1225,7 +1225,7 @@ Workspace state carries over from `before_each`, but the last setup action's res
 `exit`, `stdout`, and `stderr` at the top of a case body would have no action to describe, so this case runs its own action first.
 Its `stdout` is that action's — had the setup's evidence carried over, this would be the path the setup's last action printed.
 
-````reportage
+````repor
 before_each {
   write <"config.yml"> ```
     retries: 3
@@ -1269,7 +1269,7 @@ With a triple-backtick heredoc the content is written line by line and dedented 
 <a id="case-6-2-1-create-file-with-heredoc"></a>
 #### create file with heredoc
 
-````reportage
+````repor
 case "create file with heredoc" {
   write <"test.txt"> ```
     Hello, Rerpotage!
@@ -1301,7 +1301,7 @@ The mode is written as exactly three octal digits after the `0o` prefix, between
 <a id="case-6-3-1-run-a-fake-command-created-by-a-write-step"></a>
 #### run a fake command created by a write step
 
-````reportage
+````repor
 case "run a fake command created by a write step" {
   write <"bin/git"> mode=0o755 ```
     #!/bin/sh
@@ -1320,7 +1320,7 @@ case "run a fake command created by a write step" {
 <a id="case-6-3-2-share-a-fixture-with-the-group-but-not-the-world"></a>
 #### share a fixture with the group but not the world
 
-```reportage
+```repor
 case "share a fixture with the group but not the world" {
   write <"shared.txt"> mode=0o640 "token\n"
 

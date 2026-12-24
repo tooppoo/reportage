@@ -315,7 +315,7 @@ The same Catalog and title always produce the same anchors, and the document tit
 
 #### Source fences
 
-Each source snippet — a case block with its `before_each` prefix when declared, or a zero-case file's `before_each` block alone — is wrapped in a fenced code block with the `reportage` language identifier.
+Each source snippet — a case block with its `before_each` prefix when declared, or a zero-case file's `before_each` block alone — is wrapped in a fenced code block with the `repor` language identifier.
 The fence is one backtick longer than the longest backtick run in the exact body, and at least three, so a body containing backtick fences cannot terminate the block early; a backtick run in the `before_each` block therefore lengthens the fence of every case block it opens.
 The same length rule governs the product format's file-content and command fences.
 

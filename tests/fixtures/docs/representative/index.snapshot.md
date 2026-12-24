@@ -21,7 +21,7 @@ Source: sources/file-assertions.repor
 
 コマンドによってファイルが生成されたことを検証する。
 
-```reportage
+```repor
 case "file exists" {
   $ touch test.txt
 

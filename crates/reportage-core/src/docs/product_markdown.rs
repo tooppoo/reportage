@@ -498,7 +498,7 @@ mod tests {
     }
 
     /// The document exposes no Reportage construct: not the DSL wrappers, not
-    /// the `before_each` name, not the `reportage` fence language, and not the
+    /// the `before_each` name, not the `repor` fence language, and not the
     /// scenario's own path.
     #[test]
     fn the_document_exposes_no_reportage_construct() {
@@ -512,7 +512,7 @@ mod tests {
             "assert {",
             "before_each",
             "write <",
-            "```reportage",
+            "```repor",
             ".repor",
         ] {
             assert!(

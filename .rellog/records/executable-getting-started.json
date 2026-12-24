@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "executable-getting-started",
+  "revision": 5,
+  "intent": "初めての利用者が現行の構文と動作に沿ってインストールからテスト実行、Evidence の確認まで進めるようにする。",
+  "outcome": "README と導入ガイドを Evidence First の観点で整理し、実行可能な最小シナリオと成功・失敗結果、artifact、suite 設定の確認手順を提供する。利用するバージョンの reference への導線を整え、README と docs の掲載例は Markdown の repor コードブロックを正本とし、CI で抽出して実行結果を検証する。reference から未実装の params / variant、jq、file-count の記述を除く。0.0.11 の evidence 検証、意図的に未検証とする観測、workspace 設定、manifest のバージョン互換性も案内する。",
+  "sources": [
+    "issue:335",
+    "pr:341"
+  ]
+}

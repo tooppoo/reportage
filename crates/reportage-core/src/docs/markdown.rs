@@ -16,7 +16,7 @@
 //!   line, then the case block (see `render::snippet_source`); a zero-case
 //!   source with a `before_each` renders the setup alone as one fenced block,
 //!   and the setup never adds a table-of-contents entry, anchor, or heading
-//! - source snippets are wrapped in a `reportage` fenced code block whose
+//! - source snippets are wrapped in a `repor` fenced code block whose
 //!   fence is longer than the longest backtick run in the snippet (minimum 3)
 //! - renderer-generated blocks are separated by exactly one empty line, line
 //!   endings are normalized to LF, and the document ends with exactly one LF
@@ -74,7 +74,7 @@ impl DocumentRenderer<DocumentationCatalog> for MarkdownRenderer {
                 if file.cases.is_empty()
                     && let Some(before_each) = &file.before_each
                 {
-                    section_blocks.push(fenced("reportage", before_each));
+                    section_blocks.push(fenced("repor", before_each));
                 }
 
                 for (case_number, case) in numbered(&file.cases) {
@@ -88,7 +88,7 @@ impl DocumentRenderer<DocumentationCatalog> for MarkdownRenderer {
                         section_blocks.push(description_block(description));
                     }
                     section_blocks.push(fenced(
-                        "reportage",
+                        "repor",
                         &snippet_source(file.before_each.as_deref(), &case.source),
                     ));
                 }
@@ -192,7 +192,7 @@ mod tests {
              \n\
              Creates a file.\n\
              \n\
-             ```reportage\n\
+             ```repor\n\
              case \"x\" {\n\
              \x20\x20$ true\n\
              }\n\
@@ -314,7 +314,7 @@ mod tests {
     fn a_case_source_containing_a_fence_gets_a_longer_fence() {
         let source = "case \"t\" {\n  $ echo '```'\n}\n";
         let output = render(&single_group(vec![file("f", vec![case("c", source)])]));
-        assert!(output.contains("````reportage\ncase \"t\" {\n  $ echo '```'\n}\n````"));
+        assert!(output.contains("````repor\ncase \"t\" {\n  $ echo '```'\n}\n````"));
     }
 
     #[test]
@@ -326,9 +326,11 @@ mod tests {
 
         let output = render(&catalog);
         assert!(!output.contains('\r'));
-        assert!(output.contains(
-            "```reportage\ncase \"x\" {\n  $ true\n\n  assert {\n    exit 0\n  }\n}\n```"
-        ));
+        assert!(
+            output.contains(
+                "```repor\ncase \"x\" {\n  $ true\n\n  assert {\n    exit 0\n  }\n}\n```"
+            )
+        );
         assert!(output.contains("line one\nline two"));
     }
 
@@ -359,9 +361,11 @@ mod tests {
         let source = "case \"x\" {\n  # a comment\n\n  $ true   \n} # trailing";
         let output = render(&single_group(vec![file("f", vec![case("c", source)])]));
 
-        assert!(output.contains(
-            "```reportage\ncase \"x\" {\n  # a comment\n\n  $ true   \n} # trailing\n```"
-        ));
+        assert!(
+            output.contains(
+                "```repor\ncase \"x\" {\n  # a comment\n\n  $ true   \n} # trailing\n```"
+            )
+        );
     }
 
     /// A declared `before_each` opens every case's fenced source block: the
@@ -382,7 +386,7 @@ mod tests {
              \n\
              Creates a file.\n\
              \n\
-             ```reportage\n\
+             ```repor\n\
              before_each {\n\
              \x20\x20$ mkdir -p fixtures\n\
              }\n\
@@ -394,7 +398,7 @@ mod tests {
         ));
         assert_eq!(
             output
-                .matches("```reportage\nbefore_each {\n  $ mkdir -p fixtures\n}\n\ncase ")
+                .matches("```repor\nbefore_each {\n  $ mkdir -p fixtures\n}\n\ncase ")
                 .count(),
             2,
             "every case fence must open with the setup block"
@@ -446,7 +450,7 @@ mod tests {
 
         assert!(!output.contains('\r'));
         assert!(output.contains(
-            "Source: Setup only.repor\n\n````reportage\nbefore_each {\n  $ echo '```'\n}\n````"
+            "Source: Setup only.repor\n\n````repor\nbefore_each {\n  $ echo '```'\n}\n````"
         ));
         assert!(!output.contains("####"));
     }
@@ -461,7 +465,7 @@ mod tests {
 
         let output = render(&catalog);
         assert!(output.contains(
-            "````reportage\nbefore_each {\n  $ echo '```'\n}\n\ncase \"x\" {\n  $ true\n}\n````"
+            "````repor\nbefore_each {\n  $ echo '```'\n}\n\ncase \"x\" {\n  $ true\n}\n````"
         ));
     }
 
