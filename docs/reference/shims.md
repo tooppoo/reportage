@@ -45,7 +45,7 @@ PATH shims intercept registered commands only when shell PATH resolution is used
 
 These forms are interceptable:
 
-```reportage
+```text
 $ rellog check
 $ RUST_LOG=debug rellog check
 $ rellog check --json | jq .
@@ -54,7 +54,7 @@ $ cd subdir && rellog check
 
 These forms are not guaranteed to be intercepted:
 
-```reportage
+```text
 $ ./rellog check
 $ /usr/local/bin/rellog check
 $ command rellog check
@@ -80,7 +80,7 @@ For self-testing policy and representative cases, see [Self-testing](../design/t
 
 Same-name interception is not the only use case. Ordinary application tests may use a shim as a test-facing entrypoint, and the command name in the `.repor` file does not need to already exist in the ambient environment.
 
-```repor
+```text
 case "shows version" {
   $ myapp --version
 
@@ -90,7 +90,7 @@ case "shows version" {
 }
 ```
 
-The runner or adapter may provide a `myapp` shim that delegates to the intended application invocation.
+This script runs only where the runner or an adapter provides a `myapp` shim that delegates to the intended application invocation.
 
 ### Coverage-aware adapters
 

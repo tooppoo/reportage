@@ -17,9 +17,7 @@ A module contains:
 before_each? case*
 ```
 
-A `case` without `params` produces one concrete case.
-
-A `case` with `params` produces one concrete case per `variant`.
+Each `case` produces one concrete case.
 
 For each concrete case, reportage creates an isolated execution environment, runs setup and case steps, evaluates assertion blocks, collects artifacts, and then removes the workspace unless preservation is explicitly requested for debugging.
 
@@ -69,59 +67,6 @@ See [Exit codes](exit-codes.md#notes) for how it is recorded.
 
 See [ADR: Empty and Whitespace Scripts Are a No-Op Success](../adr/20260703T000000Z_empty-and-whitespace-scripts-are-no-op-success.md) for the rationale.
 
-## Concrete case expansion
-
-A non-parameterized case:
-
-```reportage
-case "check" {
-  $ rellog check
-  assert {
-    exit 0
-  }
-}
-```
-
-produces one concrete case:
-
-```text
-check
-```
-
-A parameterized case:
-
-```reportage
-case "check output" {
-  params {
-    variant "human" {
-      ARGS = ""
-    }
-
-    variant "json" {
-      ARGS = "--json"
-    }
-  }
-
-  $ rellog check ${ARGS}
-
-  assert {
-    exit 0
-    stderr empty
-  }
-}
-```
-
-produces:
-
-```text
-check output / human
-check output / json
-```
-
-v0 parameterization is case-local. Module-scope parameter definitions are intentionally not part of v0.
-
-Bindings declared by a `variant` (see [semantics.md — Parameter bindings](semantics.md#parameter-bindings)) are available to the concrete case generated from that variant.
-
 ## Execution order
 
 For each concrete case:
@@ -129,13 +74,12 @@ For each concrete case:
 1. Create an isolated case workspace.
 2. Materialize the configured workspace inputs, if any.
 3. If commands are registered, create the case-local `bin` directory, generate its PATH shims and prepend it to `PATH`.
-4. Apply variant bindings, if the case is parameterized.
-5. Establish the first checkpoint from the populated workspace.
-6. Run `before_each` steps, if the module defines `before_each`, beginning at the setup-entry checkpoint.
-7. Establish the body-entry checkpoint when setup completes.
-8. Run the concrete case body steps in source order. Each action gets its own coverage directory (see [Coverage directory](#coverage-directory)).
-9. Collect command results, logs, and coverage artifacts.
-10. Destroy the case workspace unless preservation is enabled.
+4. Establish the first checkpoint from the populated workspace.
+5. Run `before_each` steps, if the module defines `before_each`, beginning at the setup-entry checkpoint.
+6. Establish the body-entry checkpoint when setup completes.
+7. Run the concrete case body steps in source order. Each action gets its own coverage directory (see [Coverage directory](#coverage-directory)).
+8. Collect command results, logs, and coverage artifacts.
+9. Destroy the case workspace unless preservation is enabled.
 
 `before_each` and `case` steps run in the same concrete case workspace.
 
@@ -171,28 +115,31 @@ The user-facing working directory for `$` steps is the case workspace working di
 
 `before_each` is module-level case-local setup.
 
-It is executed before every concrete case, including every concrete case produced by parameter variants.
+It is executed before every concrete case. Here both cases start from the same file, and the change one makes does not reach the other:
 
-~~~reportage
+````repor
 before_each {
-  write <"reportage.kdl"> ```
-    reportage {
-      config {
-        version 1
-      }
-    }
+  write <"config.txt"> ```
+    mode=default
     ```
 }
 
-case "invalid config" {
-  $ reportage validate
+case "changes its own copy" {
+  $ echo "mode=custom" > config.txt && cat config.txt
 
   assert {
-    exit 2
-    stderr text contains "unsupported config version"
+    stdout text equals "mode=custom\n"
   }
 }
-~~~
+
+case "starts from the original" {
+  $ cat config.txt
+
+  assert {
+    stdout text equals "mode=default\n"
+  }
+}
+````
 
 v0 rules:
 
@@ -230,30 +177,48 @@ Assertion requirement:
 
 See [ADR: `before_each` Is a Case-Local Setup Phase](../adr/20260806T090000Z_before-each-case-local-setup-phase.md) and [ADR: Runtime Evidence Binding Scope Across `before_each` and the Case Body](../adr/20260806T140000Z_before-each-binding-scope.md) for the rationale.
 
-Variant-specific setup should usually live in the parameterized `case`, not in `before_each`. This keeps `before_each` independent of case-local parameter context.
-
 ## Shell execution
 
 A `$` step is executed by a POSIX shell.
 
-```reportage
-$ rellog check --json | jq .
+```repor
+case "a pipeline is one action" {
+  $ printf 'b\na\n' | sort
+
+  assert {
+    exit 0
+    stdout text equals "a\nb\n"
+  }
+}
 ```
 
 The runner does not rewrite arbitrary shell syntax in v0. The shell is responsible for interpreting pipelines, redirections, variable expansion, conditionals, filesystem operations, and other shell constructs.
 
 A `$` action can span multiple physical lines: a line ending in `\` immediately before the line break continues into the next physical line, with the `\` and the line break preserved verbatim in the command handed to the shell. See [the generated syntax reference](syntax.md) and [ADR: Action Line Continuation](../adr/20260706T150000Z_action-line-continuation.md) for the exact continuation rule.
 
-```reportage
-$ echo one \
-  two
+```repor
+case "one command on two lines" {
+  $ echo one \
+    two
+
+  assert {
+    stdout text equals "one two\n"
+  }
+}
 ```
 
-For fixture copying and ordinary file operations, use shell commands:
+For ordinary file operations inside the workspace, use shell commands:
 
-```reportage
-$ mkdir -p .rellog/entries
-$ cp -R fixtures/${FIXTURE}/. .
+```repor
+case "copies a directory" {
+  write <"templates/page.html"> "<h1>Hello</h1>\n"
+  $ mkdir site && cp -R templates/. site
+
+  assert {
+    exit 0
+    file <"site/page.html"> exists
+  }
+}
 ```
 
 Native Windows shell execution is out of scope for v0. Windows users should use WSL, a devcontainer, or Linux-based CI.

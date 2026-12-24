@@ -8,7 +8,7 @@ Reportage rejects infix `and`/`or` and `and { }` / `or { }` aliases; only block-
 
 Wrong:
 
-```reportage
+```text
 assert {
   exit 0 and stdout empty
 }
@@ -16,11 +16,14 @@ assert {
 
 Correct:
 
-```reportage
-assert {
-  all {
-    exit 0
-    stdout empty
+```repor
+case "succeeds silently" {
+  $ true
+  assert {
+    all {
+      exit 0
+      stdout empty
+    }
   }
 }
 ```
@@ -31,7 +34,7 @@ assert {
 
 Wrong:
 
-```reportage
+```text
 assert {
   file <"out.txt"> not exists
 }
@@ -39,10 +42,13 @@ assert {
 
 Correct:
 
-```reportage
-assert {
-  not {
-    file <"out.txt"> exists
+```repor
+case "leaves no output file" {
+  $ true
+  assert {
+    not {
+      file <"out.txt"> exists
+    }
   }
 }
 ```

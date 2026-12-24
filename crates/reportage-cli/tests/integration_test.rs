@@ -48,10 +48,10 @@ mod artifacts;
 mod assertions;
 #[path = "integration_test/config.rs"]
 mod config;
+#[path = "integration_test/documentation_examples.rs"]
+mod documentation_examples;
 #[path = "integration_test/execution.rs"]
 mod execution;
-#[path = "integration_test/getting_started.rs"]
-mod getting_started;
 #[path = "integration_test/output.rs"]
 mod output;
 #[path = "integration_test/registered_commands.rs"]

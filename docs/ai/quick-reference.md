@@ -4,7 +4,7 @@ The shortest path to a valid `.repor` file, for a fast orientation pass. This is
 
 ## Minimal shape
 
-```reportage
+```repor
 case "always pass" {
   $ true
   assert {

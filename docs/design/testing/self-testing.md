@@ -23,7 +23,7 @@ Self-tests should use the same command form that a user-facing E2E script would 
 
 Preferred:
 
-```reportage
+```repor
 case "with --help" {
   $ reportage --help
 
@@ -50,7 +50,7 @@ A Rust integration test harness for reportage self-testing may:
 
 In that model, the script remains:
 
-```reportage
+```text
 $ reportage --help
 ```
 
@@ -76,16 +76,22 @@ All of these sets are executable: none is a dead document. Running `examples/**/
 
 Because `e2e/` and `examples/` are both executable, a representative case that is useful to read, such as a minimal passing case or a common assertion pattern, can be shared between the two: keep it under `examples/` for the documentation-oriented reading, and reference or mirror it under `e2e/` when it also needs to be part of the CI-run regression fixture. Prefer this reuse over hand-maintaining near-duplicate scripts in both directories.
 
-## Executable guide examples
+## Executable documentation examples
 
-In the README and the Markdown files directly under [`docs/guide/`](../../guide/README.md), a fenced block tagged `repor` is a complete, runnable script. The Markdown is its only source: the [published example tests](../../../crates/reportage-cli/tests/integration_test/getting_started.rs) extract every such block and run it with the real runner in an empty directory, where it must pass. They also walk through the Getting started guide using its own script and configuration, checking the reported result and the captured evidence on success and failure. Installation remains the responsibility of the installer smoke tests.
+In the README and the documents under [`docs/`](../../README.md), a fenced block tagged `repor` is a complete, runnable script. The Markdown is its only source: the [documentation example tests](../../../crates/reportage-cli/tests/integration_test/documentation_examples.rs) extract every such block and run it with the real runner in an empty directory, where it must pass. `reportage` resolves to the build under test there; any other command must be a standard POSIX tool or `git`. ADRs are excluded, because they keep the syntax of their time.
 
-To add or change an example in these documents:
+The same tests walk through the [Getting started guide](../../guide/getting-started.md) using its own script and configuration, checking the reported result and the captured evidence on success and failure. Installation remains the responsibility of the installer smoke tests.
 
-1. Write the whole script in a `repor` block, including every setup step it needs. It is picked up automatically.
-2. For a partial fragment or non-executable pseudocode, use a `text` block and state in the prose why it is incomplete. The tests reject `reportage` blocks here, because they would be left unexecuted without notice.
-3. For a configuration snippet, use a `kdl` block and exercise it in an integration test, as the Getting started walkthrough does. `kdl` blocks are not run on their own.
-4. Run `cargo nextest run --locked -p reportage-cli getting_started`, or `just check` for everything CI runs.
+Choose the tag by what the reader needs:
+
+- `repor`: showing what a construct does. Write the whole script, with an assertion that makes the effect visible, and keep the setup to a line or two.
+- `text`: showing a form that is not meant to run, such as a mistake, a comparison of notations, or a proposal. Say in the prose which it is.
+
+The tests reject the `reportage` tag, so no block is left unexecuted without notice. A script that contains a heredoc needs an outer fence longer than the heredoc's own; otherwise Markdown closes the block early.
+
+`kdl` blocks are not run on their own. Exercise a configuration snippet in an integration test, as the Getting started walkthrough does.
+
+Run `cargo nextest run --locked -p reportage-cli documentation_examples` after a change, or `just check` for everything CI runs.
 
 ## Suite runner and coverage path
 

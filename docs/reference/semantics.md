@@ -17,50 +17,7 @@ Reportage's semantics are split across several documents by responsibility, rath
 | Diagnostics | [Parse diagnostics](diagnostics.md) and [Semantic and assertion diagnostics](semantic-diagnostics.md) |
 | Deferred / undecided items | [Deferred topics](../planning/TBD.md) |
 
-The sections below cover language semantic rules that have not yet moved to the generated catalog: parameter bindings, assertion blocks, value literals, text literals, the `write` step, expectations, logical composition, evidence requirements, file/directory assertions, and `jq` assertions.
-
-## Parameter bindings
-
-A `variant` defines bindings:
-
-```reportage
-variant "json" {
-  ARGS = "--json"
-  EXPECT_EXIT = "0"
-}
-```
-
-Bindings are available to the concrete case generated from that variant.
-
-v0 treats binding values as strings.
-
-Implementations may expose bindings to `$` steps as environment variables. This allows shell expansion:
-
-```reportage
-$ rellog check ${ARGS}
-```
-
-The same bindings may also be used in expectation arguments where expansion is enabled:
-
-```reportage
-assert {
-  exit ${EXPECT_EXIT}
-}
-```
-
-`write` steps (see "Write step" below) never expand variable bindings, whether or not the case is parameterized:
-
-```reportage
-write <".rellog/entries/001.kdl"> ```
-  entry "entry" {
-    kind "${ENTRY_KIND}"
-  }
-  ```
-```
-
-`${ENTRY_KIND}` above is preserved as a literal string, not expanded. Whether `write` should ever support expansion, and what a template-block form would look like, is a separate, not-yet-decided follow-up; see #71.
-
-For how a concrete case is expanded from a `case` with `params`, see [execution-model.md — Concrete case expansion](execution-model.md#concrete-case-expansion).
+The sections below cover language semantic rules that have not yet moved to the generated catalog: runtime evidence bindings, assertion blocks, value literals, text literals, the `write` step, expectations, logical composition, evidence requirements, file/directory assertions, and document blocks.
 
 ## Runtime evidence bindings
 
@@ -102,10 +59,10 @@ An ignore entry declares that one piece of the current checkpoint's process evid
 
 ```repor
 case "a build whose progress output is outside the specification" {
-  $ make build
+  $ echo "compiling..." >&2
   assert {
     exit 0
-    ignore stderr reason "make prints progress to stderr"
+    ignore stderr reason "the build prints progress to stderr"
   }
 }
 ```
@@ -154,7 +111,7 @@ There is **no implicit conversion** between these domains: a `TextValue` never c
 
 Grammar-wise, every argument position accepts any single-line literal kind. Which kind a position's signature requires is checked while the AST is constructed, so a wrong-kind literal is a parse-able **semantic invalid case** with an actionable diagnostic (`semantic.literal.kind_mismatch`), never a bare syntax error. The diagnostic names the expected kind, the actual kind, and the suggested replacement:
 
-```reportage
+```text
 file "out.txt" exists
 ```
 
@@ -164,7 +121,7 @@ file "out.txt" exists
 
 Conversely, a `WorkspacePath` in a text position:
 
-```reportage
+```text
 stdout text contains <"expected.stdout">
 ```
 
@@ -254,11 +211,20 @@ Both forms resolve to the same `TextValue` at the semantic level: a `write` step
 
 ### Heredoc literal
 
-```reportage
-write <"expected/stdout.txt"> ```
-  expected output
-  ```
-```
+The closing fence sets the indentation that is removed from every line:
+
+````repor
+case "heredoc content is dedented" {
+  write <"list.txt"> ```
+    fruits:
+      - apple
+    ```
+
+  assert {
+    file <"list.txt"> text equals "fruits:\n  - apple\n"
+  }
+}
+````
 
 Grammar and semantics:
 
@@ -267,7 +233,7 @@ Grammar and semantics:
 - The content is dedented against the closing fence's indentation: every non-blank body line must start with that indentation as a literal string prefix (not a tab/space width equivalence), and that prefix is stripped. Blank and whitespace-only lines are exempt from this check and are dedented to an empty line. A non-blank line indented less than the closing fence is a parse error.
 - Line endings (LF or CRLF) are preserved exactly as written; they are never normalized.
 - An empty block (opening fence immediately followed by a closing fence) resolves to an empty string. Otherwise, the block's final line ending is included in the resolved content.
-- A heredoc literal performs no parameter or variable expansion. `${VAR}`-shaped text inside the block is preserved verbatim. See "Parameter bindings" above.
+- A heredoc literal performs no variable expansion. `${VAR}`-shaped text inside the block is preserved verbatim.
 
 A heredoc literal missing its own closing fence does not always fail with a syntax error: like a heredoc missing its terminator, the parser scans forward for the next line shaped like a valid closing fence, which may belong to a different, later heredoc literal. When that happens, everything in between — including that later literal's own opening line — is silently absorbed as literal content, with no diagnostic. Keep each heredoc literal's opening and closing fence visually paired to avoid this.
 
@@ -291,12 +257,16 @@ Every one of these positions accepts the inline forms and the heredoc forms alik
 
 An `&` prefix turns a string literal or a heredoc literal into an interpolated text literal, in which `&{name}` references a case-local binding:
 
-```reportage
-$ git -C source-repo rev-parse main
-let head <- stdout_line
+```repor
+case "the lock file records the resolved revision" {
+  $ echo 4f2a9c1 | tee revision.txt
+  let head <- stdout_line
 
-assert {
-  file <"lock.json"> text contains &"\"resolved_revision\": \"&{head}\""
+  $ printf '{"resolved_revision": "%s"}' "$(cat revision.txt)" > lock.json
+
+  assert {
+    file <"lock.json"> text contains &"\"resolved_revision\": \"&{head}\""
+  }
 }
 ```
 
@@ -312,11 +282,19 @@ Semantics:
 
 Raw literals are unaffected. `&{name}` written inside `"..."` or a plain heredoc literal is literal text, which is what lets a script write shell scripts and other template engines' syntax verbatim:
 
-~~~reportage
-write <"script.sh"> ```
-  echo "&{HOME}"
-  ```
-~~~
+````repor
+case "a raw heredoc keeps the marker as text" {
+  write <"template.txt"> ```
+    Hello, &{name}
+    ```
+
+  $ cat template.txt
+
+  assert {
+    stdout text equals "Hello, &{name}\n"
+  }
+}
+````
 
 ### Interpolated literal escapes
 
@@ -378,15 +356,19 @@ A failing comparison is unchanged: it still emits the existing bounded, escaped 
 
 A `write` step writes a `text_literal`'s resolved content to a file in the current concrete case's isolated workspace:
 
-```reportage
-write <"expected/stdout.txt"> "expected output\n"
-```
+````repor
+case "both literal forms write the same content" {
+  write <"input/string.txt"> "first\nsecond\n"
+  write <"input/heredoc.txt"> ```
+    first
+    second
+    ```
 
-```reportage
-write <"expected/stdout.txt"> ```
-  expected output
-  ```
-```
+  assert {
+    file <"input/string.txt"> bytes equals <"input/heredoc.txt">
+  }
+}
+````
 
 `write` is a **side-effecting step**: unlike an action or an assertion block, it changes workspace state directly rather than executing an action or verifying a checkpoint. It is one of three step kinds a `case` body may contain — action (`$ ...`), assertion block (`assert { ... }`), and side-effecting step (`write ...`) — evaluated in source order, exactly like actions and assertion blocks. A module-level `before_each` block holds the same step kinds (see [Execution model](execution-model.md#before_each)).
 
@@ -401,16 +383,28 @@ Semantics:
 
 A `write` step may fix the POSIX permission bits of the file it creates, by naming a `mode` between the path and the content:
 
-```reportage
-write <"bin/git"> mode=0o755 ```
-  #!/bin/sh
-  echo "fake git"
-  ```
-```
+````repor
+case "runs a script it wrote" {
+  write <"tools/git"> mode=0o755 ```
+    #!/bin/sh
+    echo "fake git"
+    ```
+  write <"secret.txt"> mode=0o640 "secret"
 
-```reportage
-write <"secret.txt"> mode=0o640 "secret"
-```
+  $ ./tools/git
+
+  assert {
+    exit 0
+    stdout text equals "fake git\n"
+  }
+
+  $ ls -l secret.txt
+
+  assert {
+    stdout text contains "-rw-r-----"
+  }
+}
+````
 
 The same position and spelling apply to every content form — string literal, heredoc literal, binding reference, and interpolated text — and to a `write` step in a `before_each` block exactly as in a case body.
 
@@ -479,9 +473,8 @@ Require only workspace state. Valid at the initial checkpoint.
 - `dir <"path"> contains "<name>"`
 - `file <"path"> exists`
 - `file <"path"> text contains "<text>"`
-- `file-count <glob> <op> <n>`
 
-`file-count` is conceptual / future syntax and is not part of v0. `dir <"path"> exists`, `dir <"path"> contains "<name>"`, `file <"path"> exists`, and `file <"path"> text contains "<text>"` are implemented in v0; see "File assertions" and "Directory assertions" below.
+See "File assertions" and "Directory assertions" below.
 
 ### Process expectations
 
@@ -500,35 +493,35 @@ stdout and stderr are held and compared as raw process output bytes, not decoded
 
 Non-UTF-8 process output is not rejected. Reportage does not perform encoding-aware assertions (e.g. decoding Shift-JIS) in v0; only raw byte comparisons are defined. Lossy UTF-8 decoding is used only for human-readable display (CLI diagnostics, and the optional `text` helper field in artifact / result JSON), never for evaluating an expectation.
 
-### Structured output expectations
-
-Require the corresponding process output from the last action result.
-
-- `stdout jq <expression>`
-- `stderr jq <expression>`
-
-In v0, structured output expectations use external `jq`.
-
 ## File assertions
 
 `file <"path"> exists` and `file <"path"> text contains <text_literal>` are v0 workspace expectations. `file <"path">` is the subject; `exists` and `text contains <text_literal>` are predicates on that subject. See [ADR: Adopt Subject-First File Assertion Syntax](../adr/20260704T112155Z_subject-first-file-assertion-syntax.md) for why this shape was chosen over an expectation-first form.
 
-```reportage
-assert {
-  file <".reportage/runs/self-test/result.json"> exists
-  file <".reportage/runs/self-test/result.json"> text contains "\"status\""
+```repor
+case "writes a report" {
+  $ mkdir out && echo '{"status": "ok"}' > out/report.json
+
+  assert {
+    file <"out/report.json"> exists
+    file <"out/report.json"> text contains "\"status\""
+  }
 }
 ```
 
 `text contains`'s expected text is a [`text_literal`](#text-literal): either an ordinary string literal (as above) or a heredoc literal, useful for multi-line expected content:
 
-```reportage
-assert {
-  file <"out/report.html"> text contains ```
-    <li>expected row</li>
-    ```
+````repor
+case "lists every row" {
+  $ printf '<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n' > report.html
+
+  assert {
+    file <"report.html"> text contains ```
+      <li>one</li>
+      <li>two</li>
+      ```
+  }
 }
-```
+````
 
 A heredoc literal here follows the same grammar, dedent, and line-ending rules described in "Heredoc literal" above (it can only be used inside the multi-line `assert { ... }` form, for the same reason it cannot appear in a single-line assertion block). `write`, `text equals`, and `text contains` share this one heredoc literal implementation; none behaves differently based on which `text_literal` form produced the value being written or compared.
 
@@ -557,10 +550,14 @@ Path resolution:
 
 `dir <"path"> exists` and `dir <"path"> contains "<name>"` are v0 workspace expectations. `dir <"path">` is the subject; `exists` and `contains "<name>"` are predicates on that subject, mirroring the `file` subject's shape. See [ADR: Adopt Subject-First Directory Assertion Syntax](../adr/20260706T000000Z_subject-first-directory-assertion-syntax.md) for why this shape was chosen, and for how it relates to the `file` subject.
 
-```reportage
-assert {
-  dir <"artifacts"> exists
-  dir <"artifacts"> contains "result.json"
+```repor
+case "collects artifacts" {
+  $ mkdir artifacts && touch artifacts/result.json
+
+  assert {
+    dir <"artifacts"> exists
+    dir <"artifacts"> contains "result.json"
+  }
 }
 ```
 
@@ -584,20 +581,20 @@ Path resolution:
 
 ## Example: checkpoint model in action
 
-```reportage
-case "init creates workspace" {
+```repor
+case "init creates a repository" {
   assert {
     not {
-      dir <".rellog"> exists
+      dir <"project/.git"> exists
     }
   }
 
-  $ rellog init
+  $ git init project
 
   assert {
     exit 0
-    dir <".rellog"> exists
-    file <".rellog/config.yml"> exists
+    dir <"project/.git"> exists
+    file <"project/.git/HEAD"> exists
   }
 }
 ```
@@ -605,15 +602,15 @@ case "init creates workspace" {
 Walkthrough:
 
 - The first `assert { ... }` block evaluates the **initial checkpoint** (see [execution-model.md — Initial checkpoint](execution-model.md#initial-checkpoint)).
-- `not { dir <".rellog"> exists }` is a workspace expectation and is valid at the initial checkpoint.
-- `$ rellog init` executes the action and updates the checkpoint with the action result and post-action workspace state.
+- `not { dir <"project/.git"> exists }` is a workspace expectation and is valid at the initial checkpoint.
+- `$ git init project` executes the action and updates the checkpoint with the action result and post-action workspace state.
 - The second `assert { ... }` block evaluates the **action-updated checkpoint** (see [execution-model.md — Action-updated checkpoint](execution-model.md#action-updated-checkpoint)).
-- `exit 0` is a process expectation and requires the last action result — valid because `$ rellog init` has run.
-- `dir <".rellog"> exists` and `file <".rellog/config.yml"> exists` are workspace expectations and observe the post-action workspace state.
+- `exit 0` is a process expectation and requires the last action result — valid because `$ git init project` has run.
+- `dir <"project/.git"> exists` and `file <"project/.git/HEAD"> exists` are workspace expectations and observe the post-action workspace state.
 
 ## Example: script error — process expectation at initial checkpoint
 
-```reportage
+```text
 case "invalid initial process expectation" {
   assert {
     exit 0
@@ -623,25 +620,11 @@ case "invalid initial process expectation" {
 
 This is a script error. The initial checkpoint has no last action result, so `exit 0` — a process expectation — cannot be evaluated.
 
-## jq assertions
-
-`assert ... jq ...` uses external `jq` in v0.
-
-The runner should fail clearly if a jq expectation is used and `jq` is unavailable.
-
-Example diagnostic intent:
-
-```text
-error: `stdout jq` requires external jq, but jq was not found in PATH
-```
-
-Embedded jq engines may be considered later. If added, the selected jq engine should be explicit rather than silently falling back between implementations.
-
 ## Document block (`document file` / `document case`)
 
 A document block attaches documentation metadata to a source construct as first-class syntax:
 
-````reportage
+````repor
 document file {
   title "File assertions"
   group "Filesystem"
@@ -770,8 +753,6 @@ The following are intentionally outside v0:
 - `before_all`;
 - `after_all`;
 - `after_each`;
-- module-scope parameters;
-- embedded jq;
 - hidden fixture namespaces such as `@fixture`;
 - full shell parsing or shell rewriting;
 - browser automation syntax;

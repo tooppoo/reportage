@@ -184,7 +184,7 @@ For v0, this means:
 - ordinary filesystem operations use `$` shell steps instead of dedicated syntax;
 - native Windows shell execution is out of scope.
 
-Additional features should be introduced only when concrete examples show that the current model is insufficient. Parameter declarations and variants remain [deferred design topics](../planning/TBD.md).
+Additional features should be introduced only when concrete examples show that the current model is insufficient.
 
 ## CLI first, not CLI only
 
