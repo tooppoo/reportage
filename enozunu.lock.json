@@ -40,6 +40,14 @@
         "value": "main"
       },
       "resolved_revision": "809ef42d54ae2286c8044932e9b4a9b5dca0c17e"
+    },
+    {
+      "url": "https://github.com/tooppoo/reportage",
+      "selector": {
+        "type": "branch",
+        "value": "main"
+      },
+      "resolved_revision": "54fbd25a6ac3f0b87180d0891fa1f5bc8cb3dd8f"
     }
   ]
 }

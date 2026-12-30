@@ -48,6 +48,16 @@
         "type": "branch",
         "value": "main"
       },
+      "path": "enozunu/tools/reportage.kdl",
+      "resolved_revision": "01de821a5b7eab3426fb181e1253e9740f2160cf"
+    },
+    {
+      "type": "git",
+      "url": "https://github.com/tooppoo/catalog-agent-tools",
+      "selector": {
+        "type": "branch",
+        "value": "main"
+      },
       "path": "enozunu/feedback/cli.kdl",
       "resolved_revision": "01de821a5b7eab3426fb181e1253e9740f2160cf"
     },
@@ -64,7 +74,7 @@
     {
       "type": "local",
       "path": "./enozunu.kdl",
-      "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+      "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
     }
   ],
   "entries": [
@@ -100,7 +110,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/documentation",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/documentation"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/documentation"
       },
       "declared_in": {
         "type": "git",
@@ -161,7 +171,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/no-prose",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/no-prose"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/no-prose"
       },
       "declared_in": {
         "type": "git",
@@ -182,7 +192,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/cli-design",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/cli-design"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/cli-design"
       },
       "declared_in": {
         "type": "git",
@@ -203,7 +213,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/minimality-review",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/minimality-review"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/minimality-review"
       },
       "declared_in": {
         "type": "git",
@@ -224,7 +234,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/property-based-testing",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/property-based-testing"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/property-based-testing"
       },
       "declared_in": {
         "type": "git",
@@ -245,7 +255,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/no-comments",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/no-comments"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/no-comments"
       },
       "declared_in": {
         "type": "git",
@@ -633,12 +643,38 @@
       "target_path": ".claude/skills/rellog"
     },
     {
+      "source_name": "reportage",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/reportage",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "ai/skills/reportage",
+        "resolved_revision": "54fbd25a6ac3f0b87180d0891fa1f5bc8cb3dd8f"
+      },
+      "declared_in": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "enozunu/tools/reportage.kdl",
+        "resolved_revision": "01de821a5b7eab3426fb181e1253e9740f2160cf"
+      },
+      "target_ai": "claude",
+      "target_path": ".claude/skills/reportage"
+    },
+    {
       "source_name": "cli-feedback",
       "kind": "skill",
       "source": {
         "type": "local",
         "path": "../../common/skills/cli-feedback",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/cli-feedback"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/cli-feedback"
       },
       "declared_in": {
         "type": "git",
@@ -659,7 +695,7 @@
       "source": {
         "type": "local",
         "path": "../../common/skills/skill-feedback",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/skill-feedback"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/skill-feedback"
       },
       "declared_in": {
         "type": "git",
@@ -680,12 +716,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/reportage-syntax-change",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/reportage-syntax-change"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/reportage-syntax-change"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/reportage-syntax-change"
@@ -696,12 +732,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/reportage-behavior-change",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/reportage-behavior-change"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/reportage-behavior-change"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/reportage-behavior-change"
@@ -712,12 +748,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/adr",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/adr"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/adr"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "claude",
       "target_path": ".claude/skills/adr"
@@ -740,7 +776,7 @@
           "declared_in": {
             "type": "local",
             "path": "./enozunu.kdl",
-            "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+            "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
           }
         }
       ],
@@ -779,7 +815,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/documentation",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/documentation"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/documentation"
       },
       "declared_in": {
         "type": "git",
@@ -826,7 +862,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/no-prose",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/no-prose"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/no-prose"
       },
       "declared_in": {
         "type": "git",
@@ -847,7 +883,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/cli-design",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/cli-design"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/cli-design"
       },
       "declared_in": {
         "type": "git",
@@ -868,7 +904,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/minimality-review",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/minimality-review"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/minimality-review"
       },
       "declared_in": {
         "type": "git",
@@ -889,7 +925,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/property-based-testing",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/property-based-testing"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/property-based-testing"
       },
       "declared_in": {
         "type": "git",
@@ -910,7 +946,7 @@
       "source": {
         "type": "local",
         "path": "../common/skills/no-comments",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/no-comments"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/no-comments"
       },
       "declared_in": {
         "type": "git",
@@ -1186,12 +1222,38 @@
       "target_path": ".agents/skills/rellog"
     },
     {
+      "source_name": "reportage",
+      "kind": "skill",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/reportage",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "ai/skills/reportage",
+        "resolved_revision": "54fbd25a6ac3f0b87180d0891fa1f5bc8cb3dd8f"
+      },
+      "declared_in": {
+        "type": "git",
+        "url": "https://github.com/tooppoo/catalog-agent-tools",
+        "selector": {
+          "type": "branch",
+          "value": "main"
+        },
+        "path": "enozunu/tools/reportage.kdl",
+        "resolved_revision": "01de821a5b7eab3426fb181e1253e9740f2160cf"
+      },
+      "target_ai": "codex",
+      "target_path": ".agents/skills/reportage"
+    },
+    {
       "source_name": "cli-feedback",
       "kind": "skill",
       "source": {
         "type": "local",
         "path": "../../common/skills/cli-feedback",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/cli-feedback"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/cli-feedback"
       },
       "declared_in": {
         "type": "git",
@@ -1212,7 +1274,7 @@
       "source": {
         "type": "local",
         "path": "../../common/skills/skill-feedback",
-        "resolved_path": "/home/agent/workspace/repo/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-57b4749aac36468c/export/common/skills/skill-feedback"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/.enozunu/cache/v1/--github-com-tooppoo-catalog-agent-tools-b4b4a3c10e0675ca/export/common/skills/skill-feedback"
       },
       "declared_in": {
         "type": "git",
@@ -1233,12 +1295,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/reportage-syntax-change",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/reportage-syntax-change"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/reportage-syntax-change"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/reportage-syntax-change"
@@ -1249,12 +1311,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/reportage-behavior-change",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/reportage-behavior-change"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/reportage-behavior-change"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/reportage-behavior-change"
@@ -1265,12 +1327,12 @@
       "source": {
         "type": "local",
         "path": "ai/skills/adr",
-        "resolved_path": "/home/agent/workspace/repo/ai/skills/adr"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/ai/skills/adr"
       },
       "declared_in": {
         "type": "local",
         "path": "./enozunu.kdl",
-        "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+        "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
       },
       "target_ai": "codex",
       "target_path": ".agents/skills/adr"
@@ -1293,7 +1355,7 @@
           "declared_in": {
             "type": "local",
             "path": "./enozunu.kdl",
-            "resolved_path": "/home/agent/workspace/repo/enozunu.kdl"
+            "resolved_path": "/home/agent/workspace/repo/.git/kura/worktrees/enozunu-catalog-update/enozunu.kdl"
           }
         }
       ],

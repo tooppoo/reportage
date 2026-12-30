@@ -61,6 +61,7 @@ When creating a Pull Request, please illustrate the dependencies between the mod
 - When completing a change whose intent or outcome should be preserved for future releases, always use the `rellog` skill.
 - When reviewing, revising, or tracing existing change records, always use the `rellog` skill.
 - When selecting changes for a release, drafting or reviewing release notes, or preparing, amending, or checking the readiness of a release, always use the `rellog` skill.
+- When designing, implementing, reviewing, or diagnosing reportage scenarios and evidence, always use the `reportage` skill.
 - When encountering noteworthy CLI behavior, or completing a task in which a CLI was used, whether or not a Skill was involved, always use the `cli-feedback` skill.
 - When encountering noteworthy behavior while using another Skill, or completing a task in which another Skill was used, always use the `skill-feedback` skill.
 - When changing reportage syntax, style, always use the `reportage-syntax-change` skill.
