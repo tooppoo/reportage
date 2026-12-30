@@ -19,7 +19,7 @@ enozunu config-version=1 {
     git {
       url "https://github.com/tooppoo/catalog-agent-tools"
       branch "main"
-      path "enozunu/tools/relllog.kdl"
+      path "enozunu/tools/rellog.kdl"
     }
     git {
       url "https://github.com/tooppoo/catalog-agent-tools"
