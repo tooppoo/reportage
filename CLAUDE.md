@@ -27,25 +27,28 @@
 - Distinguish requirement validity, model verification, implementation conformance, and actual execution. Verify the links between them where material.
 - Never weaken approved requirements, properties, assumptions, bounds, or verification gates merely to pass a check.
 
-## Evidence and review
+## Evidence
 
 - Verify actual artifacts and observable behavior before reporting completion.
 - Tie machine-generated evidence to the checked revision, tool versions, assumptions, and verification scope. Report actual results, bounds, and counterexamples where applicable.
 - Distinguish verified, failed, and unverified claims. Never claim verification that was not performed.
-- Prefer human-readable views generated from authoritative artifacts over manually maintained descriptions, with traceable links to evidence.
+- Prioritize creating a mechanism that generates human-readable views from executable and verifiable artifacts, rather than manually maintaining documentation. Include traceable links to evidence within these views.
 - Prioritize human review of meaning, guarantees, and residual risk. Inspect implementation details when evidence is insufficient.
+
+## Pull Request
+
+When creating a Pull Request, please illustrate the dependencies between the modified modules and the changes made to each module using Mermaid, and include the diagram in the Pull Request overview.
 
 ## Skill usage
 
 - When requirements or consequential design decisions need clarification or stress-testing, always use the `grilling` skill.
-- When reviewing or changing files in a git-kura-managed repository, always use the `git-kura` skill.
-- When designing, modifying, or reviewing CLI interfaces, always use the `cli-design` skill.
-- When encountering useful or problematic behavior while using another Skill, or completing a task in which another Skill was used, always use the `cli-feedback` skill.
-- When verifying behavior governed by invariants, general properties, or stateful operation sequences, always use the `property-based-testing` skill.
-- When designing, implementing, reviewing, or diagnosing reportage scenarios and evidence, always use the `reportage` skill.
 - When creating, updating, reviewing, or removing living repository documentation, always use the `documentation` skill.
 - When investigating historical design rationale, regressions, or recorded trade-offs, always use the `why` skill.
-- When Manual audit only, always use the `no-prose` skill.
+- When a no-prose audit is explicitly requested, always use the `no-prose` skill.
+- When designing, modifying, or reviewing CLI interfaces, always use the `cli-design` skill.
+- When performing a substantive review of software requirements, design, implementation, tests, or documentation, including reviews requested by another agent, always use the `minimality-review` skill.
+- When verifying behavior governed by invariants, general properties, or stateful operation sequences, always use the `property-based-testing` skill.
+- When implementing or refactoring software, or reviewing source-code comments and their underlying constraints, always use the `no-comments` skill.
 - When designing, implementing, or refactoring software, always use the `principle-laziness-protocol` skill.
 - When extending or restructuring existing software, always use the `principle-subtract-before-you-add` skill.
 - When enforcing a constraint or addressing a recurring mistake, always use the `principle-encode-lessons-in-structure` skill.
@@ -54,9 +57,12 @@
 - When about to report task completion, always use the `principle-prove-it-works` skill.
 - When designing domain models or stateful logic, always use the `principle-model-the-domain` skill.
 - When designing or modifying statically typed code, always use the `principle-type-system-discipline` skill.
-- When changing reportage syntax, style, always use the `reportage-syntax-change` skill.
-- When changing behavior of reportage CLI, always use the `reportage-behavior-change` skill.
-- When about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them), always use the `adr` skill.
+- When reviewing or changing files in a git-kura-managed repository, always use the `git-kura` skill.
 - When completing a change whose intent or outcome should be preserved for future releases, always use the `rellog` skill.
 - When reviewing, revising, or tracing existing change records, always use the `rellog` skill.
 - When selecting changes for a release, drafting or reviewing release notes, or preparing, amending, or checking the readiness of a release, always use the `rellog` skill.
+- When encountering noteworthy CLI behavior, or completing a task in which a CLI was used, whether or not a Skill was involved, always use the `cli-feedback` skill.
+- When encountering noteworthy behavior while using another Skill, or completing a task in which another Skill was used, always use the `skill-feedback` skill.
+- When changing reportage syntax, style, always use the `reportage-syntax-change` skill.
+- When changing behavior of reportage CLI, always use the `reportage-behavior-change` skill.
+- When about to read, cite, write, or update a record under docs/adr/ (historical records, not current policy; ordinary work does not need them), always use the `adr` skill.
