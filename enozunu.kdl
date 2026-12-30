@@ -24,6 +24,11 @@ enozunu config-version=1 {
     git {
       url "https://github.com/tooppoo/catalog-agent-tools"
       branch "main"
+      path "enozunu/tools/reportage.kdl"
+    }
+    git {
+      url "https://github.com/tooppoo/catalog-agent-tools"
+      branch "main"
       path "enozunu/feedback/cli.kdl"
     }
     git {
