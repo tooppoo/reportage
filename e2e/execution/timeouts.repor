@@ -1,0 +1,264 @@
+# End-to-end coverage for action/run timeouts, process-group pipe supervision, partial evidence, and CLI/KDL configuration.
+
+case "an action exceeding --action-timeout exits 5, preserves partial output, and lets later cases run" {
+  write <"suite.repor"> ```
+    case "hangs after partial output" {
+      $ printf 'before-hang'; printf 'err-before-hang' >&2; sleep 10
+      $ echo "must-not-run"
+      assert {
+        exit 0
+      }
+    }
+
+    case "independent case still runs" {
+      $ echo "still-alive"
+      assert {
+        exit 0
+        stdout text equals "still-alive\n"
+      }
+    }
+    ```
+
+  $ reportage --action-timeout 100ms --debug-run-id action-timeout suite.repor
+
+  assert {
+    exit 5
+    stdout text contains "TIMEOUT  suite.repor :: hangs after partial output"
+    stdout text contains "PASS  suite.repor :: independent case still runs"
+    stdout text contains "1 passed, 0 failed, 1 timed out"
+    stderr text contains "diagnostic code: runtime.action.timed_out"
+    file <".reportage/runs/action-timeout/result.json"> text contains "\"status\": \"timed_out\""
+    file <".reportage/runs/action-timeout/result.json"> text contains "\"processExitCode\": 5"
+    file <".reportage/runs/action-timeout/result.json"> text contains "\"exitCode\": null"
+    file <".reportage/runs/action-timeout/result.json"> text contains "\"reason\": \"action_timed_out\""
+    file <".reportage/runs/action-timeout/result.json"> text contains "\"coverageCollection\": \"partial\""
+    file <".reportage/runs/action-timeout/test-1/action-1/stdout.bin"> text equals "before-hang"
+    file <".reportage/runs/action-timeout/test-1/action-1/stderr.bin"> text equals "err-before-hang"
+  }
+
+  $ reportage evidence verify .reportage/runs/action-timeout
+  assert {
+    exit 0
+    stdout text contains "\"status\": \"verified\""
+  }
+
+  $ reportage evidence graph .reportage/runs/action-timeout --case test-1
+  assert {
+    exit 0
+    stdout text contains "\"status\": \"timed_out\""
+    not {
+      stdout text contains "\"id\": \"action-1/exit\""
+    }
+  }
+
+  $ reportage evidence usage .reportage/runs/action-timeout
+  assert {
+    exit 0
+    stdout text contains "\"status\": \"timed_out\""
+  }
+}
+
+case "a background child holding stdout open is bounded by --action-timeout and does not hang" {
+  write <"pipe-hold.repor"> ```
+    case "background child keeps pipe open" {
+      $ printf 'flushed'; sleep 10 &
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --action-timeout 100ms --debug-run-id pipe-hold pipe-hold.repor
+
+  assert {
+    exit 5
+    file <".reportage/runs/pipe-hold/test-1/action-1/stdout.bin"> text equals "flushed"
+    file <".reportage/runs/pipe-hold/result.json"> text contains "\"code\": \"runtime.action.timed_out\""
+  }
+}
+
+case "--run-timeout stops the active case and marks unstarted cases skipped with run_timed_out" {
+  write <"run-limit.repor"> ```
+    case "first passes" {
+      $ echo "fast"
+      assert {
+        exit 0
+        stdout text equals "fast\n"
+      }
+    }
+
+    case "second exceeds run budget" {
+      $ printf 'mid-run'; sleep 10
+      assert {
+        exit 0
+      }
+    }
+
+    case "third never starts" {
+      $ echo "never"
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --run-timeout 150ms --format json --debug-run-id run-timeout run-limit.repor
+
+  assert {
+    exit 5
+    stdout text contains "\"status\": \"timed_out\""
+    stdout text contains "\"processExitCode\": 5"
+    stdout text contains "\"code\": \"runtime.run.timed_out\""
+    stdout text contains "\"status\": \"skipped\""
+    stdout text contains "\"kind\": \"run_timed_out\""
+    stdout text contains "\"skipped\": 1"
+    file <".reportage/runs/run-timeout/test-2/action-1/stdout.bin"> text equals "mid-run"
+  }
+
+  $ reportage evidence verify .reportage/runs/run-timeout
+  assert {
+    exit 0
+    stdout text contains "\"status\": \"verified\""
+  }
+
+  $ reportage evidence graph .reportage/runs/run-timeout
+  assert {
+    exit 0
+    stdout text contains "\"caseId\": \"test-3\""
+    stdout text contains "\"status\": \"skipped\""
+  }
+
+  $ reportage evidence usage .reportage/runs/run-timeout --format human
+  assert {
+    exit 0
+    stdout text contains "Not judged: 2 cases that did not pass"
+  }
+}
+
+case "config timeouts apply in config mode and CLI flags override them including none and #null" {
+  write <"inner.repor"> ```
+    case "sleeps 120ms" {
+      $ sleep 0.12
+      assert {
+        exit 0
+      }
+    }
+    ```
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      timeouts {
+        action "50ms"
+        run #null
+      }
+      tests {
+        path "inner.repor"
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id cfg-timeout
+  assert {
+    exit 5
+    stderr text contains "runtime.action.timed_out"
+  }
+
+  $ reportage --action-timeout none --debug-run-id cli-override-none
+  assert {
+    exit 0
+    file <".reportage/runs/cli-override-none/result.json"> text contains "\"timeoutMs\": null"
+  }
+}
+
+case "invalid timeout values exit 4 on the CLI and exit 2 in reportage.kdl without running cases" {
+  write <"ok.repor"> ```
+    case "ok" {
+      $ true
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --action-timeout 0s ok.repor
+  assert {
+    exit 4
+    stderr text contains "invalid timeout '0s'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+
+  $ reportage --run-timeout 1.5s ok.repor
+  assert {
+    exit 4
+    stderr text contains "invalid timeout '1.5s'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+
+  write <"reportage.kdl"> ```
+    reportage {
+      config {
+        version 1
+      }
+      timeouts {
+        action "0s"
+      }
+      tests {
+        path "ok.repor"
+      }
+    }
+    ```
+
+  $ reportage
+  assert {
+    exit 2
+    stderr text contains "invalid timeout '0s'"
+    not {
+      dir <".reportage"> exists
+    }
+  }
+}
+
+case "spontaneous signal death records null exitCode without fabricating -1 and fails exit 0 as an assertion mismatch" {
+  write <"crash.repor"> ```
+    case "killed by signal" {
+      $ kill -KILL $$
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --debug-run-id signal-crash crash.repor
+
+  assert {
+    exit 1
+    stderr text contains "assertion.exit.equals.mismatch"
+    file <".reportage/runs/signal-crash/result.json"> text contains "\"exitCode\": null"
+    file <".reportage/runs/signal-crash/result.json"> text contains "\"actual\": null"
+    file <".reportage/runs/signal-crash/result.json"> text contains "\"reason\": \"signal\""
+    not {
+      file <".reportage/runs/signal-crash/result.json"> text contains ": -1"
+    }
+  }
+
+  $ reportage evidence verify .reportage/runs/signal-crash
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence graph .reportage/runs/signal-crash
+  assert {
+    exit 0
+  }
+
+  $ reportage evidence usage .reportage/runs/signal-crash
+  assert {
+    exit 0
+  }
+}

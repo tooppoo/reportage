@@ -51,15 +51,7 @@ fn assert_exits(codes: &[u8]) -> Step {
 
 fn checkpoint_after_output(stdout: Vec<u8>, stderr: Vec<u8>) -> Checkpoint {
     Checkpoint::after_action(
-        ActionResult {
-            command: "test".to_string(),
-            exit_code: 0,
-            stdout,
-            stderr,
-            shim_invocations: vec![],
-            shim_event_parse_warnings: vec![],
-            coverage: vec![],
-        },
+        ActionResult::completed_for_test("test", Some(0), stdout, stderr),
         PathBuf::from("."),
         PathBuf::from("."),
     )
@@ -105,15 +97,7 @@ fn logical(operator: LogicalOperator, children: Vec<Expectation>) -> Expectation
 
 fn checkpoint_after_exit(code: i32) -> Checkpoint {
     Checkpoint::after_action(
-        ActionResult {
-            command: "test".to_string(),
-            exit_code: code,
-            stdout: Vec::new(),
-            stderr: Vec::new(),
-            shim_invocations: vec![],
-            shim_event_parse_warnings: vec![],
-            coverage: vec![],
-        },
+        ActionResult::completed_for_test("test", u8::try_from(code).ok(), Vec::new(), Vec::new()),
         PathBuf::from("."),
         PathBuf::from("."),
     )

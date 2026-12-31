@@ -79,11 +79,13 @@ struct JsonReportDocument {
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 enum TopStatus {
     Passed,
     Failed,
     Error,
+    TimedOut,
+    Cancelled,
 }
 
 #[derive(Debug, Deserialize)]
@@ -94,7 +96,7 @@ struct Tool {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Summary {
     scripts: u32,
     actions: u32,
@@ -102,6 +104,9 @@ struct Summary {
     passed: u32,
     failed: u32,
     errors: u32,
+    timed_out: u32,
+    cancelled: u32,
+    skipped: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -158,6 +163,7 @@ enum Severity {
 enum Origin {
     Source { source: String },
     Test { test: String },
+    Run {},
 }
 
 #[derive(Debug, Deserialize)]
@@ -168,12 +174,21 @@ struct Location {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum SkipReason {
+    RunTimedOut {},
+    Cancelled {},
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct TestEntry {
     id: String,
     name: String,
     path: Option<String>,
     status: TestStatus,
+    #[serde(default)]
+    skip_reason: Option<SkipReason>,
     actions: Vec<Action>,
     assertions: Vec<Assertion>,
     ignores: Vec<Ignore>,
@@ -198,11 +213,14 @@ enum IgnoredEvidence {
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 enum TestStatus {
     Passed,
     Failed,
     Error,
+    TimedOut,
+    Cancelled,
+    Skipped,
 }
 
 /// Mirrors the schema's `StepOrigin`: which block a step belongs to, and its
@@ -224,13 +242,26 @@ enum StepPhase {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ActionTermination {
+    reason: String,
+    cleanup: String,
+    timeout_ms: Option<u64>,
+    #[serde(default)]
+    signal: Option<u32>,
+    #[serde(default)]
+    diagnostic_ref: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Action {
     id: String,
     command: String,
     step: StepOrigin,
-    exit_code: i32,
+    exit_code: Option<u8>,
     stdout: StreamArtifact,
     stderr: StreamArtifact,
+    termination: ActionTermination,
     #[serde(default)]
     shim_invocations: Vec<Value>,
     #[serde(default)]
@@ -292,7 +323,7 @@ enum Expectation {
     Exit {
         status: Status,
         expected: u8,
-        actual: i32,
+        actual: Option<u8>,
         #[serde(default)]
         diagnostic_ref: Option<String>,
     },

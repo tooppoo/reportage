@@ -4,13 +4,15 @@
 //! manifest written for this run so counts agree with JSON output.
 
 use reportage_core::contents_diagnostic::mismatch_context;
+use reportage_core::diagnostic::DiagnosticCode;
 use reportage_core::evidence_usage::analyze_evidence_usage;
 use reportage_core::result::{
     CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource, ContentsEqualsObservation,
     ContentsEqualsOutcome, DirContainsObservation, DirExistsObservation, ExecutionReport,
     ExpectationKind, ExpectationResult, FileContentObservation, FileErrorKind,
-    FileExistsObservation, StepOrigin, StepPhase, TextValueProvenance,
+    FileExistsObservation, SkipReason, StepOrigin, StepPhase, TextValueProvenance,
 };
+use reportage_core::supervision::CleanupStatus;
 
 use super::{OutputRenderer, counted};
 
@@ -34,6 +36,17 @@ impl OutputRenderer for HumanRenderer {
             Some(1) => print!(", 1 error"),
             Some(n) => print!(", {n} errors"),
             None => unreachable!("the canonical summary always counts errors"),
+        }
+        for (key, label) in [
+            ("timedOut", "timed out"),
+            ("cancelled", "cancelled"),
+            ("skipped", "skipped"),
+        ] {
+            if let Some(n) = summary[key].as_u64()
+                && n > 0
+            {
+                print!(", {n} {label}");
+            }
         }
         println!("\nResults: {}", run_dir.join("result.json").display());
         // A reader of an unsuccessful run needs its failures first.
@@ -101,6 +114,9 @@ fn print_results(result: &ExecutionReport) {
             CaseStatus::Fail => "FAIL",
             CaseStatus::ScriptError(_) => "ERROR",
             CaseStatus::RuntimeError(_) => "ERROR",
+            CaseStatus::TimedOut(_) => "TIMEOUT",
+            CaseStatus::Cancelled(_) => "CANCELLED",
+            CaseStatus::Skipped(_) => "SKIP",
         };
 
         let label = match &case.source_path {
@@ -122,7 +138,31 @@ fn print_results(result: &ExecutionReport) {
                     eprintln!("    diagnostic code: {}", code.as_str());
                 }
             }
+            CaseStatus::TimedOut(intr) | CaseStatus::Cancelled(intr) => {
+                eprintln!("  {}", intr.message);
+                eprintln!("    diagnostic code: {}", intr.diagnostic_code.as_str());
+            }
+            CaseStatus::Skipped(reason) => {
+                let why = match reason {
+                    SkipReason::RunTimedOut => "run timeout exceeded",
+                    SkipReason::Cancelled => "run cancelled",
+                };
+                eprintln!("  skipped: {why}");
+            }
             _ => {}
+        }
+
+        for action in &case.actions {
+            if action.result.termination.cleanup == CleanupStatus::Unreaped {
+                eprintln!(
+                    "  action '{}' process group could not be fully reaped within cleanup budget",
+                    action.result.command
+                );
+                eprintln!(
+                    "    diagnostic code: {}",
+                    DiagnosticCode::RuntimeActionTerminationIncomplete.as_str()
+                );
+            }
         }
 
         for block in &case.assertion_blocks {
@@ -133,9 +173,15 @@ fn print_results(result: &ExecutionReport) {
             }
         }
 
-        // For failing cases, show observed shim invocations so the resolved shim path and target invocation are visible in diagnostics.
+        // For failing or interrupted cases, show observed shim invocations so the resolved shim path and target invocation are visible in diagnostics.
         // See docs/reference/shim-event-protocol.md.
-        if matches!(&case.status, CaseStatus::Fail | CaseStatus::RuntimeError(_)) {
+        if matches!(
+            &case.status,
+            CaseStatus::Fail
+                | CaseStatus::RuntimeError(_)
+                | CaseStatus::TimedOut(_)
+                | CaseStatus::Cancelled(_)
+        ) {
             for action in &case.actions {
                 for ev in &action.result.shim_invocations {
                     eprintln!(
@@ -189,9 +235,12 @@ fn print_failed_expectation(block: &str, expectation: &ExpectationResult) {
 fn print_expectation_detail(block: &str, expectation: &ExpectationResult) {
     let held = expectation.passed;
     match &expectation.kind {
-        ExpectationKind::Exit { expected, actual } => {
-            eprintln!("  {block}: expected exit {expected}, got {actual}",);
-        }
+        ExpectationKind::Exit { expected, actual } => match actual {
+            Some(actual) => eprintln!("  {block}: expected exit {expected}, got {actual}"),
+            None => eprintln!(
+                "  {block}: expected exit {expected}, got signal termination (no exit code)"
+            ),
+        },
         ExpectationKind::StdoutContains {
             expected_source,
             actual,

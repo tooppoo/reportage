@@ -141,17 +141,45 @@ pub fn assert_summary_agrees_with_results(document: &Value, context: &str) {
         tests_with_status(tests, "failed"),
         "{context}: summary.failed"
     );
+    assert_eq!(
+        count(summary, "timedOut", context),
+        tests_with_status(tests, "timed_out"),
+        "{context}: summary.timedOut"
+    );
+    assert_eq!(
+        count(summary, "cancelled", context),
+        tests_with_status(tests, "cancelled"),
+        "{context}: summary.cancelled"
+    );
+    assert_eq!(
+        count(summary, "skipped", context),
+        tests_with_status(tests, "skipped"),
+        "{context}: summary.skipped"
+    );
     assert!(
         count(summary, "errors", context) >= tests_with_status(tests, "error"),
         "{context}: summary.errors must count at least every error-status test"
     );
 
-    // The top-level status is defined as error > failed > passed over these same counts, so it is
-    // derivable from them; a document where it is not means one of the two was computed from
-    // something else.
     let status = string(document, "status", context);
-    let expected_status = if count(summary, "errors", context) > 0 {
+    let has_cancel_diag = array(document, "diagnostics", context).iter().any(|d| {
+        matches!(
+            d.get("code").and_then(Value::as_str),
+            Some("runtime.action.cancelled" | "runtime.run.cancelled")
+        )
+    });
+    let has_timeout_diag = array(document, "diagnostics", context).iter().any(|d| {
+        matches!(
+            d.get("code").and_then(Value::as_str),
+            Some("runtime.action.timed_out" | "runtime.run.timed_out")
+        )
+    });
+    let expected_status = if count(summary, "cancelled", context) > 0 || has_cancel_diag {
+        "cancelled"
+    } else if count(summary, "errors", context) > 0 {
         "error"
+    } else if count(summary, "timedOut", context) > 0 || has_timeout_diag {
+        "timed_out"
     } else if count(summary, "failed", context) > 0 {
         "failed"
     } else {
@@ -159,7 +187,7 @@ pub fn assert_summary_agrees_with_results(document: &Value, context: &str) {
     };
     assert_eq!(
         status, expected_status,
-        "{context}: the top-level status must follow error > failed > passed over the summary counts"
+        "{context}: the top-level status must follow cancelled > error > timed_out > failed > passed"
     );
 }
 
@@ -193,6 +221,28 @@ fn collect_diagnostic_refs(document: &Value, context: &str) -> Vec<(String, Stri
     let mut refs = Vec::new();
 
     for (test_index, test) in array(document, "tests", context).iter().enumerate() {
+        for (action_index, action) in array(test, "actions", context).iter().enumerate() {
+            if let Some(reference) = action
+                .get("termination")
+                .and_then(|t| t.get("diagnosticRef"))
+                .and_then(Value::as_str)
+            {
+                refs.push((
+                    format!("/tests/{test_index}/actions/{action_index}/termination"),
+                    reference.to_owned(),
+                ));
+            }
+        }
+        if let Some(steps) = test.get("steps").and_then(Value::as_array) {
+            for (step_index, step) in steps.iter().enumerate() {
+                if let Some(reference) = step.get("diagnosticRef").and_then(Value::as_str) {
+                    refs.push((
+                        format!("/tests/{test_index}/steps/{step_index}"),
+                        reference.to_owned(),
+                    ));
+                }
+            }
+        }
         for (assertion_index, assertion) in array(test, "assertions", context).iter().enumerate() {
             let pointer = format!("/tests/{test_index}/assertions/{assertion_index}");
             if let Some(reference) = assertion.get("diagnosticRef").and_then(Value::as_str) {

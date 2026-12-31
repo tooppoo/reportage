@@ -19,15 +19,18 @@
     }
   ],
   "processExitCode": 3,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "error",
   "summary": {
     "actions": 1,
     "assertions": 2,
+    "cancelled": 0,
     "errors": 1,
     "failed": 0,
     "passed": 0,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
@@ -47,6 +50,11 @@
           "step": {
             "index": 0,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],

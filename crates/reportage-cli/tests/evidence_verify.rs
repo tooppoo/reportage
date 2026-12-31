@@ -199,7 +199,7 @@ fn damaged_manifest_is_rejected_even_when_graph_accepts_it() {
     for bad in [
         "{".to_owned(),
         format!(
-            "{{\"schemaVersion\":4,{}",
+            "{{\"schemaVersion\":5,{}",
             serde_json::to_string(&original)
                 .unwrap()
                 .trim_start_matches('{')
@@ -379,6 +379,30 @@ fn case_and_diagnostic_relations_are_checked() {
             "/tests/0/assertions/2/expectation/expectedSource/name",
             json!("unknown"),
             "unknown_binding",
+        ),
+        (
+            "passed",
+            "/tests/0/actions/0/termination/reason",
+            json!("cancelled"),
+            "termination_reason_mismatch",
+        ),
+        (
+            "passed",
+            "/tests/0/actions/0/termination/cleanup",
+            json!("unreaped"),
+            "termination_cleanup_mismatch",
+        ),
+        (
+            "passed",
+            "/tests/0/actions/0/coverageCollection",
+            json!("disabled"),
+            "invalid_coverage_setting",
+        ),
+        (
+            "passed",
+            "/tests/0/actions/0/exitCode",
+            json!(256),
+            "schema_violation",
         ),
     ];
     for (name, pointer, value, reason) in cases {

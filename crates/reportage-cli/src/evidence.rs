@@ -41,8 +41,8 @@ impl Derived {
     /// of the manifest's.
     fn output_schema_version(self) -> u32 {
         match self {
-            Derived::Graph => 1,
-            Derived::Usage => 2,
+            Derived::Graph => 2,
+            Derived::Usage => 3,
         }
     }
 
@@ -120,12 +120,25 @@ fn checked_cases<T>(
                         "case {id:?} refers to the diagnostic {reference}, which the manifest does not contain"
                     ));
                 }
-                None if node["status"] == "error" => {
+                None if matches!(
+                    node["status"].as_str(),
+                    Some("error" | "timed_out" | "cancelled")
+                ) =>
+                {
                     return Err(format!(
                         "case {id:?} has a step that ended in an error without naming a diagnostic"
                     ));
                 }
                 _ => {}
+            }
+        }
+        for action in items(&test["actions"]) {
+            if let Some(reference) = action["termination"].get("diagnosticRef")
+                && !diagnostics.contains(&reference)
+            {
+                return Err(format!(
+                    "case {id:?} refers to the diagnostic {reference}, which the manifest does not contain"
+                ));
             }
         }
         let item = derive(test, graph).ok_or_else(disagreement)?;

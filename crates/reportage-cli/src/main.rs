@@ -10,10 +10,14 @@ use reportage_core::{
     artifact::{ArtifactWriter, RunId},
     config, docs, evaluator,
     executor::ExecutionEnvironment,
-    result::{CoverageCollection, ExecutionReport, NoCasesPolicy},
+    result::{CoverageCollection, ExecutionReport, NoCasesPolicy, RunInterruption},
     shim::{CommandName, CommandRegistry, ExecutableInvocation},
     shim_scaffold::{ScaffoldError, ScaffoldRequest, TemplateRegistry, scaffold},
     suite,
+    supervision::{
+        CancellationToken, ProcessGroupRegistry, RunDeadline, SupervisionContext,
+        TerminationBudgets, TimeoutOverride, TimeoutPolicy, install_process_signal_handlers,
+    },
 };
 
 use evidence::{Derived, View};
@@ -75,6 +79,24 @@ struct Cli {
     /// Overrides `coverage { collect #true }` in the config file. See docs/reference/execution-model.md.
     #[arg(long = "no-coverage")]
     no_coverage: bool,
+
+    /// Per-action execution timeout (`<positive_integer>s`, `<positive_integer>ms`, or `none`).
+    /// Overrides `timeouts.action` in `reportage.kdl` (default: `60s`).
+    #[arg(
+        long = "action-timeout",
+        value_name = "DURATION|none",
+        value_parser = TimeoutOverride::parse_cli
+    )]
+    action_timeout: Option<TimeoutOverride>,
+
+    /// Total run execution timeout (`<positive_integer>s`, `<positive_integer>ms`, or `none`).
+    /// Overrides `timeouts.run` in `reportage.kdl` (default: `none`).
+    #[arg(
+        long = "run-timeout",
+        value_name = "DURATION|none",
+        value_parser = TimeoutOverride::parse_cli
+    )]
+    run_timeout: Option<TimeoutOverride>,
 
     /// Fixed artifact run id, for internal self-testing / development only.
     ///
@@ -521,9 +543,11 @@ fn main() {
     }
 
     let mode = determine_mode(&cli);
+    let cancellation = install_process_signal_handlers();
 
     // The flag can only turn collection off; without it, the config value (or the default) decides.
     let coverage_override = cli.no_coverage.then_some(CoverageCollection::Disabled);
+    let timeout_overrides = (cli.action_timeout, cli.run_timeout);
 
     let mut result = match mode {
         // Explicit script mode never reads a config file, so no commands are ever registered
@@ -533,9 +557,16 @@ fn main() {
             scripts,
             &CommandRegistry::default(),
             coverage_override.unwrap_or_default(),
+            TimeoutPolicy::default().with_overrides(timeout_overrides.0, timeout_overrides.1),
+            cancellation,
             &reportage_core::workspace::WorkspaceSetup::default(),
         ),
-        InvocationMode::Config(config_path) => run_with_config(config_path, coverage_override),
+        InvocationMode::Config(config_path) => run_with_config(
+            config_path,
+            coverage_override,
+            timeout_overrides,
+            cancellation,
+        ),
     };
     if cli.fail_on_no_cases {
         result.no_cases = NoCasesPolicy::Fail;
@@ -590,6 +621,8 @@ fn run_scripts(
     scripts: Vec<PathBuf>,
     commands: &CommandRegistry,
     coverage: CoverageCollection,
+    timeouts: TimeoutPolicy,
+    cancellation: CancellationToken,
     workspace: &reportage_core::workspace::WorkspaceSetup,
 ) -> ExecutionReport {
     let (validated, file_errors) = suite::load_and_validate(&scripts);
@@ -600,11 +633,20 @@ fn run_scripts(
             file_errors,
             no_cases: NoCasesPolicy::default(),
             coverage,
+            interruption: None,
         };
     }
 
+    let supervision = SupervisionContext {
+        timeouts,
+        run_deadline: timeouts.run.map(RunDeadline::new),
+        cancellation,
+        process_groups: ProcessGroupRegistry::new(),
+        budgets: TerminationBudgets::default(),
+    };
     let env = ExecutionEnvironment {
         coverage,
+        supervision,
         ..ExecutionEnvironment::default()
     };
     let mut all_cases = Vec::new();
@@ -619,11 +661,24 @@ fn run_scripts(
         all_cases.extend(run.cases);
     }
 
+    let mut interruption = env.supervision.run_interruption();
+
+    env.supervision
+        .process_groups
+        .terminate_remaining(env.supervision.budgets, &env.supervision.cancellation);
+
+    // Re-check external cancellation after end-of-run cleanup so a SIGINT/SIGTERM received
+    // while sweeping surviving background process groups still overrides the final outcome.
+    if let Some(sig) = env.supervision.cancelled_signal() {
+        interruption = Some(RunInterruption::Cancelled(sig));
+    }
+
     ExecutionReport {
         cases: all_cases,
         file_errors: vec![],
         no_cases: NoCasesPolicy::default(),
         coverage,
+        interruption,
     }
 }
 
@@ -631,6 +686,8 @@ fn run_scripts(
 fn run_with_config(
     config_path: PathBuf,
     coverage_override: Option<CoverageCollection>,
+    timeout_overrides: (Option<TimeoutOverride>, Option<TimeoutOverride>),
+    cancellation: CancellationToken,
 ) -> ExecutionReport {
     let config_source = match std::fs::read_to_string(&config_path) {
         Ok(s) => s,
@@ -675,6 +732,10 @@ fn run_with_config(
         discovered,
         &commands,
         coverage_override.unwrap_or(config.coverage),
+        config
+            .timeouts
+            .with_overrides(timeout_overrides.0, timeout_overrides.1),
+        cancellation,
         &reportage_core::workspace::WorkspaceSetup::new(base_dir, config.workspace),
     )
 }

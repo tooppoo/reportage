@@ -5,6 +5,8 @@ case "with --help" {
   assert {
     exit 0
     stdout text contains "Usage: reportage [OPTIONS] [SUBCOMMAND]..."
+    stdout text contains "--action-timeout <DURATION|none>"
+    stdout text contains "--run-timeout <DURATION|none>"
     not {
       stdout text contains "--debug-run-id"
     }

@@ -116,14 +116,14 @@ fn logical_result_retains_each_child_outcome() {
         children[0].kind,
         ExpectationKind::Exit {
             expected: 1,
-            actual: 0
+            actual: Some(0)
         }
     ));
     assert!(matches!(
         children[1].kind,
         ExpectationKind::Exit {
             expected: 2,
-            actual: 0
+            actual: Some(0)
         }
     ));
 }

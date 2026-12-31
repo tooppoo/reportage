@@ -223,6 +223,43 @@ case "copies a directory" {
 
 Native Windows shell execution is out of scope for v0. Windows users should use WSL, a devcontainer, or Linux-based CI.
 
+## Process supervision, timeouts, and cancellation
+
+Every `$` action runs under POSIX process-group supervision:
+
+- The runner spawns `sh -c <command>` in a dedicated process group (`setpgid(0, 0)`) with `stdin` connected to `/dev/null` and non-blocking pipes for `stdout` and `stderr`.
+- An action completes when its direct `sh` process exits **and** both `stdout` and `stderr` pipes reach EOF. Descendant processes that inherit an open `stdout` or `stderr` descriptor keep the action active until they close those descriptors or a deadline expires.
+- Normal action completion does not immediately signal the action's process group. A background child that redirects or closes `stdout` and `stderr` before `sh` exits can survive across later steps in the run. The runner records surviving runner-created process groups and terminates any that remain alive when the `reportage` run exits. External services and processes that detach into a new session (`setsid`) are outside runner ownership.
+- If the direct `sh` process dies spontaneously from a signal (for example `SIGKILL` or `SIGSEGV`), the action completes with `exitCode: null` and `termination.reason: "signal"`. No synthetic `-1` exit code is fabricated; an `exit <n>` expectation observes `actual: null` and fails as an assertion mismatch.
+
+### Action and run deadlines
+
+Timeouts operate at two levels outside the `.repor` DSL:
+
+- **Action timeout** — bounds a single `$` step in `before_each` or `case` (default `60s`).
+- **Run timeout** — bounds the suite execution phase across all concrete cases (default unlimited).
+
+CLI flags (`--action-timeout <DURATION|none>`, `--run-timeout <DURATION|none>`) override `reportage.kdl` [`timeouts`](configuration.md#timeouts), which overrides the built-in defaults. Active deadlines compose monotonically as `min(action_deadline, run_deadline)`:
+
+- When only the action deadline expires (`termination.reason: "action_timed_out"`, diagnostic `runtime.action.timed_out`), the active concrete case stops with `status: "timed_out"` and subsequent concrete cases still run.
+- When the run deadline expires during an action or between cases (`termination.reason: "run_timed_out"`, diagnostic `runtime.run.timed_out`), the active concrete case (if any) stops with `status: "timed_out"` and all remaining unstarted concrete cases are recorded as `status: "skipped"` with `skipReason: { "kind": "run_timed_out" }`.
+
+Right before sending `SIGTERM` on deadline expiry, the supervisor performs a final non-blocking pipe drain and `try_wait`. A process that already exited with both pipes at EOF is recorded as a normal completion; once `SIGTERM` is sent, the `timed_out` or `cancelled` classification is final even if the child traps `SIGTERM` and exits `0`.
+
+### External signal cancellation and bounded termination
+
+Installing `SIGINT` and `SIGTERM` handlers wakes the supervisor loop immediately via an async-signal-safe self-pipe:
+
+- The active action (if any) is terminated with `termination.reason: "cancelled"` and diagnostic `runtime.action.cancelled`, and its concrete case records `status: "cancelled"`.
+- Remaining unstarted concrete cases are recorded as `status: "skipped"` with `skipReason: { "kind": "cancelled" }`.
+- Partial stream bytes, collected coverage files, `timeline.json`, and the canonical `result.json` manifest are flushed before `reportage` exits with `130` (`SIGINT`) or `143` (`SIGTERM`).
+
+When stopping an active action process group on timeout or cancellation, the runner executes a bounded escalation sequence against `-pgid`:
+
+1. Send `SIGTERM` to `-pgid` and drain pipes for up to a `2s` grace window until `sh` exits, pipes reach EOF, and no member of `pgid` remains alive (`cleanup: "clean"`).
+2. If processes remain after `2s` — or immediately if a second `SIGINT` or `SIGTERM` arrives during the grace window — send `SIGKILL` to `-pgid` and wait up to `1s` (`cleanup: "escalated_sigkill"`).
+3. If the child still cannot be reaped after `1s` (for example in uninterruptible kernel sleep), close the runner's pipe descriptors without blocking, record `cleanup: "unreaped"`, and emit diagnostic `runtime.action.termination_incomplete`.
+
 ## PATH prefix injection
 
 The runner can inject one or more runner-owned directories into the front of `PATH` before each action is executed.
@@ -248,7 +285,8 @@ When the action completes, the runner copies every regular file in that director
 - the next action starts with an empty directory;
 - files written after the action completes, for example by a background process, are not collected;
 - symlinks are skipped, not followed;
-- a file that cannot be read, or a file name that is not valid UTF-8, makes the action a runtime error rather than leaving a silent gap.
+- a file that cannot be read, or a file name that is not valid UTF-8, makes the action a runtime error rather than leaving a silent gap;
+- each action in `result.json` records `coverageCollection`: `"complete"` after normal action exit, `"partial"` on best-effort collection after timeout or cancellation, `"uncollected"` when an interrupted action remained `"unreaped"`, or `"disabled"` when collection is turned off.
 
 Collection is on by default. It is turned off by the config block `coverage { collect #false }` (see [Configuration — Coverage](configuration.md#coverage)) or by the `--no-coverage` flag. The flag takes precedence over the config and can only turn collection off. Explicit script mode reads no config, so there only the flag can turn it off. When collection is off, no directory is created, `REPORTAGE_COVERAGE_DIR` is removed from the action environment even if the reportage process inherited it, and the manifest records `"coverage": { "collect": false }`.
 

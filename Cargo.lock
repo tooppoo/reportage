@@ -963,6 +963,7 @@ dependencies = [
  "base64",
  "glob",
  "kdl",
+ "libc",
  "pest",
  "pest_derive",
  "rstest",

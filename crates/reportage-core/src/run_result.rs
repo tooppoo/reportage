@@ -21,13 +21,14 @@ use crate::result::{
     ActionRecord, CaseResult, CaseStatus, ContentsEqualsComparison, ContentsEqualsExpectedSource,
     ContentsEqualsObservation, ContentsEqualsOutcome, CoverageCollection, DirContainsObservation,
     DirExistsObservation, ExecutionReport, ExpectationKind, ExpectationResult,
-    FileContentObservation, FileErrorKind, FileExistsObservation, StepOrigin, StepPhase,
-    TextValueProvenance,
+    FileContentObservation, FileErrorKind, FileExistsObservation, RunInterruption, StepOrigin,
+    StepPhase, TextValueProvenance,
 };
+use crate::supervision::CleanupStatus;
 
 /// Version of the canonical artifact result contract (`spec/artifacts/run-result/schema.json`).
 /// Distinct from the `--format=json` stdout contract's own `schemaVersion` (`spec/output/json-report/schema.json`) and from the reportage CLI/crate version.
-pub const RUN_RESULT_SCHEMA_VERSION: u32 = 4;
+pub const RUN_RESULT_SCHEMA_VERSION: u32 = 5;
 
 /// Projects a [`StepOrigin`] into the external contract's `step` object.
 ///
@@ -174,14 +175,56 @@ pub fn build_run_result_document(report: &ExecutionReport) -> Value {
         .map(|(case_index, case)| case_json(case_index, case, &mut diagnostics))
         .collect();
 
+    match report.interruption {
+        Some(RunInterruption::Cancelled(sig))
+            if !report
+                .cases
+                .iter()
+                .any(|c| matches!(c.status, CaseStatus::Cancelled(_))) =>
+        {
+            let message = format!("run cancelled by {}", sig.name());
+            diagnostics.push(NewDiagnostic {
+                category: "runtime",
+                code: Some(DiagnosticCode::RuntimeRunCancelled),
+                severity: "error",
+                message: &message,
+                origin: json!({ "kind": "run" }),
+                location: None,
+                step: None,
+            });
+        }
+        Some(RunInterruption::RunTimedOut { limit_ms })
+            if !report.cases.iter().any(|c| {
+                matches!(
+                    &c.status,
+                    CaseStatus::TimedOut(intr)
+                        if intr.diagnostic_code == DiagnosticCode::RuntimeRunTimedOut
+                )
+            }) =>
+        {
+            let message = format!("run exceeded timeout ({limit_ms}ms)");
+            diagnostics.push(NewDiagnostic {
+                category: "runtime",
+                code: Some(DiagnosticCode::RuntimeRunTimedOut),
+                severity: "error",
+                message: &message,
+                origin: json!({ "kind": "run" }),
+                location: None,
+                step: None,
+            });
+        }
+        _ => {}
+    }
+
+    let outcome = report.outcome();
     json!({
         "schemaVersion": RUN_RESULT_SCHEMA_VERSION,
         "tool": {
             "name": "reportage",
             "version": env!("CARGO_PKG_VERSION"),
         },
-        "status": top_level_status(report),
-        "processExitCode": report.exit_code(),
+        "status": outcome.status,
+        "processExitCode": outcome.exit_code,
         "noop": report.summary().noop,
         "coverage": {
             "collect": report.coverage == CoverageCollection::Enabled,
@@ -190,22 +233,6 @@ pub fn build_run_result_document(report: &ExecutionReport) -> Value {
         "diagnostics": diagnostics.entries,
         "tests": tests,
     })
-}
-
-/// Top-level `status`, precedence `error > failed > passed` (see issue #75).
-fn top_level_status(report: &ExecutionReport) -> &'static str {
-    if !report.file_errors.is_empty() || report.is_rejected_noop() {
-        return "error";
-    }
-    let mut has_failed = false;
-    for case in &report.cases {
-        match &case.status {
-            CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => return "error",
-            CaseStatus::Fail => has_failed = true,
-            CaseStatus::Pass => {}
-        }
-    }
-    if has_failed { "failed" } else { "passed" }
 }
 
 fn summary_json(report: &ExecutionReport) -> Value {
@@ -217,6 +244,9 @@ fn summary_json(report: &ExecutionReport) -> Value {
     let mut passed = 0usize;
     let mut failed = 0usize;
     let mut errors = report.file_errors.len();
+    let mut timed_out = 0usize;
+    let mut cancelled = 0usize;
+    let mut skipped = 0usize;
 
     for case in &report.cases {
         if let Some(path) = &case.source_path {
@@ -232,6 +262,9 @@ fn summary_json(report: &ExecutionReport) -> Value {
             CaseStatus::Pass => passed += 1,
             CaseStatus::Fail => failed += 1,
             CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => errors += 1,
+            CaseStatus::TimedOut(_) => timed_out += 1,
+            CaseStatus::Cancelled(_) => cancelled += 1,
+            CaseStatus::Skipped(_) => skipped += 1,
         }
     }
 
@@ -250,6 +283,9 @@ fn summary_json(report: &ExecutionReport) -> Value {
         "passed": passed,
         "failed": failed,
         "errors": errors,
+        "timedOut": timed_out,
+        "cancelled": cancelled,
+        "skipped": skipped,
     })
 }
 
@@ -260,6 +296,9 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         CaseStatus::Pass => "passed",
         CaseStatus::Fail => "failed",
         CaseStatus::ScriptError(_) | CaseStatus::RuntimeError(_) => "error",
+        CaseStatus::TimedOut(_) => "timed_out",
+        CaseStatus::Cancelled(_) => "cancelled",
+        CaseStatus::Skipped(_) => "skipped",
     };
 
     let origin = match &case.source_path {
@@ -267,7 +306,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         None => json!({ "kind": "test", "test": id }),
     };
 
-    let abort = match &case.status {
+    let abort: Option<(StepOrigin, &'static str, String)> = match &case.status {
         CaseStatus::ScriptError(err) => {
             // `ParseMissingAssertionBlock` is the one parse-domain code detected at
             // evaluation time rather than by the parser itself; every other `ScriptError`
@@ -276,7 +315,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 Some(DiagnosticCode::ParseMissingAssertionBlock) => "parse",
                 _ => "semantic",
             };
-            let id = diagnostics.push(NewDiagnostic {
+            let diag_id = diagnostics.push(NewDiagnostic {
                 category,
                 code: err.diagnostic_code,
                 severity: "error",
@@ -285,10 +324,10 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 location: None,
                 step: err.origin,
             });
-            err.origin.map(|step| (step, id))
+            err.origin.map(|step| (step, "error", diag_id))
         }
         CaseStatus::RuntimeError(err) => {
-            let id = diagnostics.push(NewDiagnostic {
+            let diag_id = diagnostics.push(NewDiagnostic {
                 category: "runtime",
                 code: err.diagnostic_code,
                 severity: "error",
@@ -297,16 +336,40 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
                 location: None,
                 step: err.origin,
             });
-            err.origin.map(|step| (step, id))
+            err.origin.map(|step| (step, "error", diag_id))
         }
-        CaseStatus::Pass | CaseStatus::Fail => None,
+        CaseStatus::TimedOut(intr) => {
+            let diag_id = diagnostics.push(NewDiagnostic {
+                category: "runtime",
+                code: Some(intr.diagnostic_code),
+                severity: "error",
+                message: &intr.message,
+                origin: origin.clone(),
+                location: None,
+                step: intr.origin,
+            });
+            intr.origin.map(|step| (step, "timed_out", diag_id))
+        }
+        CaseStatus::Cancelled(intr) => {
+            let diag_id = diagnostics.push(NewDiagnostic {
+                category: "runtime",
+                code: Some(intr.diagnostic_code),
+                severity: "error",
+                message: &intr.message,
+                origin: origin.clone(),
+                location: None,
+                step: intr.origin,
+            });
+            intr.origin.map(|step| (step, "cancelled", diag_id))
+        }
+        CaseStatus::Pass | CaseStatus::Fail | CaseStatus::Skipped(_) => None,
     };
 
     let actions: Vec<Value> = case
         .actions
         .iter()
         .enumerate()
-        .map(|(action_index, action)| action_json(&id, action_index, action))
+        .map(|(action_index, action)| action_json(&id, action_index, action, &origin, diagnostics))
         .collect();
 
     let mut assertions = Vec::new();
@@ -339,7 +402,7 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         }
     }
 
-    json!({
+    let mut doc = json!({
         "id": id,
         "name": case.name,
         "steps": execution_steps(case, abort),
@@ -348,24 +411,32 @@ fn case_json(case_index: usize, case: &CaseResult, diagnostics: &mut Diagnostics
         "actions": actions,
         "assertions": assertions,
         "ignores": ignores,
-    })
+    });
+    if let CaseStatus::Skipped(reason) = case.status {
+        doc["skipReason"] = json!({ "kind": reason.as_str() });
+    }
+    doc
 }
 
 /// Serialize attempted steps in execution order. Action and assertion details
 /// stay in their existing collections, joined by their phase-local origin.
-fn execution_steps(case: &CaseResult, abort: Option<(StepOrigin, String)>) -> Vec<Value> {
+fn execution_steps(
+    case: &CaseResult,
+    abort: Option<(StepOrigin, &'static str, String)>,
+) -> Vec<Value> {
     use crate::result::RecordedStep;
-    let mut actions = case.actions.iter().enumerate();
+    let mut actions = case.actions.iter().enumerate().peekable();
     let mut blocks = case.assertion_blocks.iter();
     case.steps
         .iter()
         .map(|record| {
-            let error = abort.as_ref().filter(|(pos, _)| *pos == record.origin);
+            let terminal = abort.as_ref().filter(|(pos, _, _)| *pos == record.origin);
+            let step_status = terminal.map_or("completed", |(_, kind, _)| *kind);
             let mut value = json!({
                 "step": step_json(record.origin),
-                "status": if error.is_some() { "error" } else { "completed" },
+                "status": step_status,
             });
-            if let Some((_, id)) = error {
+            if let Some((_, _, id)) = terminal {
                 value["diagnosticRef"] = json!(id);
             }
             if let Some(source) = &record.source {
@@ -407,16 +478,18 @@ fn execution_steps(case: &CaseResult, abort: Option<(StepOrigin, String)>) -> Ve
                 }
                 RecordedStep::Action { duration } => {
                     value["durationMs"] = json!(duration.as_millis());
-                    if error.is_none() {
-                        let (index, action) =
-                            actions.next().expect("completed action has a result");
+                    if let Some((index, action)) =
+                        actions.next_if(|(_, a)| a.origin == record.origin)
+                    {
                         debug_assert_eq!(record.origin, action.origin);
                         value["actionRef"] = json!(action_id(index));
+                    } else {
+                        debug_assert_eq!(step_status, "error");
                     }
                     "action"
                 }
                 RecordedStep::Assertion => {
-                    if error.is_none() {
+                    if terminal.is_none() {
                         let block = blocks.next().expect("evaluated assertion has a result");
                         debug_assert_eq!(record.origin, block.origin);
                         value["status"] = json!(if block.has_failures() {
@@ -434,9 +507,40 @@ fn execution_steps(case: &CaseResult, abort: Option<(StepOrigin, String)>) -> Ve
         .collect()
 }
 
-fn action_json(test_id: &str, action_index: usize, action: &ActionRecord) -> Value {
+fn action_json(
+    test_id: &str,
+    action_index: usize,
+    action: &ActionRecord,
+    case_origin: &Value,
+    diagnostics: &mut DiagnosticsBuilder,
+) -> Value {
     let id = action_id(action_index);
     let result = &action.result;
+    let mut termination = json!({
+        "reason": result.termination.reason.as_str(),
+        "cleanup": result.termination.cleanup.as_str(),
+        "timeoutMs": result.termination.timeout_ms,
+    });
+    if let Some(sig) = result.termination.signal {
+        termination["signal"] = json!(sig);
+    }
+    if result.termination.cleanup == CleanupStatus::Unreaped {
+        let message = format!(
+            "action '{}' process group could not be fully reaped within cleanup budget",
+            result.command
+        );
+        let diag_id = diagnostics.push(NewDiagnostic {
+            category: "runtime",
+            code: Some(DiagnosticCode::RuntimeActionTerminationIncomplete),
+            severity: "error",
+            message: &message,
+            origin: case_origin.clone(),
+            location: None,
+            step: Some(action.origin),
+        });
+        termination["diagnosticRef"] = json!(diag_id);
+    }
+
     let mut value = json!({
         "id": id,
         "command": result.command,
@@ -444,6 +548,8 @@ fn action_json(test_id: &str, action_index: usize, action: &ActionRecord) -> Val
         "exitCode": result.exit_code,
         "stdout": stream_artifact_json(test_id, &id, "stdout", &result.stdout),
         "stderr": stream_artifact_json(test_id, &id, "stderr", &result.stderr),
+        "termination": termination,
+        "coverageCollection": result.coverage_collection.as_str(),
     });
 
     if !result.shim_invocations.is_empty() {
@@ -1006,9 +1112,12 @@ fn text_expected_source_display(source: &TextValueProvenance) -> String {
 
 fn assertion_failure_message(kind: &ExpectationKind, code: DiagnosticCode) -> String {
     match kind {
-        ExpectationKind::Exit { expected, actual } => {
-            format!("expected exit code {expected}, but got {actual}")
-        }
+        ExpectationKind::Exit { expected, actual } => match actual {
+            Some(actual) => format!("expected exit code {expected}, but got {actual}"),
+            None => format!(
+                "expected exit code {expected}, but the process terminated by signal without an exit code"
+            ),
+        },
         ExpectationKind::StdoutContains {
             expected_source, ..
         } => {

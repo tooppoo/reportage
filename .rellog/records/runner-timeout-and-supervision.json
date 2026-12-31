@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "runner-timeout-and-supervision",
+  "revision": 1,
+  "intent": "ハングしたコマンドやパイプを保持し続ける背景子プロセスによる無期限停止と孤児プロセス残留を防ぎ、タイムアウトや外部シグナル中断時にも部分的な Evidence と機械可読な結果マニフェストを確実に保全できるようにする。",
+  "outcome": "POSIX プロセスグループ単位の実行監視、アクション単位（既定 60s）およびスイート実行全体（既定無制限）のタイムアウト設定（reportage.kdl の timeouts ブロックおよび CLI の --action-timeout / --run-timeout）、SIGINT / SIGTERM による安全なキャンセルと段階的終了（SIGTERM 2秒猶予後の SIGKILL 昇格・回収上限 1秒）を導入する。タイムアウト時は終了コード 5（status: timed_out）、外部シグナル中断時は 130 / 143（status: cancelled）で終了し、未開始ケースの skipped（skipReason）や中断時点までの stdout.bin / stderr.bin・termination メタデータを原子的に result.json へ記録する。シグナル終了時に疑似終了コード -1 を生成していた動作を廃止して exitCode: null とし、これに伴い result.json（v5）、--format=json（v4）、timeline.json（v2）、evidence graph（v2）、evidence usage（v3）のスキーマバージョンを更新する。",
+  "sources": [
+    "issue:336"
+  ]
+}

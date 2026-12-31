@@ -695,8 +695,8 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         let mut artifact_doc = read_result_json(&run_dir);
 
         // Apply the projection differences documented in spec/artifacts/run-result/README.md to the canonical document; the outcome must be the stdout document exactly.
-        assert_eq!(artifact_doc["schemaVersion"], 4);
-        artifact_doc["schemaVersion"] = serde_json::json!(3);
+        assert_eq!(artifact_doc["schemaVersion"], 5);
+        artifact_doc["schemaVersion"] = serde_json::json!(4);
         let object = artifact_doc.as_object_mut().unwrap();
         object.remove("noop").expect("result.json must carry noop");
         object
@@ -709,7 +709,10 @@ fn stdout_projection_is_the_artifact_result_minus_the_defined_differences() {
         for test in artifact_doc["tests"].as_array_mut().unwrap() {
             test.as_object_mut().unwrap().remove("steps").unwrap();
             for action in test["actions"].as_array_mut().unwrap() {
-                action.as_object_mut().unwrap().remove("coverage");
+                let obj = action.as_object_mut().unwrap();
+                obj.remove("coverage");
+                obj.remove("coverageCollection")
+                    .expect("result.json actions must carry coverageCollection");
                 for stream in ["stdout", "stderr"] {
                     action[stream]
                         .as_object_mut()
@@ -814,7 +817,10 @@ fn timelines_follow_manifest_order_and_stop_at_the_first_failure() {
                 assert_eq!(event["step"]["index"], index);
                 index += 1;
                 assert!(event["sourceRange"]["startLine"].is_u64());
-                if matches!(event["status"].as_str(), Some("failed" | "error")) {
+                if matches!(
+                    event["status"].as_str(),
+                    Some("failed" | "error" | "timed_out" | "cancelled")
+                ) {
                     assert_eq!(i + 1, events.len());
                     assert_eq!(event["status"], case["status"]);
                 }

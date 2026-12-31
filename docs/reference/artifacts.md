@@ -86,30 +86,32 @@ A run layout:
 
 ## Case timeline
 
-Every concrete case gets `<test-id>/timeline.json` under the run directory, including cases without actions. A zero-case run has no timeline. The [decision](../adr/20261218T011500Z_case-timeline-projection.md) makes this file a disposable view. Rebuild it with `reportage_core::artifact::project_timeline` on the corresponding v4 `result.json` test. A write failure follows the usual artifact error policy.
+Every concrete case gets `<test-id>/timeline.json` under the run directory, including skipped cases and cases without actions. A zero-case run has no timeline. Raw evidence files and per-case `timeline.json` files are written before `result.json`, which is persisted atomically via a sibling temporary file, `sync_all`, and rename so an interrupted run never leaves a half-written manifest. The [decision](../adr/20261218T011500Z_case-timeline-projection.md) makes `timeline.json` a disposable view. Rebuild it with `reportage_core::artifact::project_timeline` on the corresponding v5 `result.json` test. A write failure follows the usual artifact error policy.
 
-### Execution records in manifest v4
+### Execution records in manifest v5
 
-`tests[].steps` contains exactly the attempted steps, in execution order. The array starts with any setup steps and ends at completion, the first failed assertion block or an error. An error before execution leaves the array empty. Each record carries the same zero-based, phase-local `step` as actions, assertions and step diagnostics. Scope that key to the concrete test. Array order determines chronology even when the index restarts.
+`tests[].status` is `passed`, `failed`, `error`, `timed_out`, `cancelled`, or `skipped`. When `status` is `skipped`, `skipReason` records `{ "kind": "run_timed_out" | "cancelled" }` and `steps` is empty.
+
+`tests[].steps` contains exactly the attempted steps, in execution order. The array starts with any setup steps and ends at completion, the first failed assertion block, a timeout, cancellation, or an error. An error or skip before execution leaves the array empty. Each record carries the same zero-based, phase-local `step` as actions, assertions and step diagnostics. Scope that key to the concrete test. Array order determines chronology even when the index restarts.
 
 For parsed input, `sourceRange.startLine` and `endLine` are inclusive, one-based lines in the enclosing test's `path`. An action's `source` includes the original dollar sign. An assertion's `expectationSources` lists each expectation's `source` and `sourceRange` in preorder, visiting a logical parent before its children from left to right. Source metadata can be absent for programmatically constructed scripts. Original text may include secrets and multiline literals. Restrict access before sharing artifacts with people or AI services.
 
-| kind | Recorded evidence | Successful execution |
+| kind | Recorded evidence | Terminal `status` |
 | --- | --- | --- |
-| write | workspace-relative `path`, excluding payload. `bindingRefs` names the bindings the content substituted, in source order, when there are any | completed |
-| action | monotonic elapsed `durationMs` in whole milliseconds, including executor overhead. `actionRef` identifies the captured result when available | completed, including nonzero exit |
-| binding | `name`, `actionRef` and `stream` identifying the captured input, excluding the captured value | completed |
-| assertion | join `assertions[]` and `ignores[]` by the same `step` to obtain results, ignore entries and the phase-relative checkpoint. A block of only `ignore` entries has no `assertions[]` record | passed or failed |
+| write | workspace-relative `path`, excluding payload. `bindingRefs` names the bindings the content substituted, in source order, when there are any | `completed` or `error` |
+| action | monotonic elapsed `durationMs` in whole milliseconds, including executor overhead. `actionRef` identifies the captured `actions[]` record whenever the shell spawned, including timed-out, cancelled, and post-spawn errored actions | `completed` (including nonzero exit or spontaneous signal death), `timed_out`, `cancelled`, or `error` |
+| binding | `name`, `actionRef` and `stream` identifying the captured input, excluding the captured value | `completed` or `error` |
+| assertion | join `assertions[]` and `ignores[]` by the same `step` to obtain results, ignore entries and the phase-relative checkpoint. A block of only `ignore` entries has no `assertions[]` record | `passed`, `failed`, or `error` |
 
-Any kind can end in `error`. Follow the step’s `diagnosticRef` to the manifest diagnostic. An aborted block retains the source list without claiming outcomes for an incomplete evaluation.
+Any step ending in `error`, `timed_out`, or `cancelled` carries `diagnosticRef` naming the manifest diagnostic. Every spawned action emits an `actions[]` entry with `exitCode` (`0..=255`, or `null` when terminated by a signal or left unreaped), partial or complete `stdout` / `stderr` references, `termination` (`reason`, `cleanup`, `timeoutMs`, optional `signal`, and optional `diagnosticRef` when `cleanup` is `"unreaped"`), and manifest-only `coverageCollection` (`"complete"`, `"partial"`, `"uncollected"`, or `"disabled"`). An aborted assertion block retains the source list without claiming outcomes for an incomplete evaluation.
 
 `tests[].ignores[]` records the [`ignore` entries](semantics.md#ignore-entry) of the evaluated blocks, in execution order: `id` (`ignore-<n>`), `step`, `checkpoint` (the action whose evidence is left unasserted), `subject` (`stdout`, `stderr` or `exit`) and `reason`. An ignore entry is never evaluated, so it has no status and adds nothing to `summary.assertions`.
 
-### Timeline v1
+### Timeline v2
 
-The root carries `schemaVersion` (1), `caseId` (the test id), `name`, `path`, `status` and the ordered `timeline` array. Each entry starts with the corresponding step record.
+The root carries `schemaVersion` (2), `caseId` (the test id), `name`, `path`, `status`, optional `skipReason` (when `status` is `skipped`), and the ordered `timeline` array. Each entry starts with the corresponding step record.
 
-- A completed action adds `exitCode`, `stdoutPath`, `stderrPath` and any `shimEventParseWarnings`. Resolve paths from the run root. The manifest owns stream sizes and digests.
+- Any action with an `actionRef` (including `completed`, `timed_out`, and `cancelled` actions) adds `exitCode` (`0..=255` or `null`), `stdoutPath`, `stderrPath` and any `shimEventParseWarnings`. Resolve paths from the run root. The manifest owns stream sizes, digests, and `termination`.
 - An evaluated block replaces `expectationSources` with `checkpoint` and the nested `expectations` tree, which is empty for a block of only `ignore` entries. Each node combines its original source and range with `kind`, `status` and applicable `operator`, `children`, `actualRef`, `path` and `diagnosticRef`. Top-level nodes include `assertionRef`. Use the block status to locate failures since a failing child may satisfy a negation.
 - Keep future workspace delta, coverage and lint references on the canonical action, case or evidence they describe. Project them only when a producer supplies an explicit association. No paths or dependencies are inferred.
 
@@ -150,15 +152,15 @@ The map is not a stored artifact. The [decision](../adr/20261218T060000Z_evidenc
 
 Binding names identify bindings because a concrete case cannot redeclare or shadow a name. Every other node reuses a manifest identity.
 
-### Graph v1
+### Graph v2
 
-The root carries `schemaVersion` (1), `caseId`, `name`, `path`, `status`, `nodes` and `edges`. Each edge is `{from, relation, to}`. Nodes and edges follow step order.
+The root carries `schemaVersion` (2), `caseId`, `name`, `path`, `status`, `nodes` and `edges`. Each edge is `{from, relation, to}`. Nodes and edges follow step order.
 
 | Node `kind` | `id` | Attributes |
 | --- | --- | --- |
-| `write`, `binding`, `assertion`, errored `action` | `step:<phase>:<index>` | step record fields; `assertion` adds `checkpoint` |
-| `action` (completed) | `actions[].id` | `command`, `exitCode`, step fields |
-| `stdout`, `stderr`, `exitCode` | `<action-id>/stdout`, `/stderr`, `/exit` | `artifactRef` or `value` |
+| `write`, `binding`, `assertion`, unspawned errored `action` | `step:<phase>:<index>` | step record fields; `assertion` adds `checkpoint` |
+| `action` (with `actionRef`) | `actions[].id` | `command`, `exitCode` (`0..=255` or `null`), step fields (`completed`, `timed_out`, or `cancelled`) |
+| `stdout`, `stderr`, `exitCode` | `<action-id>/stdout`, `/stderr`, `/exit` | `artifactRef` or `value` (`<action-id>/exit` is emitted only when `actions[].exitCode` is non-null) |
 | `coverage` | `coverage:<artifactRef>` | `artifactRef` |
 | `expectation` | the assertion id; children append `/<index>` | `expectationKind`, `status`, source text and range, `operator`, `path`, `diagnosticRef` |
 | `workspacePath` | `workspace:<path>` | `path` |
@@ -211,9 +213,9 @@ The analysis is possible because expectations are structured records that name t
 
 The result is derived on demand and is not stored in the bundle. It never changes a case's status or an exit code. Like the map, it returns `None` when the test's records do not agree with each other. [The decision](../adr/20261220T072339Z_evidence-usage-analysis.md) records the alternatives.
 
-### Usage v2
+### Usage v3
 
-The root carries `schemaVersion` (2), `caseId`, `name`, `path`, `status`, `evidence` and, for a passed case, `findings`. `evidence` follows action order, then stdout, stderr, exit code. Every id is a node id of the map.
+The root carries `schemaVersion` (3), `caseId`, `name`, `path`, `status`, `evidence` and, for a passed case, `findings`. `evidence` follows action order, then stdout, stderr, and (when `actions[].exitCode` is non-null) exit code. Every id is a node id of the map.
 
 | `evidence[]` field | Meaning |
 | --- | --- |
@@ -248,7 +250,7 @@ A finding is `{"kind": "unasserted_evidence", "evidenceRef": "<evidence id>"}`. 
 
 When an [`ignore` entry](semantics.md#ignore-entry) names the evidence, the finding also carries `ignoredBy`, the manifest's `tests[].ignores[].id`, and the entry's `reason`. The finding stays: an ignore entry records that the evidence was left unasserted on purpose, and does not turn it into asserted evidence.
 
-`findings` is absent when the case failed or ended in an error. Such a case may have stopped before the expectation that would have read the evidence. Absent therefore means "not judged", and an empty array means "judged, nothing unasserted".
+`findings` is absent whenever the case did not pass (`failed`, `error`, `timed_out`, `cancelled`, or `skipped`). Such a case may have stopped before the expectation that would have read the evidence, or never started. Absent therefore means "not judged", and an empty array means "judged, nothing unasserted".
 
 A finding is material for review. It is not an error, and false positives are expected. A smoke test may check only the exit code on purpose, and a command's log output may be outside the specification. The reverse also holds: evidence with an expectation is not necessarily verified well.
 
@@ -261,7 +263,7 @@ Most findings are ordinary: an action that printed nothing, or a setup command t
 | stdout, stderr | it has at least one byte and no binding captured it |
 | exit code | it is not `0` |
 
-- Captured output is left out because the case read it on purpose, and [references are not followed](#usage-v2) to where the value went.
+- Captured output is left out because the case read it on purpose, and [references are not followed](#usage-v3) to where the value went.
 - A finding that an `ignore` entry names is left out, because the script already declared it outside the specification with a reason.
 - A case that asserts only its exit code is not exempt. Output that nobody looked at is what the findings are for.
 
@@ -290,21 +292,25 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "passed",
   "summary": {
     "actions": 1,
     "assertions": 2,
+    "cancelled": 0,
     "errors": 0,
     "failed": 0,
     "passed": 1,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
       "actions": [
         {
           "command": "echo hello",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -320,6 +326,11 @@ A passing single-case run produces (`tool.version` normalised to a placeholder):
           "step": {
             "index": 0,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],
@@ -433,15 +444,18 @@ For an empty, whitespace-only, or otherwise valid zero-case suite, the run manif
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "passed",
   "summary": {
     "actions": 0,
     "assertions": 0,
+    "cancelled": 0,
     "errors": 0,
     "failed": 0,
     "passed": 0,
-    "scripts": 0
+    "scripts": 0,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [],
   "tool": {
@@ -503,7 +517,7 @@ A diagnostic omits `step` when it is not attributable to one — a file-level pa
 
 `reportage run --format=json` prints a stdout-safe projection of the canonical run result document, defined by its own contract [`spec/output/json-report/schema.json`](../../spec/output/json-report/schema.json) (#89), which this issue's change did not redesign.
 
-The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, keeps schema version 2, and drops `tests[].steps`, `noop`, the run-level `coverage` setting, each action's `coverage` references and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
+The projection differences are enumerated in [`spec/artifacts/run-result/README.md`](../../spec/artifacts/run-result/README.md): the stdout document adds `artifactRoot`, uses schema version 4, and drops `tests[].steps`, `noop`, the run-level `coverage` setting, each action's `coverage` references and `coverageCollection` state, and the evidence `sha256` digests. Everything else is shared, and projection parity is verified per fixture by `run_result_fixtures.rs`.
 
 ## Locating the bundle from human-readable output
 
@@ -515,7 +529,7 @@ Results: .reportage/runs/<run-id>/result.json
 ```
 
 The path is the `result.json` this run actually wrote; the line is printed only after the bundle has been written, because a write failure ends the run first (see [Artifact write failures](#artifact-write-failures)).
-The counts are classified the same way as `result.json`'s `summary`: a case that ends in a script or runtime error, and a file-level error, count as errors rather than failures, and an error count is appended only when it is non-zero.
+The counts are classified the same way as `result.json`'s `summary`: a case that ends in a script or runtime error, and a file-level error, count as errors rather than failures, and non-zero `errors`, `timedOut`, `cancelled`, and `skipped` counts are appended after `passed` and `failed`.
 `--format=json` does not print this summary; its document already carries `summary` and `artifactRoot`.
 The output shape is pinned by [`e2e/output/run-summary.repor`](../../e2e/output/run-summary.repor).
 

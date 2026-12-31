@@ -13,7 +13,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2,
+      "const": 3,
       "description": "Version of this document, independent of the usage's and the run manifest's own versions."
     },
     "run": {
@@ -62,7 +62,7 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "const": 2,
+          "const": 3,
           "description": "Version of the usage, independent of the enclosing document's schemaVersion."
         },
         "caseId": {
@@ -79,7 +79,7 @@
           ]
         },
         "status": {
-          "$ref": "#/$defs/RunStatus"
+          "$ref": "#/$defs/CaseStatus"
         },
         "evidence": {
           "type": "array",
@@ -121,7 +121,20 @@
       "enum": [
         "passed",
         "failed",
-        "error"
+        "error",
+        "timed_out",
+        "cancelled"
+      ]
+    },
+    "CaseStatus": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "error",
+        "timed_out",
+        "cancelled",
+        "skipped"
       ]
     },
     "ArtifactRef": {
@@ -228,7 +241,9 @@
           "const": "exitCode"
         },
         "value": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
         },
         "assertedBy": {
           "type": "array",

@@ -54,12 +54,6 @@ Until this is resolved, users with non-UTF-8 paths must work around the limitati
 
 A future version may allow users to run a subset of config-discovered files by passing additional explicit paths. The interaction between pattern-discovered and explicitly-specified files needs a clear precedence rule before it can be added cleanly.
 
-### Command timeout
-
-Deferred because v0 should first establish the runner, parser, assertion model, config, shims, and artifact output.
-
-Timeout support should be added after the command execution layer is stable enough to handle cancellation, child process cleanup, and diagnostics consistently.
-
 ### Artifact schema stabilization
 
 Artifacts should be generated from the beginning, but the exact schema should remain experimental until real runs expose what needs to be preserved.
@@ -143,6 +137,15 @@ $ rellog init {
 ```
 
 Rejected for v0. The fundamental problems are shell syntax ambiguity, need for standalone assertion blocks at the initial checkpoint, and added syntactic exceptions. They are better addressed after v0 establishes a stable baseline.
+
+### Retryable probe assertions and lifecycle teardown boundaries
+
+Retryable probe assertions (such as `?` / `!` with a `within_seconds` budget) and probe-attempt artifacts are deferred out of the base runner timeout and process-supervision layer:
+
+- **Base runner reuse.** The deadline-composing process-group supervisor (`min(action_deadline, run_deadline)`) is kept reusable so a future probe mechanism can compose a probe budget against the active run deadline without duplicating process-group cleanup.
+- **Shared skip taxonomy (`require` / conditional skip).** `tests[].skipReason` is modeled as an extensible tagged object (`{ "kind": ... }`) so future conditional skip reasons can join `"run_timed_out"` and `"cancelled"` without changing how skipped cases omit `findings` or appear in `summary.skipped`.
+- **Lifecycle teardown (`preconditions` / `postconditions`) vs. external cancellation.** If case or suite `postconditions` are later introduced, `action`, `case`, and `run` timeouts should reserve a separate bounded teardown budget so `postconditions` can clean up target resources, whereas external `SIGINT` / `SIGTERM` cancellation must skip `postconditions` and flush partial evidence and `result.json` immediately before a caller or CI supervisor escalates to `SIGKILL`.
+- **Scoped probe checkpoints.** Extending probes to scoped checkpoint blocks remains deferred until base retryable probe assertions are evaluated and adopted.
 
 ## Later
 

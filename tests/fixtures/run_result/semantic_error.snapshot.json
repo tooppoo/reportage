@@ -22,15 +22,18 @@
   ],
   "noop": false,
   "processExitCode": 2,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "error",
   "summary": {
     "actions": 0,
     "assertions": 0,
+    "cancelled": 0,
     "errors": 1,
     "failed": 0,
     "passed": 0,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {

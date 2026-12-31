@@ -17,7 +17,8 @@ pest_derive = "2"
 sha2 = "0.11"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["fs"] }
+libc = "0.2"
+rustix = { version = "1", features = ["event", "fs", "pipe", "process"] }
 
 [dev-dependencies]
 base64 = "=0.23.1"

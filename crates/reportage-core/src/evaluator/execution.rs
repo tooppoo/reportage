@@ -12,11 +12,12 @@ use crate::model::{
     Script, SideEffectingStep, Step, TextValue,
 };
 use crate::result::{
-    ActionRecord, AssertionBlockResult, CaseResult, CaseStatus, ExecutionReport, ExpectationResult,
-    IgnoreRecord, NoCasesPolicy, RecordedStep, RuntimeError, ScriptError, StepOrigin, StepPhase,
-    StepRecord,
+    ActionRecord, AssertionBlockResult, CaseInterruption, CaseResult, CaseStatus, ExecutionReport,
+    ExpectationResult, IgnoreRecord, NoCasesPolicy, RecordedStep, RuntimeError, ScriptError,
+    SkipReason, StepOrigin, StepPhase, StepRecord,
 };
 use crate::shim::CommandRegistry;
+use crate::supervision::{ActionStopReason, duration_ms};
 use crate::text_value::{ResolveTextValue, TextResolutionContext};
 use crate::workspace::{Workspace, WorkspaceSetup};
 
@@ -78,36 +79,47 @@ pub(super) fn evaluate_with(
         &Path,
     ) -> std::io::Result<ExecutionEnvironment>,
 ) -> ExecutionReport {
+    let cases: Vec<CaseResult> = script
+        .cases
+        .iter()
+        .enumerate()
+        .map(|(index, c)| {
+            if env.supervision.cancelled_signal().is_some() {
+                return CaseResult::skipped(&c.name, source_path, SkipReason::Cancelled);
+            }
+            if env.supervision.is_run_timed_out() {
+                return CaseResult::skipped(&c.name, source_path, SkipReason::RunTimedOut);
+            }
+            let mut case = evaluate_case(
+                c,
+                script.before_each.as_ref(),
+                env,
+                source_path,
+                &setup,
+                create_workspace,
+                build_environment,
+            );
+            for record in &mut case.steps {
+                let sources = match record.origin.phase {
+                    StepPhase::BeforeEach => Some(&script.sources.before_each),
+                    StepPhase::Case => script.sources.cases.get(index),
+                };
+                record.source = sources
+                    .and_then(|steps| steps.get(record.origin.step_index))
+                    .cloned();
+            }
+            case
+        })
+        .collect();
+
+    let interruption = env.supervision.run_interruption();
+
     ExecutionReport {
-        cases: script
-            .cases
-            .iter()
-            .enumerate()
-            .map(|(index, c)| {
-                let mut case = evaluate_case(
-                    c,
-                    script.before_each.as_ref(),
-                    env,
-                    source_path,
-                    &setup,
-                    create_workspace,
-                    build_environment,
-                );
-                for record in &mut case.steps {
-                    let sources = match record.origin.phase {
-                        StepPhase::BeforeEach => Some(&script.sources.before_each),
-                        StepPhase::Case => script.sources.cases.get(index),
-                    };
-                    record.source = sources
-                        .and_then(|steps| steps.get(record.origin.step_index))
-                        .cloned();
-                }
-                case
-            })
-            .collect(),
+        cases,
         file_errors: vec![],
         no_cases: NoCasesPolicy::default(),
         coverage: env.coverage,
+        interruption,
     }
 }
 
@@ -206,6 +218,8 @@ enum StepSequenceOutcome {
 enum StepAbort {
     Script(ScriptError),
     Runtime(RuntimeError),
+    TimedOut(CaseInterruption),
+    Cancelled(CaseInterruption),
 }
 
 impl From<StepAbort> for CaseStatus {
@@ -213,6 +227,8 @@ impl From<StepAbort> for CaseStatus {
         match abort {
             StepAbort::Script(error) => CaseStatus::ScriptError(error),
             StepAbort::Runtime(error) => CaseStatus::RuntimeError(error),
+            StepAbort::TimedOut(interruption) => CaseStatus::TimedOut(interruption),
+            StepAbort::Cancelled(interruption) => CaseStatus::Cancelled(interruption),
         }
     }
 }
@@ -408,6 +424,40 @@ fn execute_steps(
     let phase = ctx.phase_prefix();
 
     for (step_idx, step) in steps.iter().enumerate() {
+        if let Some(sig) = ctx.env.supervision.cancelled_signal() {
+            return Err(StepAbort::Cancelled(CaseInterruption {
+                message: format!(
+                    "case '{}': {}cancelled by {} before step {}",
+                    case_name,
+                    phase,
+                    sig.name(),
+                    step_idx + 1,
+                ),
+                diagnostic_code: DiagnosticCode::RuntimeRunCancelled,
+                origin: None,
+            }));
+        }
+        if ctx.env.supervision.is_run_timed_out() {
+            let limit_ms = ctx
+                .env
+                .supervision
+                .run_deadline
+                .as_ref()
+                .map(|d| duration_ms(d.limit))
+                .unwrap_or(0);
+            return Err(StepAbort::TimedOut(CaseInterruption {
+                message: format!(
+                    "case '{}': {}exceeded run timeout ({}ms) before step {}",
+                    case_name,
+                    phase,
+                    limit_ms,
+                    step_idx + 1,
+                ),
+                diagnostic_code: DiagnosticCode::RuntimeRunTimedOut,
+                origin: None,
+            }));
+        }
+
         let origin = StepOrigin::new(ctx.phase, step_idx);
         let mut record = |kind| {
             execution.steps.push(StepRecord {
@@ -425,14 +475,74 @@ fn execute_steps(
                 });
                 match outcome {
                     Ok(result) => {
-                        execution.checkpoint = Checkpoint::after_action(
-                            result.clone(),
-                            ctx.workspace.root().to_path_buf(),
-                            ctx.repor_dir.to_path_buf(),
-                        );
-                        execution.actions.push(ActionRecord { origin, result });
+                        let termination = result.termination;
+                        execution.actions.push(ActionRecord {
+                            origin,
+                            result: result.clone(),
+                        });
+                        match termination.reason {
+                            ActionStopReason::Completed | ActionStopReason::Signal => {
+                                execution.checkpoint = Checkpoint::after_action(
+                                    result,
+                                    ctx.workspace.root().to_path_buf(),
+                                    ctx.repor_dir.to_path_buf(),
+                                );
+                            }
+                            ActionStopReason::ActionTimedOut => {
+                                let ms = termination.timeout_ms.unwrap_or(0);
+                                return Err(StepAbort::TimedOut(CaseInterruption {
+                                    message: format!(
+                                        "case '{}': {}action at step {} timed out after {}ms",
+                                        case_name,
+                                        phase,
+                                        step_idx + 1,
+                                        ms,
+                                    ),
+                                    diagnostic_code: DiagnosticCode::RuntimeActionTimedOut,
+                                    origin: Some(origin),
+                                }));
+                            }
+                            ActionStopReason::RunTimedOut => {
+                                let ms = termination.timeout_ms.unwrap_or(0);
+                                return Err(StepAbort::TimedOut(CaseInterruption {
+                                    message: format!(
+                                        "case '{}': {}action at step {} exceeded run timeout ({}ms)",
+                                        case_name,
+                                        phase,
+                                        step_idx + 1,
+                                        ms,
+                                    ),
+                                    diagnostic_code: DiagnosticCode::RuntimeRunTimedOut,
+                                    origin: Some(origin),
+                                }));
+                            }
+                            ActionStopReason::Cancelled => {
+                                let sig_label = ctx
+                                    .env
+                                    .supervision
+                                    .cancelled_signal()
+                                    .map_or("signal", |s| s.name());
+                                return Err(StepAbort::Cancelled(CaseInterruption {
+                                    message: format!(
+                                        "case '{}': {}action at step {} cancelled by {}",
+                                        case_name,
+                                        phase,
+                                        step_idx + 1,
+                                        sig_label,
+                                    ),
+                                    diagnostic_code: DiagnosticCode::RuntimeActionCancelled,
+                                    origin: Some(origin),
+                                }));
+                            }
+                        }
                     }
                     Err(e) => {
+                        if let Some(result) = e.action_result {
+                            execution.actions.push(ActionRecord {
+                                origin,
+                                result: *result,
+                            });
+                        }
                         return Err(StepAbort::Runtime(RuntimeError {
                             message: e.message,
                             diagnostic_code: None,
@@ -732,6 +842,7 @@ pub(super) fn build_case_execution_environment(
         return Ok(ExecutionEnvironment {
             path_prefixes: env.path_prefixes.clone(),
             coverage: env.coverage,
+            supervision: env.supervision.clone(),
         });
     }
 
@@ -746,5 +857,6 @@ pub(super) fn build_case_execution_environment(
     Ok(ExecutionEnvironment {
         path_prefixes,
         coverage: env.coverage,
+        supervision: env.supervision.clone(),
     })
 }

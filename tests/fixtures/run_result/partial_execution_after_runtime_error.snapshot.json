@@ -22,21 +22,25 @@
   ],
   "noop": false,
   "processExitCode": 3,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "error",
   "summary": {
     "actions": 1,
     "assertions": 2,
+    "cancelled": 0,
     "errors": 1,
     "failed": 0,
     "passed": 0,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
       "actions": [
         {
           "command": "echo hello",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -52,6 +56,11 @@
           "step": {
             "index": 0,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],

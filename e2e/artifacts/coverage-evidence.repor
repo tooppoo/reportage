@@ -146,9 +146,12 @@ case "--format=json keeps coverage references in result.json only" {
 
   assert {
     exit 0
-    stdout text contains "\"schemaVersion\": 3"
+    stdout text contains "\"schemaVersion\": 4"
     not {
       stdout text contains "coverage/run.profraw"
+    }
+    not {
+      stdout text contains "coverageCollection"
     }
     file <".reportage/runs/coverage-json/result.json"> text contains "\"artifactRef\": \"test-1/action-1/coverage/run.profraw\""
   }

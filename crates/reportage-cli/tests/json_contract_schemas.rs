@@ -138,6 +138,7 @@ enum Feature {
     Enum,
     Pattern,
     Minimum,
+    Maximum,
     Type,
     Items,
     Required,
@@ -160,6 +161,7 @@ fn keyword_feature(keyword: &str) -> Result<Option<Feature>, ()> {
         "enum" => Some(Feature::Enum),
         "pattern" => Some(Feature::Pattern),
         "minimum" => Some(Feature::Minimum),
+        "maximum" => Some(Feature::Maximum),
         "type" => Some(Feature::Type),
         "items" => Some(Feature::Items),
         "required" => Some(Feature::Required),
@@ -321,6 +323,46 @@ fn feature_cases(base: Value, contract_specific: Vec<FeatureCase>) -> Vec<Featur
             false,
         ),
         FeatureCase::new(
+            Feature::Maximum,
+            "an action exitCode of 0 is accepted",
+            set(&base, "/tests/0/actions/0/exitCode", json!(0)),
+            true,
+        ),
+        FeatureCase::new(
+            Feature::Maximum,
+            "an action exitCode of 255 is accepted",
+            set(&base, "/tests/0/actions/0/exitCode", json!(255)),
+            true,
+        ),
+        FeatureCase::new(
+            Feature::Maximum,
+            "a null action exitCode is accepted",
+            set(&base, "/tests/0/actions/0/exitCode", json!(null)),
+            true,
+        ),
+        FeatureCase::new(
+            Feature::Maximum,
+            "a negative action exitCode is rejected",
+            set(&base, "/tests/0/actions/0/exitCode", json!(-1)),
+            false,
+        ),
+        FeatureCase::new(
+            Feature::Maximum,
+            "an action exitCode above 255 is rejected",
+            set(&base, "/tests/0/actions/0/exitCode", json!(256)),
+            false,
+        ),
+        FeatureCase::new(
+            Feature::Maximum,
+            "an exit expectation actual above 255 is rejected",
+            set(
+                &base,
+                &format!("{}/actual", expectation_pointer(&base, "exit")),
+                json!(256),
+            ),
+            false,
+        ),
+        FeatureCase::new(
             Feature::Required,
             "an optional diagnostic code may be absent",
             remove(&base, "/diagnostics/0/code"),
@@ -441,6 +483,18 @@ fn feature_cases(base: Value, contract_specific: Vec<FeatureCase>) -> Vec<Featur
                 ),
                 json!({ "kind": "quoted", "value": "hello", "name": "greeting" }),
             ),
+            false,
+        ),
+        FeatureCase::new(
+            Feature::Conditional,
+            "a skipped test carries its skipReason object",
+            base.clone(),
+            true,
+        ),
+        FeatureCase::new(
+            Feature::Conditional,
+            "a skipped test without a skipReason object is rejected",
+            remove(&base, "/tests/1/skipReason"),
             false,
         ),
         FeatureCase::new(
@@ -873,6 +927,7 @@ const REQUIRED_FEATURES: &[Feature] = &[
     Feature::Enum,
     Feature::Pattern,
     Feature::Minimum,
+    Feature::Maximum,
     Feature::Type,
     Feature::Items,
     Feature::Required,
@@ -961,7 +1016,7 @@ fn mismatch() -> Value {
 /// produces every shape.
 fn run_result_document() -> Value {
     json!({
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "tool": { "name": "reportage", "version": "0.0.0" },
         "status": "failed",
         "processExitCode": 1,
@@ -973,7 +1028,10 @@ fn run_result_document() -> Value {
             "assertions": 3,
             "passed": 0,
             "failed": 1,
-            "errors": 0
+            "errors": 0,
+            "timedOut": 0,
+            "cancelled": 0,
+            "skipped": 1
         },
         "diagnostics": [
             {
@@ -995,6 +1053,15 @@ fn run_result_document() -> Value {
                 "origin": { "kind": "test", "test": "test-1" },
                 "location": null,
                 "code": "assertion.stdout.text.contains.mismatch"
+            },
+            {
+                "id": "diagnostic-3",
+                "category": "runtime",
+                "severity": "error",
+                "message": "run exceeded timeout",
+                "origin": { "kind": "run" },
+                "location": null,
+                "code": "runtime.run.timed_out"
             }
         ],
         "tests": [
@@ -1035,6 +1102,12 @@ fn run_result_document() -> Value {
                             "sizeBytes": 0,
                             "sha256": EMPTY_SHA256
                         },
+                        "termination": {
+                            "reason": "completed",
+                            "cleanup": "clean",
+                            "timeoutMs": 60000
+                        },
+                        "coverageCollection": "complete",
                         "coverage": [{
                             "artifactRef": "test-1/action-1/coverage/run.profraw",
                             "sizeBytes": 0,
@@ -1255,6 +1328,17 @@ fn run_result_document() -> Value {
                         }
                     }
                 ]
+            },
+            {
+                "id": "test-2",
+                "name": "skipped after deadline",
+                "path": "feature.repor",
+                "status": "skipped",
+                "skipReason": { "kind": "run_timed_out" },
+                "actions": [],
+                "assertions": [],
+                "ignores": [],
+                "steps": []
             }
         ]
     })
@@ -1269,11 +1353,7 @@ fn run_result_document() -> Value {
 /// that compares how the two contracts treat the same shape.
 fn json_report_document() -> Value {
     let mut document = run_result_document();
-    document["schemaVersion"] = json!(3);
-    document["tests"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("steps");
+    document["schemaVersion"] = json!(4);
     let object = document
         .as_object_mut()
         .expect("the base document is an object");
@@ -1284,13 +1364,13 @@ fn json_report_document() -> Value {
         json!(".reportage/runs/schema-feature"),
     );
     for test in document["tests"].as_array_mut().expect("tests is an array") {
+        test.as_object_mut().unwrap().remove("steps");
         for action in test["actions"].as_array_mut().expect("actions is an array") {
-            action
-                .as_object_mut()
-                .expect("an action is an object")
-                .remove("coverage");
+            let obj = action.as_object_mut().expect("an action is an object");
+            obj.remove("coverage");
+            obj.remove("coverageCollection");
             for stream in ["stdout", "stderr"] {
-                action[stream]
+                obj[stream]
                     .as_object_mut()
                     .expect("an evidence reference is an object")
                     .remove("sha256");

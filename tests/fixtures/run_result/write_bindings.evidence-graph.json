@@ -308,6 +308,6 @@
     }
   ],
   "path": "write_bindings.repor",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "status": "passed"
 }

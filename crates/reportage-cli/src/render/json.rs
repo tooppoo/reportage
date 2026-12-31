@@ -34,7 +34,7 @@ use super::OutputRenderer;
 
 /// Version of the `--format=json` stdout contract (`spec/output/json-report/schema.json`).
 /// Distinct from the artifact result contract's own `schemaVersion` (`reportage_core::run_result::RUN_RESULT_SCHEMA_VERSION`); the two contracts version independently.
-const JSON_REPORT_SCHEMA_VERSION: u32 = 3;
+const JSON_REPORT_SCHEMA_VERSION: u32 = 4;
 
 pub struct JsonRenderer;
 
@@ -51,16 +51,8 @@ impl OutputRenderer for JsonRenderer {
 
 /// Projects the canonical run result document into the `--format=json` stdout document.
 ///
-/// The differences between the two contracts, applied here:
-///
-/// - `schemaVersion` is replaced with this stdout contract's own version.
-/// - `noop` is dropped: the stdout contract does not carry it (a no-op run is recognizable from its empty `tests` and zeroed `summary`).
-/// - `artifactRoot` is added: the artifact `result.json` resolves `artifactRef` values against its own directory, while a stdout consumer needs to be told where that directory is.
-/// - Artifact-only step records (including original source) are omitted.
-/// - The run-level `coverage` setting and each action's `coverage` references are omitted: they are manifest-only.
-/// - Each action's `stdout` / `stderr` reference loses its `sha256`: evidence digests are part of the artifact bundle's integrity contract, not the stdout summary (`artifactRef` / `sizeBytes` are kept — see issue #102's projection parity items).
-///
-/// Everything else passes through unchanged, so the stdout document stays a faithful projection of the canonical record.
+/// The contract differences enforced here are defined in `spec/artifacts/run-result/README.md`
+/// and verified by `tests::projection_matches_canonical_document_except_for_defined_differences`.
 fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
     doc["schemaVersion"] = json!(JSON_REPORT_SCHEMA_VERSION);
     let root = doc
@@ -76,7 +68,9 @@ fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
             test.as_object_mut().unwrap().remove("steps");
             if let Some(actions) = test["actions"].as_array_mut() {
                 for action in actions {
-                    action.as_object_mut().unwrap().remove("coverage");
+                    let obj = action.as_object_mut().unwrap();
+                    obj.remove("coverage");
+                    obj.remove("coverageCollection");
                     for stream in ["stdout", "stderr"] {
                         if let Some(reference) = action[stream].as_object_mut() {
                             reference.remove("sha256");
@@ -94,9 +88,8 @@ fn project_run_result(mut doc: Value, artifact_root: &Path) -> Value {
 mod tests {
     use super::*;
     use reportage_core::result::{
-        ActionRecord, ActionResult, AssertionBlockResult, CaseResult, CaseStatus,
-        CoverageCollection, CoverageFile, ExpectationKind, ExpectationResult, NoCasesPolicy,
-        StepOrigin, StepPhase, TextValueProvenance,
+        ActionRecord, ActionResult, AssertionBlockResult, CaseResult, CaseStatus, CoverageFile,
+        ExpectationKind, ExpectationResult, StepOrigin, StepPhase, TextValueProvenance,
     };
     use std::path::PathBuf;
 
@@ -107,20 +100,15 @@ mod tests {
     }
 
     fn passing_action() -> ActionRecord {
+        let mut result =
+            ActionResult::completed_for_test("echo hello", Some(0), b"hello\n".to_vec(), vec![]);
+        result.coverage = vec![CoverageFile {
+            path: "run.profraw".to_string(),
+            bytes: b"raw".to_vec(),
+        }];
         ActionRecord {
             origin: StepOrigin::new(StepPhase::Case, 0),
-            result: ActionResult {
-                command: "echo hello".to_string(),
-                exit_code: 0,
-                stdout: b"hello\n".to_vec(),
-                stderr: vec![],
-                shim_invocations: vec![],
-                shim_event_parse_warnings: vec![],
-                coverage: vec![CoverageFile {
-                    path: "run.profraw".to_string(),
-                    bytes: b"raw".to_vec(),
-                }],
-            },
+            result,
         }
     }
 
@@ -150,9 +138,7 @@ mod tests {
     fn report() -> ExecutionReport {
         ExecutionReport {
             cases: vec![passing_case()],
-            file_errors: vec![],
-            no_cases: NoCasesPolicy::default(),
-            coverage: CoverageCollection::default(),
+            ..ExecutionReport::default()
         }
     }
 
@@ -226,6 +212,8 @@ mod tests {
                     projected["tests"][test_index]["actions"][action_index]["coverage"] =
                         coverage.clone();
                 }
+                projected["tests"][test_index]["actions"][action_index]["coverageCollection"] =
+                    action["coverageCollection"].clone();
                 for stream in ["stdout", "stderr"] {
                     projected["tests"][test_index]["actions"][action_index][stream]["sha256"] =
                         action[stream]["sha256"].clone();

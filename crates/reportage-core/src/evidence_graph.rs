@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Value, json};
 
 /// Version of the graph view returned by [`project_evidence_graph`].
-pub const EVIDENCE_GRAPH_SCHEMA_VERSION: u32 = 1;
+pub const EVIDENCE_GRAPH_SCHEMA_VERSION: u32 = 2;
 
 /// Derive the evidence dependency map solely from one canonical manifest test.
 ///
@@ -62,7 +62,8 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
             }
             "action" => {
                 node["kind"] = json!("action");
-                let id = if completed {
+                let has_result = step.get("actionRef").is_some();
+                let id = if has_result {
                     let action = actions
                         .next()
                         .filter(|a| a["id"] == step["actionRef"] && a["step"] == step["step"])?;
@@ -83,12 +84,15 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
                         graph.edge(&id, &evidence, "produced");
                         scope.streams.insert(artifact_ref.to_owned(), evidence);
                     }
-                    let exit = format!("{id}/exit");
-                    graph.node(
-                        &exit,
-                        json!({"kind": "exitCode", "value": action["exitCode"]}),
-                    )?;
-                    graph.edge(&id, &exit, "produced");
+                    if !action["exitCode"].is_null() {
+                        action["exitCode"].as_i64()?;
+                        let exit = format!("{id}/exit");
+                        graph.node(
+                            &exit,
+                            json!({"kind": "exitCode", "value": action["exitCode"]}),
+                        )?;
+                        graph.edge(&id, &exit, "produced");
+                    }
                     // Execution reach, kept out of `scope.streams`: no expectation can read it, so it never gains `asserted_by`.
                     for file in action
                         .get("coverage")
@@ -106,6 +110,9 @@ pub fn project_evidence_graph(test: &Value) -> Option<Value> {
                     }
                     id
                 } else {
+                    if completed {
+                        return None;
+                    }
                     graph.node(&step_id, node)?;
                     step_id
                 };
@@ -267,11 +274,20 @@ impl Graph {
             self.edge(scope.streams.get(actual.as_str()?)?, id, "asserted_by");
         }
         if expectation["kind"] == "exit" && checkpoint != "initial" {
-            let exit = format!("{checkpoint}/exit");
-            if !self.ids.contains(&exit) {
+            if !self.ids.contains(checkpoint) {
                 return None;
             }
-            self.edge(&exit, id, "asserted_by");
+            let exit = format!("{checkpoint}/exit");
+            if expectation["actual"].is_null() {
+                if self.ids.contains(&exit) {
+                    return None;
+                }
+            } else {
+                if !self.ids.contains(&exit) {
+                    return None;
+                }
+                self.edge(&exit, id, "asserted_by");
+            }
         }
         if let Some(path) = expectation.get("path") {
             let path = self.workspace_path(path.as_str()?);
