@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::evidence_graph::project_evidence_graph;
 
 /// Version of the serialized form of [`CaseEvidenceUsage`].
-pub const EVIDENCE_USAGE_SCHEMA_VERSION: u32 = 2;
+pub const EVIDENCE_USAGE_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

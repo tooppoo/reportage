@@ -29,7 +29,7 @@ The JSON document has these fields:
 | `run` | `status`, `processExitCode` and `noop` of the inspected run, copied from `result.json` |
 | `cases` | one usage per case in manifest order, or exactly the selected one with `--case` |
 
-Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#usage-v2) defines its fields and [what a finding means](../../../docs/reference/artifacts.md#findings).
+Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#usage-v3) defines its fields and [what a finding means](../../../docs/reference/artifacts.md#findings).
 
 `cases` is `[]` for a run that recorded no cases. `run` tells [the two causes](../evidence-graph/README.md#output) apart.
 
@@ -39,7 +39,7 @@ Each case has its own `schemaVersion`. [The artifacts reference](../../../docs/r
 
 | `findings` | Meaning |
 | --- | --- |
-| absent | the case failed or ended in an error, so it was not judged |
+| absent | the case did not pass (`failed`, `error`, `timed_out`, `cancelled`, or `skipped`), so it was not judged |
 | `[]` | the case was judged, and every observation is asserted |
 | non-empty | the case was judged, and each entry names an observation that no expectation compared; `ignoredBy` and `reason` mark one that an `ignore` entry left unasserted on purpose |
 

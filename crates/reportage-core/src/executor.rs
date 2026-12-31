@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::result::{ActionResult, CoverageCollection, CoverageFile};
+use crate::result::{ActionResult, CoverageCollection, CoverageCollectionState, CoverageFile};
 use crate::shim_event::{SHIM_EVENT_DIR_VAR, collect_from_dir};
+use crate::supervision::{CleanupStatus, SupervisionContext, spawn_and_supervise};
 
 /// Environment variable naming the action-scoped directory where coverage adapters write raw files.
 /// See docs/reference/execution-model.md — Coverage directory.
@@ -11,6 +12,18 @@ pub const COVERAGE_DIR_VAR: &str = "REPORTAGE_COVERAGE_DIR";
 #[derive(Debug)]
 pub struct ExecutionError {
     pub message: String,
+    /// Preserved when the action shell actually spawned and produced observable evidence
+    /// before a post-execution step (such as coverage collection) failed.
+    pub action_result: Option<Box<ActionResult>>,
+}
+
+impl ExecutionError {
+    fn pre_spawn(message: String) -> Self {
+        Self {
+            message,
+            action_result: None,
+        }
+    }
 }
 
 impl std::fmt::Display for ExecutionError {
@@ -27,7 +40,7 @@ impl std::error::Error for ExecutionError {}
 /// PATH prefixes are prepended before the inherited process PATH.
 ///
 /// See docs/reference/execution-model.md for the general shim injection model.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct ExecutionEnvironment {
     /// Directories prepended to PATH before each action shell invocation.
     ///
@@ -36,6 +49,8 @@ pub struct ExecutionEnvironment {
     pub path_prefixes: Vec<PathBuf>,
     /// Whether each action gets a fresh coverage directory whose files are recorded.
     pub coverage: CoverageCollection,
+    /// Timeout, cancellation, and process-group supervision state for action execution.
+    pub supervision: SupervisionContext,
 }
 
 impl ExecutionEnvironment {
@@ -43,6 +58,7 @@ impl ExecutionEnvironment {
         Self {
             path_prefixes: prefixes,
             coverage: CoverageCollection::default(),
+            supervision: SupervisionContext::default(),
         }
     }
 
@@ -82,17 +98,19 @@ pub fn execute_action(
 ) -> Result<ActionResult, ExecutionError> {
     // Create a fresh, action-scoped event directory so shim events from this action are isolated from events produced by any other action.
     // See docs/reference/shim-event-protocol.md.
-    let event_dir = tempfile::TempDir::new().map_err(|e| ExecutionError {
-        message: format!("failed to create shim event directory for action '{command}': {e}"),
+    let event_dir = tempfile::TempDir::new().map_err(|e| {
+        ExecutionError::pre_spawn(format!(
+            "failed to create shim event directory for action '{command}': {e}"
+        ))
     })?;
 
     // Coverage uses the same action-scoped lifecycle, so a file is attributed to exactly the action whose processes wrote it.
     let coverage_dir = match env.coverage {
-        CoverageCollection::Enabled => {
-            Some(tempfile::TempDir::new().map_err(|e| ExecutionError {
-                message: format!("failed to create coverage directory for action '{command}': {e}"),
-            })?)
-        }
+        CoverageCollection::Enabled => Some(tempfile::TempDir::new().map_err(|e| {
+            ExecutionError::pre_spawn(format!(
+                "failed to create coverage directory for action '{command}': {e}"
+            ))
+        })?),
         CoverageCollection::Disabled => None,
     };
 
@@ -123,64 +141,139 @@ pub fn execute_action(
         None => cmd.env_remove(COVERAGE_DIR_VAR),
     };
 
-    let output = cmd.output().map_err(|e| ExecutionError {
-        message: format!("failed to spawn shell for action '{command}': {e}"),
+    let output = spawn_and_supervise(cmd, &env.supervision).map_err(|e| {
+        ExecutionError::pre_spawn(format!("failed to spawn shell for action '{command}': {e}"))
     })?;
 
     // Collect shim invocation events written by protocol-compliant shims.
     // Malformed event files are returned as warnings, not hard errors, so they do not silently corrupt the action result.
     let (shim_invocations, shim_event_parse_warnings) = collect_from_dir(event_dir.path());
 
-    // An unreadable coverage file is an error rather than a silent gap: a missing artifact would otherwise read as code the action never executed.
-    let coverage = match &coverage_dir {
-        Some(dir) => collect_coverage(dir.path()).map_err(|e| ExecutionError {
-            message: format!("failed to collect coverage files for action '{command}': {e}"),
-        })?,
-        None => Vec::new(),
+    let (coverage, coverage_collection, coverage_error) = match &coverage_dir {
+        None => (Vec::new(), CoverageCollectionState::Disabled, None),
+        Some(_) if output.termination.cleanup == CleanupStatus::Unreaped => {
+            (Vec::new(), CoverageCollectionState::Uncollected, None)
+        }
+        Some(dir) => {
+            let (files, first_err) = collect_coverage_best_effort(dir.path());
+            let state = classify_coverage_collection(
+                output.termination.reason.is_interrupted(),
+                first_err.is_some(),
+                !files.is_empty(),
+            );
+            (files, state, first_err)
+        }
     };
 
-    Ok(ActionResult {
+    let result = ActionResult {
         command: command.to_string(),
-        // `status.code()` returns None when the process was terminated by a signal.
-        // -1 is used as a sentinel; no valid expectation target should expect -1.
-        exit_code: output.status.code().unwrap_or(-1),
+        exit_code: output.exit_code,
         // Raw bytes, not decoded text — see result::ActionResult and the raw byte semantics ADR.
         stdout: output.stdout,
         stderr: output.stderr,
         shim_invocations,
         shim_event_parse_warnings,
         coverage,
-    })
+        coverage_collection,
+        termination: output.termination,
+    };
+
+    // For normal completions and spontaneous signal exits, an unreadable coverage file remains a
+    // hard runtime error while still preserving the spawned action's captured evidence.
+    if let Some(err) = coverage_error
+        && !result.termination.reason.is_interrupted()
+    {
+        return Err(ExecutionError {
+            message: format!("failed to collect coverage files for action '{command}': {err}"),
+            action_result: Some(Box::new(result)),
+        });
+    }
+
+    Ok(result)
 }
 
-/// Reads every regular file under `dir`, recursively, sorted by relative path.
+fn classify_coverage_collection(
+    interrupted: bool,
+    had_error: bool,
+    has_files: bool,
+) -> CoverageCollectionState {
+    if interrupted {
+        if had_error && !has_files {
+            CoverageCollectionState::Uncollected
+        } else {
+            CoverageCollectionState::Partial
+        }
+    } else if had_error {
+        if has_files {
+            CoverageCollectionState::Partial
+        } else {
+            CoverageCollectionState::Uncollected
+        }
+    } else {
+        CoverageCollectionState::Complete
+    }
+}
+
+/// Reads every regular file under `dir`, recursively, sorted by relative path, while keeping
+/// readable files when another entry fails to read.
 ///
 /// Symlinks are skipped rather than followed, because following one could copy an arbitrary file into the artifact bundle.
-/// A non-UTF-8 name is an error because the manifest's `artifactRef` must name the stored file exactly.
-fn collect_coverage(dir: &Path) -> std::io::Result<Vec<CoverageFile>> {
+/// A non-UTF-8 name is reported as an error because the manifest's `artifactRef` must name the stored file exactly.
+fn collect_coverage_best_effort(dir: &Path) -> (Vec<CoverageFile>, Option<std::io::Error>) {
     let mut files = Vec::new();
+    let mut first_error: Option<std::io::Error> = None;
+    let mut record_error = |err: std::io::Error| {
+        if first_error.is_none() {
+            first_error = Some(err);
+        }
+    };
     let mut pending = vec![(dir.to_path_buf(), String::new())];
     while let Some((current, prefix)) = pending.pop() {
-        for entry in std::fs::read_dir(&current)? {
-            let entry = entry?;
-            let name = entry.file_name().into_string().map_err(|name| {
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidData,
-                    format!("coverage file name {name:?} is not valid UTF-8"),
-                )
-            })?;
+        let entries = match std::fs::read_dir(&current) {
+            Ok(entries) => entries,
+            Err(err) => {
+                record_error(err);
+                continue;
+            }
+        };
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(err) => {
+                    record_error(err);
+                    continue;
+                }
+            };
+            let name = match entry.file_name().into_string() {
+                Ok(name) => name,
+                Err(raw) => {
+                    record_error(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        format!("coverage file name {raw:?} is not valid UTF-8"),
+                    ));
+                    continue;
+                }
+            };
             let path = format!("{prefix}{name}");
-            let file_type = entry.file_type()?;
+            let file_type = match entry.file_type() {
+                Ok(file_type) => file_type,
+                Err(err) => {
+                    record_error(err);
+                    continue;
+                }
+            };
             if file_type.is_dir() {
                 pending.push((entry.path(), format!("{path}/")));
             } else if file_type.is_file() {
-                let bytes = std::fs::read(entry.path())?;
-                files.push(CoverageFile { path, bytes });
+                match std::fs::read(entry.path()) {
+                    Ok(bytes) => files.push(CoverageFile { path, bytes }),
+                    Err(err) => record_error(err),
+                }
             }
         }
     }
     files.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(files)
+    (files, first_error)
 }
 
 #[cfg(test)]
@@ -200,13 +293,13 @@ mod tests {
     #[test]
     fn true_exits_zero() {
         let out = execute_action("true", &default_env(), tmp_workspace().path()).unwrap();
-        assert_eq!(out.exit_code, 0);
+        assert_eq!(out.exit_code, Some(0));
     }
 
     #[test]
     fn false_exits_one() {
         let out = execute_action("false", &default_env(), tmp_workspace().path()).unwrap();
-        assert_eq!(out.exit_code, 1);
+        assert_eq!(out.exit_code, Some(1));
     }
 
     #[test]
@@ -333,7 +426,7 @@ mod tests {
     fn no_prefix_preserves_existing_behaviour() {
         let env = ExecutionEnvironment::default();
         let out = execute_action("true", &env, tmp_workspace().path()).unwrap();
-        assert_eq!(out.exit_code, 0);
+        assert_eq!(out.exit_code, Some(0));
     }
 
     // --- shim invocation event collection ---
@@ -374,7 +467,7 @@ mod tests {
         let env = ExecutionEnvironment::with_path_prefixes(vec![shim_dir.path().to_path_buf()]);
         let out = execute_action("reportage-test-shim-cmd", &env, tmp_workspace().path()).unwrap();
 
-        assert_eq!(out.exit_code, 0);
+        assert_eq!(out.exit_code, Some(0));
         assert_eq!(out.shim_invocations.len(), 1, "one shim event expected");
         assert_eq!(
             out.shim_invocations[0].command_name,
@@ -497,7 +590,7 @@ mod tests {
             tmp_workspace().path(),
         )
         .unwrap();
-        assert_eq!(out.exit_code, 0);
+        assert_eq!(out.exit_code, Some(0));
         assert_eq!(coverage_paths(&out), vec!["sub/b", "z"]);
         assert_eq!(out.coverage[1].bytes, b"a");
     }
@@ -515,7 +608,7 @@ mod tests {
         assert_eq!(coverage_paths(&first), vec!["first"]);
         let second =
             execute_action("ls -A \"$REPORTAGE_COVERAGE_DIR\"", &env, workspace.path()).unwrap();
-        assert_eq!(second.exit_code, 0);
+        assert_eq!(second.exit_code, Some(0));
         assert!(second.stdout.is_empty());
         assert!(second.coverage.is_empty());
     }
@@ -532,7 +625,7 @@ mod tests {
             tmp_workspace().path(),
         )
         .unwrap();
-        assert_eq!(out.exit_code, 0, "the variable must be unset");
+        assert_eq!(out.exit_code, Some(0), "the variable must be unset");
         assert!(out.coverage.is_empty());
     }
 
@@ -545,7 +638,7 @@ mod tests {
             return;
         }
         let err = execute_action(
-            "printf x > \"$REPORTAGE_COVERAGE_DIR/locked\" && chmod 000 \"$REPORTAGE_COVERAGE_DIR/locked\"",
+            "printf 'kept-out'; printf x > \"$REPORTAGE_COVERAGE_DIR/ok\" && printf y > \"$REPORTAGE_COVERAGE_DIR/locked\" && chmod 000 \"$REPORTAGE_COVERAGE_DIR/locked\"",
             &default_env(),
             tmp_workspace().path(),
         )
@@ -554,6 +647,63 @@ mod tests {
             err.message.contains("failed to collect coverage files"),
             "{}",
             err.message
+        );
+        let preserved = err
+            .action_result
+            .expect("spawned action evidence must survive coverage error");
+        assert_eq!(preserved.stdout, b"kept-out");
+        assert_eq!(preserved.exit_code, Some(0));
+        assert_eq!(
+            preserved.coverage_collection,
+            CoverageCollectionState::Partial
+        );
+        assert_eq!(coverage_paths(&preserved), vec!["ok"]);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn interrupted_action_keeps_readable_coverage_files_when_another_file_is_unreadable() {
+        let uid = std::process::Command::new("id").arg("-u").output().unwrap();
+        if uid.stdout.trim_ascii() == b"0" {
+            return;
+        }
+        let mut env = default_env();
+        env.supervision.timeouts.action = Some(std::time::Duration::from_millis(120));
+        let out = execute_action(
+            "printf ok > \"$REPORTAGE_COVERAGE_DIR/good\" && printf bad > \"$REPORTAGE_COVERAGE_DIR/locked\" && chmod 000 \"$REPORTAGE_COVERAGE_DIR/locked\"; sleep 5",
+            &env,
+            tmp_workspace().path(),
+        )
+        .unwrap();
+        assert_eq!(out.coverage_collection, CoverageCollectionState::Partial);
+        assert_eq!(coverage_paths(&out), vec!["good"]);
+    }
+
+    #[test]
+    fn coverage_collection_classification_table() {
+        assert_eq!(
+            classify_coverage_collection(false, false, false),
+            CoverageCollectionState::Complete
+        );
+        assert_eq!(
+            classify_coverage_collection(false, true, true),
+            CoverageCollectionState::Partial
+        );
+        assert_eq!(
+            classify_coverage_collection(false, true, false),
+            CoverageCollectionState::Uncollected
+        );
+        assert_eq!(
+            classify_coverage_collection(true, false, false),
+            CoverageCollectionState::Partial
+        );
+        assert_eq!(
+            classify_coverage_collection(true, true, true),
+            CoverageCollectionState::Partial
+        );
+        assert_eq!(
+            classify_coverage_collection(true, true, false),
+            CoverageCollectionState::Uncollected
         );
     }
 }

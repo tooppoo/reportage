@@ -1,4 +1,4 @@
-//! The Rust shape of the artifact manifest `result.json`, schemaVersion 4.
+//! The Rust shape of the artifact manifest `result.json`, schemaVersion 5.
 //!
 //! The contract itself is stated in `spec/artifacts/run-result/schema.internal.json`; this is the
 //! reader's view of it. Graph and usage rely on this model; verify also validates the public
@@ -11,7 +11,7 @@
 // Fields are checked by being deserialized; nothing reads them afterwards.
 #![allow(dead_code)]
 
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroU64};
 
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -45,11 +45,13 @@ struct CoverageSetting {
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 enum TopStatus {
     Passed,
     Failed,
     Error,
+    TimedOut,
+    Cancelled,
 }
 
 #[derive(Debug, Deserialize)]
@@ -60,7 +62,7 @@ struct Tool {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Summary {
     scripts: u32,
     actions: u32,
@@ -68,6 +70,9 @@ struct Summary {
     passed: u32,
     failed: u32,
     errors: u32,
+    timed_out: u32,
+    cancelled: u32,
+    skipped: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -111,6 +116,7 @@ enum Severity {
 enum Origin {
     Source { source: String },
     Test { test: String },
+    Run {},
 }
 
 #[derive(Debug, Deserialize)]
@@ -121,6 +127,13 @@ struct Location {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum SkipReason {
+    RunTimedOut {},
+    Cancelled {},
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct TestEntry {
     id: String,
@@ -128,6 +141,8 @@ struct TestEntry {
     #[serde(deserialize_with = "Option::deserialize")]
     path: Option<String>,
     status: TestStatus,
+    #[serde(default, deserialize_with = "present")]
+    skip_reason: Option<SkipReason>,
     actions: Vec<Action>,
     assertions: Vec<Assertion>,
     ignores: Vec<Ignore>,
@@ -185,7 +200,7 @@ enum ExecutionStep {
     },
     #[serde(rename_all = "camelCase")]
     Action {
-        status: StepStatus,
+        status: ActionStepStatus,
         step: StepOrigin,
         #[serde(default, deserialize_with = "present")]
         source: Option<String>,
@@ -213,7 +228,7 @@ enum ExecutionStep {
     },
     #[serde(rename_all = "camelCase")]
     Assertion {
-        status: TestStatus,
+        status: AssertionStepStatus,
         step: StepOrigin,
         #[serde(default, deserialize_with = "present")]
         source: Option<String>,
@@ -230,6 +245,23 @@ enum ExecutionStep {
 #[serde(rename_all = "camelCase")]
 enum StepStatus {
     Completed,
+    Error,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ActionStepStatus {
+    Completed,
+    TimedOut,
+    Cancelled,
+    Error,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum AssertionStepStatus {
+    Passed,
+    Failed,
     Error,
 }
 
@@ -255,11 +287,14 @@ enum TextForm {
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 enum TestStatus {
     Passed,
     Failed,
     Error,
+    TimedOut,
+    Cancelled,
+    Skipped,
 }
 
 /// Mirrors the schema's `StepOrigin`: which block a step belongs to, and its
@@ -279,14 +314,57 @@ enum StepPhase {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum TerminationReason {
+    Completed,
+    Signal,
+    ActionTimedOut,
+    RunTimedOut,
+    Cancelled,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum TerminationCleanup {
+    Clean,
+    EscalatedSigkill,
+    Unreaped,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CoverageCollectionState {
+    Complete,
+    Partial,
+    Uncollected,
+    Disabled,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ActionTermination {
+    reason: TerminationReason,
+    cleanup: TerminationCleanup,
+    #[serde(deserialize_with = "Option::deserialize")]
+    timeout_ms: Option<NonZeroU64>,
+    #[serde(default, deserialize_with = "present")]
+    signal: Option<NonZeroU32>,
+    #[serde(default, deserialize_with = "present")]
+    diagnostic_ref: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Action {
     id: String,
     command: String,
     step: StepOrigin,
-    exit_code: i32,
+    #[serde(deserialize_with = "Option::deserialize")]
+    exit_code: Option<u8>,
     stdout: EvidenceReference,
     stderr: EvidenceReference,
+    termination: ActionTermination,
+    coverage_collection: CoverageCollectionState,
     #[serde(default)]
     shim_invocations: Vec<Value>,
     #[serde(default)]
@@ -453,8 +531,9 @@ enum Expectation {
     #[serde(rename_all = "camelCase")]
     Exit {
         status: Status,
-        expected: i64,
-        actual: i64,
+        expected: u8,
+        #[serde(deserialize_with = "Option::deserialize")]
+        actual: Option<u8>,
         #[serde(default, deserialize_with = "present")]
         diagnostic_ref: Option<String>,
     },

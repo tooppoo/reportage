@@ -20,11 +20,14 @@ Everything below "v0 Exit Code Table" through "Precedence" describes the default
 | `1`  | **Test/assertion failure** — the run completed but at least one assertion did not pass. |
 | `2`  | **Script/config validation error** — the selected reportage scripts or configuration could not be treated as valid test input. Examples include read errors, parse errors, unsupported syntax, invalid config, a case with no assertion, an assertion with no preceding action, or an exit code outside `0..=255`. Also returned when `--fail-on-no-cases` is given and the selected input yields no cases. |
 | `3`  | **Action execution/runtime error** — the runner could not execute an action, write required artifacts, run a side-effecting step such as `write`, or perform required runtime infrastructure work. This is distinct from a non-zero action exit code, which is a normal execution outcome. |
-| `4`  | **CLI usage error** — clap rejected the invocation before any input was read: an unknown option, an unsupported `--format` value, or `--config` given together with explicit script paths (see [ADR: Reject combined config and scripts as a usage error](../adr/20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md)). No action runs and no run bundle is written. |
+| `4`  | **CLI usage error** — clap rejected the invocation before any input was read: an unknown option, an unsupported `--format` value, an invalid `--action-timeout` or `--run-timeout` argument, or `--config` given together with explicit script paths (see [ADR: Reject combined config and scripts as a usage error](../adr/20261218T140000Z_reject-combined-config-and-scripts-as-usage-error.md)). No action runs and no run bundle is written. |
+| `5`  | **Execution timeout** — at least one `$` action exceeded the effective action timeout (`runtime.action.timed_out`) or the run exceeded the effective run timeout (`runtime.run.timed_out`), and no higher-precedence error or external cancellation occurred. |
+| `130` | **Cancelled by `SIGINT`** — the runner received `SIGINT`, terminated active runner-owned process groups, skipped remaining unstarted cases, and wrote partial artifacts before exiting (`128 + 2`). |
+| `143` | **Cancelled by `SIGTERM`** — the runner received `SIGTERM`, terminated active runner-owned process groups, skipped remaining unstarted cases, and wrote partial artifacts before exiting (`128 + 15`). |
 
 ## Run outcome categories in the artifact manifest
 
-The run outcome categories below are conceptual severity classes. The artifact manifest (`result.json`, see [Artifacts](artifacts.md)) records them as the combination of top-level `status` (`passed` / `failed` / `error`, not a boolean pass/fail field), `processExitCode`, and `diagnostics[]` category / code.
+The run outcome categories below are conceptual severity classes. The artifact manifest (`result.json`, see [Artifacts](artifacts.md)) records them as the combination of top-level `status` (`passed` / `failed` / `error` / `timed_out` / `cancelled`, not a boolean pass/fail field), `processExitCode`, and `diagnostics[]` category / code.
 
 v0 outcome categories:
 
@@ -32,10 +35,12 @@ v0 outcome categories:
 |----------|----------|-----------|---------|
 | `pass` | `passed` | `0` | All selected cases executed and passed, or the run was a no-op success with `noop: true` and `--fail-on-no-cases` was not given. |
 | `test_failed` | `failed` | `1` | The selected scripts were valid and execution completed, but one or more assertions failed. |
+| `timed_out` | `timed_out` | `5` | One or more actions or the overall run exceeded its configured timeout, with no script/runtime error or external signal cancellation. |
 | `script_error` | `error` | `2` | One or more selected reportage script files could not be used as valid test definitions. Examples include read errors, parse errors, unsupported syntax, and invalid script structure. |
 | `config_error` | `error` | `2` | The configuration itself cannot be read, is invalid or unsupported, or cannot be used for discovery. |
 | `no_cases` | `error` | `2` | `--fail-on-no-cases` was given and the run was a no-op: valid selected input yielded zero concrete cases. The manifest keeps `noop: true`, a zeroed `summary`, and an empty `diagnostics[]`. |
 | `runtime_error` | `error` | `3` | The runner failed due to infrastructure/runtime conditions such as shell spawn failure or required artifact write failure. |
+| `cancelled` | `cancelled` | `130` / `143` | External `SIGINT` (`130`) or `SIGTERM` (`143`) interrupted the run; partial evidence and skipped cases were recorded before exit. |
 
 `script_error` is intentionally broader than a parse error. Read errors and parse errors for selected reportage files both produce `status: "error"` and process exit code `2`.
 
@@ -44,16 +49,16 @@ The one exception is `no_cases`, which has no diagnostic because no source file 
 
 ## Precedence
 
-When a run contains multiple cases with different error types, the exit code reflects the highest-severity result:
+When a run contains multiple cases with different outcome types, the exit code reflects the highest-severity result, with external signal cancellation always taking top precedence:
 
 ```text
-3 (runtime error) > 2 (script/config error) > 1 (assertion failure) > 0 (success)
+130 / 143 (external signal cancellation) > 3 (runtime error) > 2 (script/config error) > 5 (execution timeout) > 1 (assertion failure) > 0 (success)
 ```
 
 For the run outcome category, use the corresponding highest-severity one. If multiple categories share exit code `2`, prefer the category that identifies the failing layer:
 
 ```text
-runtime_error > config_error > script_error > test_failed > pass
+cancelled > runtime_error > config_error > script_error > timed_out > test_failed > pass
 ```
 
 This means `config_error` is used when discovery/configuration cannot produce a valid selected script set, while `script_error` is used when selected reportage script files themselves cannot be used as valid test definitions.

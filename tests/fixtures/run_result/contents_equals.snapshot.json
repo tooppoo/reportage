@@ -38,21 +38,25 @@
   ],
   "noop": false,
   "processExitCode": 1,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "failed",
   "summary": {
     "actions": 3,
     "assertions": 4,
+    "cancelled": 0,
     "errors": 0,
     "failed": 2,
     "passed": 1,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
       "actions": [
         {
           "command": "cat actual.txt",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -68,6 +72,11 @@
           "step": {
             "index": 2,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],
@@ -197,6 +206,7 @@
       "actions": [
         {
           "command": "printf 'hellp\\n'",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -212,6 +222,11 @@
           "step": {
             "index": 1,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],
@@ -307,6 +322,7 @@
       "actions": [
         {
           "command": "true",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -322,6 +338,11 @@
           "step": {
             "index": 1,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],

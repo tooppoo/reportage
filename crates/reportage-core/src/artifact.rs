@@ -1,9 +1,12 @@
 use serde_json::{Value, json};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::result::ExecutionReport;
 use crate::run_result::build_run_result_document;
+
+pub const TIMELINE_SCHEMA_VERSION: u32 = 2;
 
 /// Error rejecting an unsafe run id value.
 ///
@@ -136,9 +139,6 @@ impl ArtifactWriter {
     ) -> std::io::Result<serde_json::Value> {
         std::fs::create_dir_all(&self.run_dir)?;
         let value = build_run_result_document(result);
-        let json = serde_json::to_string_pretty(&value)
-            .expect("result JSON serialization should not fail");
-        std::fs::write(self.run_dir.join("result.json"), json)?;
         self.write_captured_output(result)?;
         for test in value["tests"].as_array().unwrap() {
             let dir = self.run_dir.join(test["id"].as_str().unwrap());
@@ -149,11 +149,17 @@ impl ArtifactWriter {
                     "inconsistent timeline records",
                 )
             })?;
-            std::fs::write(
-                dir.join("timeline.json"),
-                serde_json::to_vec_pretty(&timeline)?,
+            write_atomic(
+                &self.run_dir,
+                &dir.join("timeline.json"),
+                &serde_json::to_vec_pretty(&timeline)?,
             )?;
         }
+        let json =
+            serde_json::to_vec_pretty(&value).expect("result JSON serialization should not fail");
+        // Write `result.json` last via atomic rename so an external SIGKILL never leaves a half-written
+        // manifest or a manifest pointing at evidence files that have not yet been flushed.
+        write_atomic(&self.run_dir, &self.run_dir.join("result.json"), &json)?;
         Ok(value)
     }
 
@@ -189,7 +195,15 @@ impl ArtifactWriter {
     }
 }
 
-/// Derive the display view solely from one canonical v4 manifest test.
+fn write_atomic(temp_dir: &Path, destination: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut temp = tempfile::NamedTempFile::new_in(temp_dir)?;
+    temp.write_all(bytes)?;
+    temp.as_file().sync_all()?;
+    temp.persist(destination).map_err(|e| e.error)?;
+    Ok(())
+}
+
+/// Derive the display view solely from one canonical v5 manifest test.
 /// No workspace, original file, clock or in-memory execution state is needed.
 /// Returns None for missing record collections or an unresolved result.
 /// Callers reading untrusted documents should validate the manifest schema first.
@@ -198,10 +212,10 @@ pub fn project_timeline(test: &Value) -> Option<Value> {
     let mut assertions = test["assertions"].as_array()?.iter().peekable();
     let mut timeline = test["steps"].clone();
     for event in timeline.as_array_mut()? {
-        if event["status"] == "error" {
-            continue;
-        }
         if event["kind"] == "action" {
+            if event["status"] == "error" && event.get("actionRef").is_none() {
+                continue;
+            }
             let action = actions
                 .next()
                 .filter(|a| a["id"] == event["actionRef"] && a["step"] == event["step"])?;
@@ -211,6 +225,8 @@ pub fn project_timeline(test: &Value) -> Option<Value> {
             if let Some(warnings) = action.get("shimEventParseWarnings") {
                 event["shimEventParseWarnings"] = warnings.clone();
             }
+        } else if event["status"] == "error" {
+            continue;
         } else if event["kind"] == "assertion" {
             let sources = event.as_object_mut()?.remove("expectationSources");
             let mut sources = sources
@@ -237,14 +253,18 @@ pub fn project_timeline(test: &Value) -> Option<Value> {
             event["expectations"] = Value::Array(expectations);
         }
     }
-    Some(json!({
-        "schemaVersion": 1,
+    let mut doc = json!({
+        "schemaVersion": TIMELINE_SCHEMA_VERSION,
         "caseId": test["id"],
         "name": test["name"],
         "path": test["path"],
         "status": test["status"],
         "timeline": timeline,
-    }))
+    });
+    if let Some(skip_reason) = test.get("skipReason") {
+        doc["skipReason"] = skip_reason.clone();
+    }
+    Some(doc)
 }
 
 fn project_expectation<'a>(node: &Value, sources: &mut impl Iterator<Item = &'a Value>) -> Value {
@@ -295,18 +315,12 @@ pub fn coverage_artifact_ref(test_id: &str, action_id: &str, path: &str) -> Stri
 mod tests {
     use super::*;
     use crate::result::{
-        ActionRecord, ActionResult, CaseResult, CaseStatus, CoverageCollection, NoCasesPolicy,
-        StepOrigin, StepPhase,
+        ActionRecord, ActionResult, CaseResult, CaseStatus, StepOrigin, StepPhase,
     };
     use tempfile::TempDir;
 
     fn empty_result() -> ExecutionReport {
-        ExecutionReport {
-            cases: vec![],
-            file_errors: vec![],
-            no_cases: NoCasesPolicy::default(),
-            coverage: CoverageCollection::default(),
-        }
+        ExecutionReport::default()
     }
 
     #[test]
@@ -387,15 +401,12 @@ mod tests {
             status: CaseStatus::Pass,
             actions: vec![ActionRecord {
                 origin: StepOrigin::new(StepPhase::Case, 0),
-                result: ActionResult {
-                    command: "echo hello".to_string(),
-                    exit_code: 0,
-                    stdout: b"hello\n".to_vec(),
-                    stderr: b"".to_vec(),
-                    shim_invocations: vec![],
-                    shim_event_parse_warnings: vec![],
-                    coverage: vec![],
-                },
+                result: ActionResult::completed_for_test(
+                    "echo hello",
+                    Some(0),
+                    b"hello\n".to_vec(),
+                    b"".to_vec(),
+                ),
             }],
             assertion_blocks: vec![],
             steps: vec![],
@@ -404,9 +415,7 @@ mod tests {
         writer
             .write(&ExecutionReport {
                 cases: vec![case],
-                file_errors: vec![],
-                no_cases: NoCasesPolicy::default(),
-                coverage: CoverageCollection::default(),
+                ..ExecutionReport::default()
             })
             .unwrap();
 

@@ -178,6 +178,37 @@ Rules:
 
 Collection means every action gets a fresh `REPORTAGE_COVERAGE_DIR` and the files written there are recorded in the run bundle. See [Execution model — Coverage directory](execution-model.md#coverage-directory) and [Artifacts — Coverage artifacts](artifacts.md#coverage-artifacts).
 
+## Timeouts
+
+Action and run execution deadlines are configured under `reportage.timeouts`.
+
+```kdl
+reportage {
+  config {
+    version 1
+  }
+
+  timeouts {
+    action "60s"
+    run "300s"
+  }
+
+  tests {
+    path "e2e/**/*.repor"
+  }
+}
+```
+
+Rules:
+
+- `timeouts` is optional; when absent, `action` defaults to `"60s"` and `run` defaults to unlimited (`#null`);
+- `timeouts` must have a block with no arguments or properties, containing at most one `action` node and at most one `run` node;
+- `action` and `run` each require exactly one unnamed argument: either `#null` (unlimited) or a positive integer duration string ending in `s` or `ms` (for example `"30s"` or `"250ms"`, with no sign, decimal point, whitespace, compound units, or zero value);
+- unknown nodes, properties, or child blocks inside `timeouts` are config errors;
+- CLI `--action-timeout <DURATION|none>` and `--run-timeout <DURATION|none>` override the corresponding `timeouts` entries (`none` disables the limit). Explicit script mode reads no config file and uses the built-in defaults unless overridden by CLI flags.
+
+See [Execution model — Action and run deadlines](execution-model.md#action-and-run-deadlines).
+
 ## Complete example
 
 ```kdl
@@ -217,6 +248,7 @@ Typical config errors include:
 - non-string `command` id or `exec` argument;
 - unknown node inside `commands` or inside a `command` block;
 - `coverage` without a block, more than one `collect` node, a `collect` value that is not a single boolean, or an unknown node inside `coverage`;
+- `timeouts` without a block, duplicate `action` or `run` nodes, a timeout value that is neither `#null` nor a valid `<positive_integer>s|ms` string, or an unknown node inside `timeouts`;
 - invalid workspace block, path or overlapping destination (including a reserved shim directory);
 - absolute path-like value;
 - dot segment in a path-like value;

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::model::WorkspacePath;
 use crate::result::CoverageCollection;
 use crate::shim::CommandName;
+use crate::supervision::{TimeoutPolicy, parse_timeout_duration};
 
 #[derive(Debug)]
 pub struct ReportageConfig {
@@ -13,6 +14,7 @@ pub struct ReportageConfig {
     pub tests: TestsConfig,
     /// `reportage.coverage.collect`; enabled when the block or node is absent.
     pub coverage: CoverageCollection,
+    pub timeouts: TimeoutPolicy,
 }
 
 /// Parsed `reportage.commands` block: registered command ids and their (still config-relative,
@@ -120,13 +122,89 @@ pub fn parse_config(source: &str) -> Result<ReportageConfig, ConfigError> {
     let workspace = parse_workspace(children, !commands.commands.is_empty())?;
     let tests = parse_tests(children)?;
     let coverage = parse_coverage(children)?;
+    let timeouts = parse_timeouts(children)?;
 
     Ok(ReportageConfig {
         commands,
         workspace,
         tests,
         coverage,
+        timeouts,
     })
+}
+
+fn parse_timeouts(children: &KdlDocument) -> Result<TimeoutPolicy, ConfigError> {
+    let mut blocks = children
+        .nodes()
+        .iter()
+        .filter(|node| node.name().value() == "timeouts");
+    let Some(block) = blocks.next() else {
+        return Ok(TimeoutPolicy::default());
+    };
+    if blocks.next().is_some() || !block.entries().is_empty() {
+        return Err(ConfigError::InvalidStructure(
+            "'timeouts' must be a single block without arguments or properties".into(),
+        ));
+    }
+    let body = block
+        .children()
+        .ok_or_else(|| ConfigError::InvalidStructure("'timeouts' node must have a block".into()))?;
+
+    let mut policy = TimeoutPolicy::default();
+    let mut seen_action = false;
+    let mut seen_run = false;
+
+    for node in body.nodes() {
+        let field = node.name().value();
+        match field {
+            "action" if !seen_action => seen_action = true,
+            "run" if !seen_run => seen_run = true,
+            "action" | "run" => {
+                return Err(ConfigError::InvalidStructure(format!(
+                    "'timeouts' must have at most one '{field}' node"
+                )));
+            }
+            other => {
+                return Err(ConfigError::InvalidStructure(format!(
+                    "unknown node '{other}' in 'timeouts' block"
+                )));
+            }
+        }
+        if node.children().is_some() {
+            return Err(ConfigError::InvalidStructure(format!(
+                "'{field}' in 'timeouts' must not have a block"
+            )));
+        }
+        let mut entries = node.entries().iter();
+        let (Some(only), None) = (entries.next(), entries.next()) else {
+            return Err(ConfigError::InvalidStructure(format!(
+                "'{field}' in 'timeouts' must have exactly one duration string or #null argument"
+            )));
+        };
+        if only.name().is_some() {
+            return Err(ConfigError::InvalidStructure(format!(
+                "'{field}' in 'timeouts' must not use named properties"
+            )));
+        }
+        let parsed = if only.value().is_null() {
+            None
+        } else if let Some(raw) = only.value().as_string() {
+            Some(parse_timeout_duration(raw).map_err(|e| {
+                ConfigError::InvalidStructure(format!("'{field}' in 'timeouts': {e}"))
+            })?)
+        } else {
+            return Err(ConfigError::InvalidStructure(format!(
+                "'{field}' in 'timeouts' must be a duration string ('<positive_integer>s' or '<positive_integer>ms') or #null"
+            )));
+        };
+        match field {
+            "action" => policy.action = parsed,
+            "run" => policy.run = parsed,
+            _ => unreachable!(),
+        }
+    }
+
+    Ok(policy)
 }
 
 /// Parses the optional `reportage.coverage` block: `collect #true` or `collect #false`.
@@ -1114,6 +1192,67 @@ reportage {
             "coverage {\n    collect enabled=#false\n  }",
             "coverage {\n    collect #false\n    collect #false\n  }",
             "coverage {\n    colect #false\n  }",
+        ] {
+            let err = coverage_config(block).unwrap_err();
+            assert!(
+                matches!(err, ConfigError::InvalidStructure(_)),
+                "{block}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn timeouts_default_to_60s_action_and_unlimited_run() {
+        let config = coverage_config("").unwrap();
+        assert_eq!(config.timeouts, TimeoutPolicy::default());
+        let empty_block = coverage_config("timeouts {\n  }").unwrap();
+        assert_eq!(empty_block.timeouts, TimeoutPolicy::default());
+    }
+
+    #[test]
+    fn timeouts_accept_bounded_durations_and_null_unlimited() {
+        let bounded =
+            coverage_config("timeouts {\n    action \"250ms\"\n    run \"120s\"\n  }").unwrap();
+        assert_eq!(
+            bounded.timeouts.action,
+            Some(std::time::Duration::from_millis(250))
+        );
+        assert_eq!(
+            bounded.timeouts.run,
+            Some(std::time::Duration::from_secs(120))
+        );
+
+        let unlimited =
+            coverage_config("timeouts {\n    action #null\n    run #null\n  }").unwrap();
+        assert_eq!(unlimited.timeouts.action, None);
+        assert_eq!(unlimited.timeouts.run, None);
+
+        let action_exceeds_run =
+            coverage_config("timeouts {\n    action \"60s\"\n    run \"5s\"\n  }").unwrap();
+        assert_eq!(
+            action_exceeds_run.timeouts.effective_configured_ms(),
+            Some(5_000)
+        );
+    }
+
+    #[test]
+    fn malformed_timeouts_block_is_error() {
+        for block in [
+            "timeouts",
+            "timeouts \"60s\" {}",
+            "timeouts {}\n  timeouts {}",
+            "timeouts {\n    case \"10s\"\n  }",
+            "timeouts {\n    action\n  }",
+            "timeouts {\n    action 60\n  }",
+            "timeouts {\n    action #false\n  }",
+            "timeouts {\n    action \"60s\" \"10s\"\n  }",
+            "timeouts {\n    action value=\"60s\"\n  }",
+            "timeouts {\n    action \"60s\" {}\n  }",
+            "timeouts {\n    action \"60s\"\n    action \"10s\"\n  }",
+            "timeouts {\n    run \"60s\"\n    run \"10s\"\n  }",
+            "timeouts {\n    action \"0s\"\n  }",
+            "timeouts {\n    run \"1.5s\"\n  }",
+            "timeouts {\n    run \"none\"\n  }",
         ] {
             let err = coverage_config(block).unwrap_err();
             assert!(

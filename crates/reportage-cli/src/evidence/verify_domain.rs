@@ -21,6 +21,19 @@ pub fn layout(test: &Value, action: &Value, name: &str, path: &str) -> bool {
     }
 }
 
+fn is_timeout_or_cancel_code(code: Option<&str>) -> bool {
+    matches!(
+        code,
+        Some(
+            "runtime.action.timed_out"
+                | "runtime.run.timed_out"
+                | "runtime.action.cancelled"
+                | "runtime.run.cancelled"
+                | "runtime.action.termination_incomplete"
+        )
+    )
+}
+
 pub fn outcome(doc: &Value) -> Result<(), &'static str> {
     let tests = doc["tests"].as_array().unwrap();
     let summary = &doc["summary"];
@@ -31,9 +44,27 @@ pub fn outcome(doc: &Value) -> Result<(), &'static str> {
         .collect::<HashSet<_>>()
         .len();
     let scripts = if scripts == 0 { tests.len() } else { scripts };
-    let errors = items(&doc["diagnostics"])
-        .filter(|d| d["severity"] == "error")
+
+    let file_errors = if tests.is_empty() {
+        items(&doc["diagnostics"])
+            .filter(|d| {
+                d["severity"] == "error"
+                    && d["origin"]["kind"] == "source"
+                    && !is_timeout_or_cancel_code(d["code"].as_str())
+            })
+            .count()
+    } else {
+        0
+    };
+    let error_tests = count_status("error");
+    let errors = file_errors + error_tests;
+    let non_interruption_error_diags = items(&doc["diagnostics"])
+        .filter(|d| d["severity"] == "error" && !is_timeout_or_cancel_code(d["code"].as_str()))
         .count();
+    if non_interruption_error_diags < errors {
+        return Err("missing_error_diagnostic");
+    }
+
     for (key, count) in [
         ("scripts", scripts),
         (
@@ -47,31 +78,59 @@ pub fn outcome(doc: &Value) -> Result<(), &'static str> {
         ("passed", count_status("passed")),
         ("failed", count_status("failed")),
         ("errors", errors),
+        ("timedOut", count_status("timed_out")),
+        ("cancelled", count_status("cancelled")),
+        ("skipped", count_status("skipped")),
     ] {
         if summary[key].as_u64() != Some(count as u64) {
             return Err("summary_mismatch");
         }
     }
-    if errors < count_status("error") {
-        return Err("missing_error_diagnostic");
-    }
-    let noop = tests.is_empty() && errors == 0;
+
+    let has_cancelled = count_status("cancelled") > 0
+        || tests.iter().any(|t| t["skipReason"]["kind"] == "cancelled")
+        || items(&doc["diagnostics"]).any(|d| {
+            matches!(
+                d["code"].as_str(),
+                Some("runtime.action.cancelled" | "runtime.run.cancelled")
+            )
+        });
+    let has_timed_out = count_status("timed_out") > 0
+        || tests
+            .iter()
+            .any(|t| t["skipReason"]["kind"] == "run_timed_out")
+        || items(&doc["diagnostics"]).any(|d| {
+            matches!(
+                d["code"].as_str(),
+                Some("runtime.action.timed_out" | "runtime.run.timed_out")
+            )
+        });
+    let noop = tests.is_empty() && errors == 0 && !has_cancelled && !has_timed_out;
     if doc["noop"] != noop {
         return Err("noop_mismatch");
     }
-    let exit = if items(&doc["diagnostics"]).any(|d| d["category"] == "runtime") {
-        3
+
+    if has_cancelled {
+        if doc["status"] != "cancelled"
+            || !matches!(doc["processExitCode"].as_i64(), Some(130 | 143))
+        {
+            return Err("run_outcome_mismatch");
+        }
+        return Ok(());
+    }
+
+    let has_runtime_error = items(&doc["diagnostics"])
+        .any(|d| d["category"] == "runtime" && !is_timeout_or_cancel_code(d["code"].as_str()));
+    let (status, exit) = if has_runtime_error {
+        ("error", 3)
     } else if errors > 0 || (noop && doc["status"] == "error") {
-        2
+        ("error", 2)
+    } else if has_timed_out {
+        ("timed_out", 5)
     } else if count_status("failed") > 0 {
-        1
+        ("failed", 1)
     } else {
-        0
-    };
-    let status = match exit {
-        0 => "passed",
-        1 => "failed",
-        _ => "error",
+        ("passed", 0)
     };
     if doc["status"] != status || doc["processExitCode"] != exit {
         return Err("run_outcome_mismatch");
@@ -129,12 +188,53 @@ fn case_references<'a>(
     if test["id"] != test_id(index) {
         return Err("invalid_case_id");
     }
+    if (test["status"] == "skipped") != test.get("skipReason").is_some() {
+        return Err("case_status_mismatch");
+    }
+    if test["status"] == "skipped" {
+        if items(&test["steps"]).next().is_some()
+            || items(&test["actions"]).next().is_some()
+            || items(&test["assertions"]).next().is_some()
+            || items(&test["ignores"]).next().is_some()
+        {
+            return Err("unaccounted_case_record");
+        }
+        return Ok(());
+    }
     for (i, action) in items(&test["actions"]).enumerate() {
         if action["id"] != action_id(i) {
             return Err("invalid_action_id");
         }
+        let termination = &action["termination"];
+        let cleanup = termination["cleanup"].as_str().unwrap_or_default();
+        if (cleanup == "unreaped") != termination.get("diagnosticRef").is_some() {
+            return Err("termination_cleanup_mismatch");
+        }
+        if let Some(diag_ref) = termination.get("diagnosticRef") {
+            let reference = diag_ref.as_str().ok_or("missing_diagnostic_ref")?;
+            let (&id, diagnostic) = diagnostics
+                .get_key_value(reference)
+                .ok_or("unknown_diagnostic_ref")?;
+            if !same_case(diagnostic, test)
+                || diagnostic["step"] != action["step"]
+                || diagnostic["category"] != "runtime"
+                || diagnostic["code"] != "runtime.action.termination_incomplete"
+                || !used.insert(id)
+            {
+                return Err("diagnostic_attribution_mismatch");
+            }
+        }
+        let coverage_state = action["coverageCollection"].as_str().unwrap_or_default();
+        let coverage_enabled = doc["coverage"]["collect"] != false;
+        if coverage_enabled == (coverage_state == "disabled") {
+            return Err("invalid_coverage_setting");
+        }
+        if matches!(coverage_state, "disabled" | "uncollected") && action.get("coverage").is_some()
+        {
+            return Err("invalid_coverage_setting");
+        }
         if let Some(coverage) = action.get("coverage") {
-            if doc["coverage"]["collect"] == false || items(coverage).count() == 0 {
+            if !coverage_enabled || items(coverage).count() == 0 {
                 return Err("invalid_coverage_setting");
             }
             if !coverage
@@ -178,19 +278,39 @@ fn case_references<'a>(
             return Err("invalid_step_order");
         }
         index += 1;
-        let error = step["status"] == "error";
-        if error {
+        let step_status = step["status"].as_str().unwrap();
+        let error = step_status == "error";
+        let interrupted = matches!(step_status, "timed_out" | "cancelled");
+        if error || interrupted {
             check_diagnostic(step, test, diagnostics, used, false)?;
-            terminal = Some("error");
+            terminal = Some(step_status);
         } else if step.get("diagnosticRef").is_some() {
             return Err("unexpected_diagnostic_ref");
         }
         match step["kind"].as_str().unwrap() {
-            "action" if !error => {
-                checkpoint = step["actionRef"].as_str().unwrap();
+            "action" if !error || step.get("actionRef").is_some() => {
+                let action_ref = step["actionRef"].as_str().unwrap();
+                let action = test["actions"]
+                    .get(action_count)
+                    .filter(|a| a["id"] == action_ref && a["step"] == step["step"])
+                    .ok_or("unaccounted_case_record")?;
+                let reason = action["termination"]["reason"].as_str().unwrap_or_default();
+                let valid_pair = match step_status {
+                    "completed" => matches!(reason, "completed" | "signal"),
+                    "timed_out" => matches!(reason, "action_timed_out" | "run_timed_out"),
+                    "cancelled" => reason == "cancelled",
+                    "error" => matches!(reason, "completed" | "signal"),
+                    _ => false,
+                };
+                if !valid_pair {
+                    return Err("termination_reason_mismatch");
+                }
+                if !error {
+                    checkpoint = action_ref;
+                }
                 action_count += 1;
             }
-            "action" if step.get("actionRef").is_some() => return Err("unexpected_action_ref"),
+            "action" => {}
             "binding" => {
                 if checkpoint == "initial" || step["actionRef"] != checkpoint {
                     return Err("binding_checkpoint_mismatch");
@@ -267,17 +387,27 @@ fn case_references<'a>(
     {
         return Err("unaccounted_case_record");
     }
-    if terminal.is_some_and(|status| test["status"] != status)
-        || (terminal.is_none() && test["status"] == "failed")
-        || (test["status"] == "passed" && !body_assertion)
-        || (test["status"] == "error"
-            && terminal.is_none()
-            && items(&test["steps"]).next().is_some())
+    if matches!(
+        test["status"].as_str(),
+        Some("error" | "timed_out" | "cancelled")
+    ) && terminal.is_none()
+        && items(&test["steps"]).next().is_some()
+        && test["status"] == "error"
     {
         return Err("case_status_mismatch");
     }
-    // A case that failed before execution has a diagnostic with no step origin.
-    if test["status"] == "error" && terminal.is_none() {
+    if terminal.is_some_and(|status| test["status"] != status)
+        || (terminal.is_none() && test["status"] == "failed")
+        || (test["status"] == "passed" && !body_assertion)
+    {
+        return Err("case_status_mismatch");
+    }
+    // A case that aborted before execution or between steps has a diagnostic with no step origin.
+    if matches!(
+        test["status"].as_str(),
+        Some("error" | "timed_out" | "cancelled")
+    ) && terminal.is_none()
+    {
         let diagnostic = items(&doc["diagnostics"])
             .find(|diagnostic| {
                 diagnostic["severity"] == "error"
@@ -316,10 +446,10 @@ fn check_diagnostic<'a>(
 
 fn same_case(diagnostic: &Value, test: &Value) -> bool {
     let origin = &diagnostic["origin"];
-    if origin["kind"] == "test" {
-        origin["test"] == test["id"]
-    } else {
-        origin["source"] == test["path"]
+    match origin["kind"].as_str() {
+        Some("test") => origin["test"] == test["id"],
+        Some("source") => origin["source"] == test["path"],
+        _ => false,
     }
 }
 

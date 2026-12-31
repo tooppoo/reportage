@@ -2,15 +2,18 @@
   "artifactRoot": "<ARTIFACT_ROOT>",
   "diagnostics": [],
   "processExitCode": 0,
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "status": "passed",
   "summary": {
     "actions": 1,
     "assertions": 2,
+    "cancelled": 0,
     "errors": 0,
     "failed": 0,
     "passed": 1,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
@@ -30,6 +33,11 @@
           "step": {
             "index": 0,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],

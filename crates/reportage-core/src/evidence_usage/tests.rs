@@ -64,7 +64,7 @@ fn unasserted_observations_are_structured_findings_that_keep_what_was_observed()
     assert_eq!(
         serde_json::to_value(&report).unwrap(),
         json!({
-            "schemaVersion": 2,
+                "schemaVersion": 3,
             "caseId": "test-1",
             "name": "case",
             "path": "case.repor",
@@ -142,7 +142,7 @@ fn evidence_reaching_an_expectation_only_through_bindings_is_traced_but_still_un
 
 #[test]
 fn a_case_that_did_not_pass_reports_usage_without_judging_it() {
-    for status in ["failed", "error"] {
+    for status in ["failed", "error", "timed_out", "cancelled"] {
         let report = analyze_evidence_usage(&case(status, json!([]), json!([]))).unwrap();
         assert_eq!(report.evidence.len(), 3, "{status}");
         assert_eq!(report.findings, None, "{status}");

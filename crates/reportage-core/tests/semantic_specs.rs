@@ -531,18 +531,12 @@ fn checkpoint_for_case(case: &EvalCase) -> CheckpointMaterialization {
         workspace: WorkspaceState {
             root: workspace_root,
         },
-        last_action: Some(ActionResult {
-            command: "<semantic conformance checkpoint>".to_string(),
-            // Raw bytes, not lossy-decoded text: the evaluator's stdout/stderr semantics are
-            // defined over raw process output bytes, so the fixture harness must feed it the same
-            // raw bytes production capture would.
-            exit_code: case.checkpoint.exit_code,
-            stdout: decode_base64_stream(&case.checkpoint.stdout),
-            stderr: decode_base64_stream(&case.checkpoint.stderr),
-            shim_invocations: vec![],
-            shim_event_parse_warnings: vec![],
-            coverage: vec![],
-        }),
+        last_action: Some(ActionResult::completed_for_test(
+            "<semantic conformance checkpoint>",
+            u8::try_from(case.checkpoint.exit_code).ok(),
+            decode_base64_stream(&case.checkpoint.stdout),
+            decode_base64_stream(&case.checkpoint.stderr),
+        )),
         repor_dir: repor_dir_path,
     };
 

@@ -22,7 +22,7 @@ The command is read-only. JSON is the default and follows [schema version 1](sch
 | `layout` | Match every artifact reference to its case/action directory and stream or coverage path. Reject duplicate references and path traversal. |
 | `raw_evidence` | Check existence, regular file type, byte size and streaming SHA-256 of each referenced file. |
 
-Coverage collection off and absent coverage files in the manifest are valid. Failed, errored, partially executed and no-op runs may be internally consistent. The disposable timeline projection, extra unreferenced files and original source paths are outside the canonical verification scope.
+Coverage collection off and absent coverage files in the manifest are valid. Failed, errored, timed-out, cancelled, skipped, partially executed and no-op runs may be internally consistent. The disposable timeline projection, extra unreferenced files and original source paths are outside the canonical verification scope.
 
 The strict schema check uses the same JSON Schema validator as contract tests, with the published schema embedded at build time. This adds binary size but avoids maintaining an independent set of schema constraints in Rust. Graph and usage retain their consumer-model input checks.
 

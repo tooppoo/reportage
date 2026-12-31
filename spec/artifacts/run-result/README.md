@@ -17,7 +17,7 @@ The two contracts version independently. Their intentional differences are:
 - the stdout document carries `artifactRoot` (this manifest resolves `artifactRef` against its own directory instead);
 - the stdout document omits `noop` and the manifest’s [ordered execution records](../../../docs/reference/artifacts.md#case-timeline) in `tests[].steps`;
 - the stdout document's `stdout` / `stderr` evidence references omit `sha256`;
-- the stdout document omits the run-level `coverage` setting and each action's `coverage` references to raw coverage files.
+- the stdout document omits the run-level `coverage` setting and each action's `coverageCollection` state and `coverage` references to raw coverage files.
 
 Everything else is shared. The projection is implemented as a document transformation (`reportage-cli/src/render/json.rs`, `project_run_result`) over the canonical builder (`reportage-core/src/run_result.rs`), so the relation holds by construction, and projection parity is additionally verified by `crates/reportage-cli/tests/run_result_fixtures.rs`.
 

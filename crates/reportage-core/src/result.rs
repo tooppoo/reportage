@@ -1,8 +1,32 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::diagnostic::{DiagnosticCode, DiagnosticLocation};
 use crate::model::{LogicalOperator, ProcessEvidence, Script};
 use crate::shim_event::ShimInvocationEvent;
+use crate::supervision::{
+    ActionStopReason, ActionTermination, CancelSignal, CleanupStatus, DEFAULT_ACTION_TIMEOUT,
+    duration_ms,
+};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CoverageCollectionState {
+    #[default]
+    Complete,
+    Partial,
+    Uncollected,
+    Disabled,
+}
+
+impl CoverageCollectionState {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Partial => "partial",
+            Self::Uncollected => "uncollected",
+            Self::Disabled => "disabled",
+        }
+    }
+}
 
 /// The captured output of a single `$` action step.
 ///
@@ -13,9 +37,9 @@ use crate::shim_event::ShimInvocationEvent;
 #[derive(Debug, Clone)]
 pub struct ActionResult {
     pub command: String,
-    // i32 rather than u8: the OS returns None when a process is killed by a signal, which the executor maps to -1.
-    // See executor::execute_action.
-    pub exit_code: i32,
+    /// Present only when the process terminated with a normal POSIX exit status (`0..=255`).
+    /// `None` when terminated by a signal or left unreaped after forced termination.
+    pub exit_code: Option<u8>,
     // Raw process output bytes, not decoded text. See docs/reference/semantics.md and the accompanying ADR
     // on raw byte semantics for stdout/stderr: non-UTF-8 output must survive unmodified through
     // capture and evaluation; lossy decoding is confined to display layers (CLI, artifact JSON's
@@ -32,6 +56,38 @@ pub struct ActionResult {
     /// Empty when collection is disabled or nothing was written.
     /// Execution reach only: never evidence that an assertion verified anything.
     pub coverage: Vec<CoverageFile>,
+    pub coverage_collection: CoverageCollectionState,
+    pub termination: ActionTermination,
+}
+
+impl ActionResult {
+    pub fn completed_for_test(
+        command: impl Into<String>,
+        exit_code: Option<u8>,
+        stdout: Vec<u8>,
+        stderr: Vec<u8>,
+    ) -> Self {
+        let (reason, signal) = match exit_code {
+            Some(_) => (ActionStopReason::Completed, None),
+            None => (ActionStopReason::Signal, Some(9)),
+        };
+        Self {
+            command: command.into(),
+            exit_code,
+            stdout,
+            stderr,
+            shim_invocations: vec![],
+            shim_event_parse_warnings: vec![],
+            coverage: vec![],
+            coverage_collection: CoverageCollectionState::Complete,
+            termination: ActionTermination {
+                reason,
+                cleanup: CleanupStatus::Clean,
+                signal,
+                timeout_ms: Some(duration_ms(DEFAULT_ACTION_TIMEOUT)),
+            },
+        }
+    }
 }
 
 /// One raw coverage file, kept byte for byte and never interpreted by the core.
@@ -48,7 +104,7 @@ pub struct CoverageFile {
 pub enum ExpectationKind {
     Exit {
         expected: u8,
-        actual: i32,
+        actual: Option<u8>,
     },
     StdoutContains {
         expected_source: TextValueProvenance,
@@ -513,6 +569,30 @@ impl AssertionBlockResult {
     }
 }
 
+/// Why a concrete case was suppressed before execution started.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkipReason {
+    RunTimedOut,
+    Cancelled,
+}
+
+impl SkipReason {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::RunTimedOut => "run_timed_out",
+            Self::Cancelled => "cancelled",
+        }
+    }
+}
+
+/// Structured detail for a case stopped by timeout or external cancellation.
+#[derive(Debug, Clone)]
+pub struct CaseInterruption {
+    pub message: String,
+    pub diagnostic_code: DiagnosticCode,
+    pub origin: Option<StepOrigin>,
+}
+
 /// The outcome of a concrete case execution.
 #[derive(Debug)]
 pub enum CaseStatus {
@@ -522,6 +602,12 @@ pub enum CaseStatus {
     ScriptError(ScriptError),
     /// A runtime infrastructure failure: cannot spawn the shell, cannot create the case workspace, a side-effecting step (`write`) failed at runtime, etc.
     RuntimeError(RuntimeError),
+    /// An action or the overall run exceeded its configured deadline during this case.
+    TimedOut(CaseInterruption),
+    /// External signal cancellation stopped this case before completion.
+    Cancelled(CaseInterruption),
+    /// Suppressed before starting because the run had already timed out or been cancelled.
+    Skipped(SkipReason),
 }
 
 /// Structured detail for a [`CaseStatus::ScriptError`].
@@ -656,8 +742,28 @@ pub struct ValidatedFile {
     pub script: Script,
 }
 
+impl CaseResult {
+    pub fn skipped(name: impl Into<String>, source_path: &Path, reason: SkipReason) -> Self {
+        Self {
+            steps: vec![],
+            name: name.into(),
+            source_path: Some(source_path.to_path_buf()),
+            status: CaseStatus::Skipped(reason),
+            actions: vec![],
+            assertion_blocks: vec![],
+            side_effects_executed: 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunInterruption {
+    RunTimedOut { limit_ms: u64 },
+    Cancelled(CancelSignal),
+}
+
 /// The result of a complete run (all concrete cases from all files).
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct ExecutionReport {
     pub cases: Vec<CaseResult>,
     /// File-level errors from the pre-execution validation phase.
@@ -666,6 +772,8 @@ pub struct ExecutionReport {
     pub no_cases: NoCasesPolicy,
     /// Whether actions were given a coverage directory, so consumers can tell "off" from "nothing written".
     pub coverage: CoverageCollection,
+    /// Run-wide timeout or external signal cancellation, when one occurred.
+    pub interruption: Option<RunInterruption>,
 }
 
 /// Whether the runner gives every action a fresh `REPORTAGE_COVERAGE_DIR` and records the files written there.
@@ -698,6 +806,12 @@ pub struct RunSummary {
     pub cases_failed: usize,
     pub steps_executed: usize,
     pub assertions_total: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunOutcome {
+    pub status: &'static str,
+    pub exit_code: i32,
 }
 
 impl ExecutionReport {
@@ -743,23 +857,84 @@ impl ExecutionReport {
         }
     }
 
-    /// Process exit code for the run.
+    /// Canonical top-level status and process exit code for the run.
     ///
-    /// File-level errors, and a no-op run under [`NoCasesPolicy::Fail`], produce exit code 2.
-    /// Severity order within cases: 3 (runtime) > 2 (script error) > 1 (assertion failure) > 0 (pass).
+    /// External signal cancellation takes precedence (`130` for `SIGINT`, `143` for `SIGTERM`).
+    /// Otherwise severity order is: `3` (runtime error) > `2` (script/config error) > `5` (timeout) > `1` (assertion failure) > `0` (pass).
     /// See docs/reference/exit-codes.md for the full table and precedence rule.
-    pub fn exit_code(&self) -> i32 {
-        if !self.file_errors.is_empty() || self.is_rejected_noop() {
-            return 2;
-        }
-        self.cases.iter().fold(0i32, |max, case| {
-            let code = match &case.status {
-                CaseStatus::Pass => 0,
-                CaseStatus::Fail => 1,
-                CaseStatus::ScriptError(_) => 2,
-                CaseStatus::RuntimeError(_) => 3,
+    pub fn outcome(&self) -> RunOutcome {
+        if let Some(RunInterruption::Cancelled(signal)) = self.interruption {
+            return RunOutcome {
+                status: "cancelled",
+                exit_code: signal.exit_code(),
             };
-            max.max(code)
-        })
+        }
+        if self.cases.iter().any(|c| {
+            matches!(
+                c.status,
+                CaseStatus::Cancelled(_) | CaseStatus::Skipped(SkipReason::Cancelled)
+            )
+        }) {
+            return RunOutcome {
+                status: "cancelled",
+                exit_code: CancelSignal::SigInt.exit_code(),
+            };
+        }
+        if !self.file_errors.is_empty() || self.is_rejected_noop() {
+            return RunOutcome {
+                status: "error",
+                exit_code: 2,
+            };
+        }
+        let mut has_runtime_error = false;
+        let mut has_script_error = false;
+        let mut has_timeout =
+            matches!(self.interruption, Some(RunInterruption::RunTimedOut { .. }));
+        let mut has_failure = false;
+
+        for case in &self.cases {
+            match &case.status {
+                CaseStatus::RuntimeError(_) => has_runtime_error = true,
+                CaseStatus::ScriptError(_) => has_script_error = true,
+                CaseStatus::TimedOut(_) | CaseStatus::Skipped(SkipReason::RunTimedOut) => {
+                    has_timeout = true;
+                }
+                CaseStatus::Fail => has_failure = true,
+                CaseStatus::Pass
+                | CaseStatus::Cancelled(_)
+                | CaseStatus::Skipped(SkipReason::Cancelled) => {}
+            }
+        }
+
+        if has_runtime_error {
+            RunOutcome {
+                status: "error",
+                exit_code: 3,
+            }
+        } else if has_script_error {
+            RunOutcome {
+                status: "error",
+                exit_code: 2,
+            }
+        } else if has_timeout {
+            RunOutcome {
+                status: "timed_out",
+                exit_code: 5,
+            }
+        } else if has_failure {
+            RunOutcome {
+                status: "failed",
+                exit_code: 1,
+            }
+        } else {
+            RunOutcome {
+                status: "passed",
+                exit_code: 0,
+            }
+        }
+    }
+
+    pub fn exit_code(&self) -> i32 {
+        self.outcome().exit_code
     }
 }

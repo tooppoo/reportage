@@ -5,15 +5,18 @@
   "diagnostics": [],
   "noop": true,
   "processExitCode": 0,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "passed",
   "summary": {
     "actions": 0,
     "assertions": 0,
+    "cancelled": 0,
     "errors": 0,
     "failed": 0,
     "passed": 0,
-    "scripts": 0
+    "scripts": 0,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [],
   "tool": {

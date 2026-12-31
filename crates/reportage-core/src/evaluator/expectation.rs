@@ -93,12 +93,8 @@ pub(super) fn evaluate_expectation_with_bindings(
             }
         },
         Expectation::Exit(exp) => {
-            let actual = checkpoint
-                .last_action
-                .as_ref()
-                .map(|a| a.exit_code)
-                .unwrap_or(-1);
-            let passed = actual == exp.expected as i32;
+            let actual = checkpoint.last_action.as_ref().and_then(|a| a.exit_code);
+            let passed = actual == Some(exp.expected);
             Ok(ExpectationResult {
                 kind: ExpectationKind::Exit {
                     expected: exp.expected,

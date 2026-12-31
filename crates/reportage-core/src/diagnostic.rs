@@ -200,6 +200,16 @@ pub enum DiagnosticCode {
     SemanticIgnoreAsserted,
     /// The same evidence is ignored twice at one checkpoint.
     SemanticIgnoreDuplicate,
+    /// An action exceeded its configured action timeout.
+    RuntimeActionTimedOut,
+    /// The run exceeded its configured run timeout.
+    RuntimeRunTimedOut,
+    /// An executing action was stopped due to external signal cancellation.
+    RuntimeActionCancelled,
+    /// The run was stopped due to external signal cancellation.
+    RuntimeRunCancelled,
+    /// A timed-out or cancelled action's process group could not be fully reaped within the cleanup budget.
+    RuntimeActionTerminationIncomplete,
 }
 
 impl DiagnosticCode {
@@ -289,6 +299,11 @@ impl DiagnosticCode {
         Self::StepBindingNotSingleLine,
         Self::SemanticIgnoreAsserted,
         Self::SemanticIgnoreDuplicate,
+        Self::RuntimeActionTimedOut,
+        Self::RuntimeRunTimedOut,
+        Self::RuntimeActionCancelled,
+        Self::RuntimeRunCancelled,
+        Self::RuntimeActionTerminationIncomplete,
     ];
 
     /// The stable external string representation of this code.
@@ -413,6 +428,11 @@ impl DiagnosticCode {
             Self::StepBindingNotSingleLine => "step.binding.not_single_line",
             Self::SemanticIgnoreAsserted => "semantic.ignore.asserted",
             Self::SemanticIgnoreDuplicate => "semantic.ignore.duplicate",
+            Self::RuntimeActionTimedOut => "runtime.action.timed_out",
+            Self::RuntimeRunTimedOut => "runtime.run.timed_out",
+            Self::RuntimeActionCancelled => "runtime.action.cancelled",
+            Self::RuntimeRunCancelled => "runtime.run.cancelled",
+            Self::RuntimeActionTerminationIncomplete => "runtime.action.termination_incomplete",
         }
     }
 }

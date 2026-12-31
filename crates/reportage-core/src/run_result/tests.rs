@@ -8,24 +8,19 @@ use std::path::PathBuf;
 fn passing_action() -> ActionRecord {
     ActionRecord {
         origin: StepOrigin::new(StepPhase::Case, 0),
-        result: ActionResult {
-            command: "echo hello".to_string(),
-            exit_code: 0,
-            stdout: b"hello\n".to_vec(),
-            stderr: vec![],
-            shim_invocations: vec![],
-            shim_event_parse_warnings: vec![],
-            coverage: vec![],
-        },
+        result: ActionResult::completed_for_test(
+            "echo hello",
+            Some(0),
+            b"hello\n".to_vec(),
+            vec![],
+        ),
     }
 }
 
 fn report_with_cases(cases: Vec<CaseResult>) -> ExecutionReport {
     ExecutionReport {
         cases,
-        file_errors: vec![],
-        no_cases: NoCasesPolicy::default(),
-        coverage: CoverageCollection::default(),
+        ..ExecutionReport::default()
     }
 }
 
@@ -503,7 +498,7 @@ fn exit_expectation_kind_json_shape() {
             expectations: vec![ExpectationResult {
                 kind: ExpectationKind::Exit {
                     expected: 1,
-                    actual: 0,
+                    actual: Some(0),
                 },
                 passed: false,
             }],
@@ -749,7 +744,7 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
                 expectations: vec![ExpectationResult {
                     kind: ExpectationKind::Exit {
                         expected: 0,
-                        actual: 0,
+                        actual: Some(0),
                     },
                     passed: true,
                 }],
@@ -761,7 +756,7 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
                 expectations: vec![ExpectationResult {
                     kind: ExpectationKind::Exit {
                         expected: 0,
-                        actual: 0,
+                        actual: Some(0),
                     },
                     passed: true,
                 }],
@@ -775,4 +770,311 @@ fn checkpoint_reflects_the_action_in_effect_at_each_assertion_block() {
     let assertions = doc["tests"][0]["assertions"].as_array().unwrap();
     assert_eq!(assertions[0]["checkpoint"], "action-1");
     assert_eq!(assertions[1]["checkpoint"], "action-2");
+}
+
+#[test]
+fn timeout_and_skipped_cases_record_termination_unreaped_diagnostic_and_run_origin() {
+    use crate::result::{
+        CaseInterruption, CoverageCollectionState, RecordedStep, RunInterruption, SkipReason,
+        StepRecord,
+    };
+    use crate::supervision::{ActionStopReason, ActionTermination, CleanupStatus};
+    use std::time::Duration;
+
+    let mut timed_out_action =
+        ActionResult::completed_for_test("sleep 10", None, b"partial".to_vec(), vec![]);
+    timed_out_action.coverage_collection = CoverageCollectionState::Uncollected;
+    timed_out_action.termination = ActionTermination {
+        reason: ActionStopReason::RunTimedOut,
+        cleanup: CleanupStatus::Unreaped,
+        signal: Some(9),
+        timeout_ms: Some(250),
+    };
+
+    let active_case = CaseResult {
+        name: "active timed out".to_string(),
+        source_path: Some(PathBuf::from("suite.repor")),
+        status: CaseStatus::TimedOut(CaseInterruption {
+            message: "run timed out after 250ms".to_string(),
+            diagnostic_code: DiagnosticCode::RuntimeRunTimedOut,
+            origin: Some(StepOrigin::new(StepPhase::Case, 0)),
+        }),
+        actions: vec![ActionRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            result: timed_out_action,
+        }],
+        assertion_blocks: vec![],
+        steps: vec![StepRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            source: None,
+            kind: RecordedStep::Action {
+                duration: Duration::from_millis(250),
+            },
+        }],
+        side_effects_executed: 0,
+    };
+    let skipped_case = CaseResult::skipped(
+        "unstarted",
+        std::path::Path::new("suite.repor"),
+        SkipReason::RunTimedOut,
+    );
+
+    let mut report = report_with_cases(vec![active_case, skipped_case]);
+    report.interruption = Some(RunInterruption::RunTimedOut { limit_ms: 250 });
+
+    let doc = build_run_result_document(&report);
+    assert_eq!(doc["status"], "timed_out");
+    assert_eq!(doc["processExitCode"], 5);
+    assert_eq!(doc["summary"]["timedOut"], 1);
+    assert_eq!(doc["summary"]["skipped"], 1);
+    assert_eq!(doc["tests"][0]["status"], "timed_out");
+    assert_eq!(doc["tests"][0]["steps"][0]["status"], "timed_out");
+    assert!(doc["tests"][0]["actions"][0]["exitCode"].is_null());
+    assert_eq!(
+        doc["tests"][0]["actions"][0]["coverageCollection"],
+        "uncollected"
+    );
+    assert_eq!(
+        doc["tests"][0]["actions"][0]["termination"]["reason"],
+        "run_timed_out"
+    );
+    assert_eq!(
+        doc["tests"][0]["actions"][0]["termination"]["cleanup"],
+        "unreaped"
+    );
+    assert!(
+        doc["tests"][0]["actions"][0]["termination"]["diagnosticRef"]
+            .as_str()
+            .is_some()
+    );
+    assert_eq!(doc["tests"][1]["status"], "skipped");
+    assert_eq!(doc["tests"][1]["skipReason"]["kind"], "run_timed_out");
+
+    let codes: Vec<&str> = doc["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["code"].as_str().unwrap())
+        .collect();
+    assert!(codes.contains(&"runtime.action.termination_incomplete"));
+    assert!(codes.contains(&"runtime.run.timed_out"));
+    assert!(
+        doc["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["origin"]["kind"] == "source" && d["code"] == "runtime.run.timed_out")
+    );
+
+    let between_cases_skipped = CaseResult::skipped(
+        "skipped between cases",
+        std::path::Path::new("suite.repor"),
+        SkipReason::RunTimedOut,
+    );
+    let mut between_report = report_with_cases(vec![between_cases_skipped]);
+    between_report.interruption = Some(RunInterruption::RunTimedOut { limit_ms: 250 });
+    let between_doc = build_run_result_document(&between_report);
+    assert_eq!(between_doc["status"], "timed_out");
+    assert_eq!(between_doc["processExitCode"], 5);
+    assert!(
+        between_doc["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["origin"]["kind"] == "run" && d["code"] == "runtime.run.timed_out")
+    );
+
+    // An earlier action_timed_out case must not suppress the run-level runtime.run.timed_out diagnostic
+    // when the run deadline later expires between cases.
+    let action_timeout_case = CaseResult {
+        name: "earlier action timed out".to_string(),
+        source_path: Some(PathBuf::from("suite.repor")),
+        status: CaseStatus::TimedOut(CaseInterruption {
+            message: "action timed out after 100ms".to_string(),
+            diagnostic_code: DiagnosticCode::RuntimeActionTimedOut,
+            origin: Some(StepOrigin::new(StepPhase::Case, 0)),
+        }),
+        actions: vec![ActionRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            result: ActionResult {
+                termination: ActionTermination {
+                    reason: ActionStopReason::ActionTimedOut,
+                    cleanup: CleanupStatus::Clean,
+                    signal: Some(15),
+                    timeout_ms: Some(100),
+                },
+                coverage_collection: CoverageCollectionState::Partial,
+                ..ActionResult::completed_for_test("sleep 10", None, vec![], vec![])
+            },
+        }],
+        assertion_blocks: vec![],
+        steps: vec![StepRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            source: None,
+            kind: RecordedStep::Action {
+                duration: Duration::from_millis(100),
+            },
+        }],
+        side_effects_executed: 0,
+    };
+    let skipped_after_action_timeout = CaseResult::skipped(
+        "later skipped by run timeout",
+        std::path::Path::new("suite.repor"),
+        SkipReason::RunTimedOut,
+    );
+    let mut mixed_timeout_report =
+        report_with_cases(vec![action_timeout_case, skipped_after_action_timeout]);
+    mixed_timeout_report.interruption = Some(RunInterruption::RunTimedOut { limit_ms: 250 });
+    let mixed_doc = build_run_result_document(&mixed_timeout_report);
+    assert!(
+        mixed_doc["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "runtime.action.timed_out")
+    );
+    assert!(
+        mixed_doc["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["origin"]["kind"] == "run" && d["code"] == "runtime.run.timed_out")
+    );
+}
+
+#[test]
+fn post_spawn_coverage_error_preserves_action_ref_and_streams_on_error_step() {
+    use crate::result::{CoverageCollectionState, RecordedStep, StepRecord};
+    use std::time::Duration;
+
+    let mut action =
+        ActionResult::completed_for_test("echo partial", Some(0), b"partial\n".to_vec(), vec![]);
+    action.coverage_collection = CoverageCollectionState::Uncollected;
+    let case = CaseResult {
+        name: "coverage read failed".to_string(),
+        source_path: Some(PathBuf::from("cov.repor")),
+        status: CaseStatus::RuntimeError(RuntimeError {
+            message: "failed to collect coverage files".to_string(),
+            diagnostic_code: None,
+            origin: Some(StepOrigin::new(StepPhase::Case, 0)),
+        }),
+        actions: vec![ActionRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            result: action,
+        }],
+        assertion_blocks: vec![],
+        steps: vec![StepRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            source: None,
+            kind: RecordedStep::Action {
+                duration: Duration::from_millis(5),
+            },
+        }],
+        side_effects_executed: 0,
+    };
+    let doc = build_run_result_document(&report_with_cases(vec![case]));
+    assert_eq!(doc["tests"][0]["steps"][0]["status"], "error");
+    assert_eq!(doc["tests"][0]["steps"][0]["actionRef"], "action-1");
+    assert_eq!(doc["tests"][0]["actions"][0]["stdout"]["sizeBytes"], 8);
+    assert_eq!(
+        doc["tests"][0]["actions"][0]["coverageCollection"],
+        "uncollected"
+    );
+}
+
+#[test]
+fn cancelled_run_records_cancelled_status_signal_exit_code_and_null_exit_expectation() {
+    use crate::result::{
+        CaseInterruption, CoverageCollectionState, RecordedStep, RunInterruption, SkipReason,
+        StepRecord,
+    };
+    use crate::supervision::{ActionStopReason, ActionTermination, CancelSignal, CleanupStatus};
+    use std::time::Duration;
+
+    let mut signal_action = ActionResult::completed_for_test("kill -9 $$", None, vec![], vec![]);
+    signal_action.coverage_collection = CoverageCollectionState::Partial;
+    signal_action.termination = ActionTermination {
+        reason: ActionStopReason::Signal,
+        cleanup: CleanupStatus::Clean,
+        signal: Some(9),
+        timeout_ms: None,
+    };
+
+    let signal_case = CaseResult {
+        name: "crashed before cancel".to_string(),
+        source_path: Some(PathBuf::from("suite.repor")),
+        status: CaseStatus::Fail,
+        actions: vec![ActionRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            result: signal_action,
+        }],
+        assertion_blocks: vec![AssertionBlockResult {
+            ignores: vec![],
+            origin: StepOrigin::new(StepPhase::Case, 1),
+            checkpoint_action_index: Some(0),
+            expectations: vec![ExpectationResult {
+                kind: ExpectationKind::Exit {
+                    expected: 0,
+                    actual: None,
+                },
+                passed: false,
+            }],
+        }],
+        steps: vec![],
+        side_effects_executed: 0,
+    };
+
+    let mut cancelled_action = ActionResult::completed_for_test("sleep 10", None, vec![], vec![]);
+    cancelled_action.coverage_collection = CoverageCollectionState::Partial;
+    cancelled_action.termination = ActionTermination {
+        reason: ActionStopReason::Cancelled,
+        cleanup: CleanupStatus::EscalatedSigkill,
+        signal: Some(9),
+        timeout_ms: None,
+    };
+
+    let cancelled_case = CaseResult {
+        name: "cancelled".to_string(),
+        source_path: Some(PathBuf::from("suite.repor")),
+        status: CaseStatus::Cancelled(CaseInterruption {
+            message: "cancelled by SIGINT".to_string(),
+            diagnostic_code: DiagnosticCode::RuntimeActionCancelled,
+            origin: Some(StepOrigin::new(StepPhase::Case, 0)),
+        }),
+        actions: vec![ActionRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            result: cancelled_action,
+        }],
+        assertion_blocks: vec![],
+        steps: vec![StepRecord {
+            origin: StepOrigin::new(StepPhase::Case, 0),
+            source: None,
+            kind: RecordedStep::Action {
+                duration: Duration::from_millis(20),
+            },
+        }],
+        side_effects_executed: 0,
+    };
+    let skipped_case = CaseResult::skipped(
+        "skipped on cancel",
+        std::path::Path::new("suite.repor"),
+        SkipReason::Cancelled,
+    );
+
+    let mut report = report_with_cases(vec![signal_case, cancelled_case, skipped_case]);
+    report.interruption = Some(RunInterruption::Cancelled(CancelSignal::SigInt));
+
+    let doc = build_run_result_document(&report);
+    assert_eq!(doc["status"], "cancelled");
+    assert_eq!(doc["processExitCode"], 130);
+    assert_eq!(doc["summary"]["failed"], 1);
+    assert_eq!(doc["summary"]["cancelled"], 1);
+    assert_eq!(doc["summary"]["skipped"], 1);
+    assert!(
+        doc["tests"][0]["assertions"][0]["expectation"]["actual"].is_null(),
+        "signal-terminated process must record actual: null on exit expectation"
+    );
+    assert_eq!(doc["tests"][1]["status"], "cancelled");
+    assert_eq!(doc["tests"][1]["steps"][0]["status"], "cancelled");
+    assert_eq!(doc["tests"][2]["skipReason"]["kind"], "cancelled");
 }

@@ -186,19 +186,19 @@ fn a_directory_without_a_usable_manifest_is_refused() {
     assert!(refusal(&inspect(dir.path(), &[])).contains("cannot read the run manifest"));
 
     for (content, reason) in [
-        ("{\"schemaVersion\": 4, ", "not valid JSON"),
+        ("{\"schemaVersion\": 5, ", "not valid JSON"),
         ("[]", "no usable schemaVersion"),
         (
-            "{\"schemaVersion\": 3}",
-            "has schemaVersion 3; this reportage supports only 4",
+            "{\"schemaVersion\": 4}",
+            "has schemaVersion 4; this reportage supports only 5",
+        ),
+        (
+            "{\"schemaVersion\": 6}",
+            "has schemaVersion 6; this reportage supports only 5",
         ),
         (
             "{\"schemaVersion\": 5}",
-            "has schemaVersion 5; this reportage supports only 4",
-        ),
-        (
-            "{\"schemaVersion\": 4}",
-            "violates the schemaVersion 4 contract",
+            "violates the schemaVersion 5 contract",
         ),
     ] {
         std::fs::write(&manifest, content).unwrap();
@@ -218,4 +218,59 @@ fn a_manifest_that_is_a_symlink_is_not_followed() {
     )
     .unwrap();
     assert!(refusal(&inspect(linked.path(), &[])).contains("not a regular file"));
+}
+
+#[test]
+fn run_status_rejects_skipped_while_case_status_accepts_it_in_graph_and_usage_schemas() {
+    let graph_schema: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            json_schema::repository_root().join("spec/output/evidence-graph/schema.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let usage_schema: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            json_schema::repository_root().join("spec/output/evidence-usage/schema.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let graph_validator = json_schema::compile(&graph_schema).unwrap();
+    let usage_validator = json_schema::compile(&usage_schema).unwrap();
+
+    let valid_graph = serde_json::json!({
+        "schemaVersion": 2,
+        "run": { "status": "timed_out", "processExitCode": 5, "noop": false },
+        "graphs": [{
+            "schemaVersion": 2,
+            "caseId": "test-1",
+            "name": "skipped case",
+            "path": "suite.repor",
+            "status": "skipped",
+            "nodes": [],
+            "edges": []
+        }]
+    });
+    assert!(graph_validator.is_valid(&valid_graph));
+    let mut bad_graph = valid_graph;
+    bad_graph["run"]["status"] = serde_json::json!("skipped");
+    assert!(!graph_validator.is_valid(&bad_graph));
+
+    let valid_usage = serde_json::json!({
+        "schemaVersion": 3,
+        "run": { "status": "timed_out", "processExitCode": 5, "noop": false },
+        "cases": [{
+            "schemaVersion": 3,
+            "caseId": "test-1",
+            "name": "skipped case",
+            "path": "suite.repor",
+            "status": "skipped",
+            "evidence": []
+        }]
+    });
+    assert!(usage_validator.is_valid(&valid_usage));
+    let mut bad_usage = valid_usage;
+    bad_usage["run"]["status"] = serde_json::json!("skipped");
+    assert!(!usage_validator.is_valid(&bad_usage));
 }

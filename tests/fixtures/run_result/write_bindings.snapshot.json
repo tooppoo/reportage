@@ -5,21 +5,25 @@
   "diagnostics": [],
   "noop": false,
   "processExitCode": 0,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "status": "passed",
   "summary": {
     "actions": 2,
     "assertions": 3,
+    "cancelled": 0,
     "errors": 0,
     "failed": 0,
     "passed": 1,
-    "scripts": 1
+    "scripts": 1,
+    "skipped": 0,
+    "timedOut": 0
   },
   "tests": [
     {
       "actions": [
         {
           "command": "cat input.txt",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-1",
           "stderr": {
@@ -35,10 +39,16 @@
           "step": {
             "index": 1,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         },
         {
           "command": "cat report.txt",
+          "coverageCollection": "complete",
           "exitCode": 0,
           "id": "action-2",
           "stderr": {
@@ -54,6 +64,11 @@
           "step": {
             "index": 5,
             "phase": "case"
+          },
+          "termination": {
+            "cleanup": "clean",
+            "reason": "completed",
+            "timeoutMs": 60000
           }
         }
       ],

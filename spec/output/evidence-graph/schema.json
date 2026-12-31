@@ -13,7 +13,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1,
+      "const": 2,
       "description": "Version of this document, independent of the graph's and the run manifest's own versions."
     },
     "run": {
@@ -63,7 +63,7 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "const": 1,
+          "const": 2,
           "description": "Version of the graph, independent of the enclosing document's schemaVersion."
         },
         "caseId": {
@@ -80,7 +80,7 @@
           ]
         },
         "status": {
-          "$ref": "#/$defs/RunStatus"
+          "$ref": "#/$defs/CaseStatus"
         },
         "nodes": {
           "type": "array",
@@ -103,7 +103,20 @@
       "enum": [
         "passed",
         "failed",
-        "error"
+        "error",
+        "timed_out",
+        "cancelled"
+      ]
+    },
+    "CaseStatus": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "error",
+        "timed_out",
+        "cancelled",
+        "skipped"
       ]
     },
     "StepOrigin": {
@@ -376,7 +389,9 @@
         "status": {
           "type": "string",
           "enum": [
-            "completed"
+            "completed",
+            "timed_out",
+            "cancelled"
           ]
         },
         "step": {
@@ -395,7 +410,12 @@
           "type": "string"
         },
         "exitCode": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
         },
         "shimEventParseWarnings": {
           "type": "array",
@@ -406,7 +426,7 @@
       }
     },
     "ErroredActionNode": {
-      "description": "An action without a captured result.",
+      "description": "An action that ended in a runtime error, with optional captured result metadata when post-spawn collection failed.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -440,6 +460,23 @@
         },
         "diagnosticRef": {
           "$ref": "#/$defs/DiagnosticRef"
+        },
+        "command": {
+          "type": "string"
+        },
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "shimEventParseWarnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

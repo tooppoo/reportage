@@ -58,6 +58,9 @@ mod output;
 mod registered_commands;
 #[path = "integration_test/shim.rs"]
 mod shim;
+#[cfg(unix)]
+#[path = "integration_test/supervision.rs"]
+mod supervision;
 #[path = "integration_test/validation.rs"]
 mod validation;
 #[path = "integration_test/workspace.rs"]

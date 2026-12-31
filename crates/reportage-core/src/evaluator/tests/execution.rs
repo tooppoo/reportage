@@ -851,3 +851,235 @@ case "stop" {
         "exit 0"
     );
 }
+
+#[test]
+fn action_timeout_stops_only_the_active_case_and_preserves_partial_output() {
+    use crate::supervision::{ActionStopReason, TimeoutPolicy};
+    use std::time::Duration;
+
+    let script = make_script(vec![
+        Case {
+            name: "times out".to_string(),
+            steps: vec![
+                action("printf 'before-timeout\\n'; sleep 5"),
+                action("printf 'must-not-run\\n'"),
+                assert_exit(0),
+            ],
+        },
+        Case {
+            name: "still runs".to_string(),
+            steps: vec![action("printf 'ok\\n'"), assert_exit(0)],
+        },
+    ]);
+
+    let mut env = default_env();
+    env.supervision.timeouts = TimeoutPolicy {
+        action: Some(Duration::from_millis(80)),
+        run: None,
+    };
+
+    let result = evaluate(
+        &script,
+        &env,
+        Path::new("timeout.repor"),
+        &default_commands(),
+    );
+    env.supervision
+        .process_groups
+        .terminate_remaining(env.supervision.budgets, &env.supervision.cancellation);
+
+    assert_eq!(result.exit_code(), 5);
+    let CaseStatus::TimedOut(interruption) = &result.cases[0].status else {
+        panic!("expected TimedOut, got {:?}", result.cases[0].status);
+    };
+    assert_eq!(
+        interruption.diagnostic_code,
+        DiagnosticCode::RuntimeActionTimedOut
+    );
+    assert_eq!(
+        interruption.origin,
+        Some(StepOrigin::new(StepPhase::Case, 0))
+    );
+    assert_eq!(result.cases[0].actions.len(), 1);
+    assert_eq!(
+        result.cases[0].actions[0].result.termination.reason,
+        ActionStopReason::ActionTimedOut
+    );
+    assert_eq!(result.cases[0].actions[0].result.exit_code, None);
+    assert_eq!(
+        result.cases[0].actions[0].result.stdout,
+        b"before-timeout\n"
+    );
+    assert!(matches!(result.cases[1].status, CaseStatus::Pass));
+}
+
+#[test]
+fn run_timeout_marks_active_case_timed_out_and_skips_remaining_cases() {
+    use crate::supervision::{ActionStopReason, RunDeadline, TimeoutPolicy};
+    use std::time::Duration;
+
+    let script = make_script(vec![
+        Case {
+            name: "first hits run deadline".to_string(),
+            steps: vec![action("sleep 5"), assert_exit(0)],
+        },
+        Case {
+            name: "second skipped".to_string(),
+            steps: vec![action("true"), assert_exit(0)],
+        },
+    ]);
+
+    let mut env = default_env();
+    let run_limit = Duration::from_millis(80);
+    env.supervision.timeouts = TimeoutPolicy {
+        action: Some(Duration::from_secs(10)),
+        run: Some(run_limit),
+    };
+    env.supervision.run_deadline = Some(RunDeadline::new(run_limit));
+
+    let result = evaluate(
+        &script,
+        &env,
+        Path::new("run_timeout.repor"),
+        &default_commands(),
+    );
+    env.supervision
+        .process_groups
+        .terminate_remaining(env.supervision.budgets, &env.supervision.cancellation);
+
+    assert_eq!(result.exit_code(), 5);
+    assert_eq!(
+        result.interruption,
+        Some(RunInterruption::RunTimedOut { limit_ms: 80 })
+    );
+    let CaseStatus::TimedOut(interruption) = &result.cases[0].status else {
+        panic!("expected TimedOut, got {:?}", result.cases[0].status);
+    };
+    assert_eq!(
+        interruption.diagnostic_code,
+        DiagnosticCode::RuntimeRunTimedOut
+    );
+    assert_eq!(
+        result.cases[0].actions[0].result.termination.reason,
+        ActionStopReason::RunTimedOut
+    );
+    assert!(matches!(
+        result.cases[1].status,
+        CaseStatus::Skipped(SkipReason::RunTimedOut)
+    ));
+    assert!(result.cases[1].steps.is_empty());
+}
+
+#[test]
+fn cancellation_skips_unstarted_cases_and_interrupts_active_action() {
+    use crate::supervision::CancelSignal;
+    use std::time::Duration;
+
+    let script = make_script(vec![
+        Case {
+            name: "skipped when pre-cancelled".to_string(),
+            steps: vec![action("true"), assert_exit(0)],
+        },
+        Case {
+            name: "also skipped".to_string(),
+            steps: vec![action("true"), assert_exit(0)],
+        },
+    ]);
+
+    let env = default_env();
+    env.supervision.cancellation.cancel(CancelSignal::SigTerm);
+    let pre_cancelled = evaluate(
+        &script,
+        &env,
+        Path::new("cancel.repor"),
+        &default_commands(),
+    );
+    assert_eq!(pre_cancelled.exit_code(), 143);
+    assert_eq!(
+        pre_cancelled.interruption,
+        Some(RunInterruption::Cancelled(CancelSignal::SigTerm))
+    );
+    assert!(matches!(
+        pre_cancelled.cases[0].status,
+        CaseStatus::Skipped(SkipReason::Cancelled)
+    ));
+    assert!(matches!(
+        pre_cancelled.cases[1].status,
+        CaseStatus::Skipped(SkipReason::Cancelled)
+    ));
+
+    let mid_script = make_script(vec![
+        Case {
+            name: "cancelled mid-action".to_string(),
+            steps: vec![action("printf 'started\\n'; sleep 5"), assert_exit(0)],
+        },
+        Case {
+            name: "skipped after cancel".to_string(),
+            steps: vec![action("true"), assert_exit(0)],
+        },
+    ]);
+    let mid_env = default_env();
+    let token = mid_env.supervision.cancellation.clone();
+    let canceller = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(60));
+        token.cancel(CancelSignal::SigInt);
+    });
+    let mid_result = evaluate(
+        &mid_script,
+        &mid_env,
+        Path::new("cancel_mid.repor"),
+        &default_commands(),
+    );
+    canceller.join().unwrap();
+    mid_env.supervision.process_groups.terminate_remaining(
+        mid_env.supervision.budgets,
+        &mid_env.supervision.cancellation,
+    );
+
+    assert_eq!(mid_result.exit_code(), 130);
+    assert!(matches!(
+        mid_result.cases[0].status,
+        CaseStatus::Cancelled(_)
+    ));
+    assert_eq!(mid_result.cases[0].actions.len(), 1);
+    assert!(matches!(
+        mid_result.cases[1].status,
+        CaseStatus::Skipped(SkipReason::Cancelled)
+    ));
+}
+
+#[test]
+fn spontaneous_signal_termination_records_null_exit_code_and_fails_exit_zero() {
+    let script = crate::parser::parse(
+        r#"case "killed by signal fails exit 0" {
+  $ kill -KILL $$
+  assert { exit 0 }
+}
+
+case "killed by signal satisfies not exit 0" {
+  $ kill -KILL $$
+  assert { not { exit 0 } }
+}
+"#,
+    )
+    .unwrap()
+    .into_script();
+
+    let result = evaluate(
+        &script,
+        &default_env(),
+        Path::new("sig.repor"),
+        &default_commands(),
+    );
+    assert_eq!(result.exit_code(), 1);
+    assert!(matches!(result.cases[0].status, CaseStatus::Fail));
+    assert_eq!(result.cases[0].actions[0].result.exit_code, None);
+    let ExpectationKind::Exit { expected, actual } =
+        &result.cases[0].assertion_blocks[0].expectations[0].kind
+    else {
+        panic!("expected Exit expectation");
+    };
+    assert_eq!(*expected, 0);
+    assert_eq!(*actual, None);
+    assert!(matches!(result.cases[1].status, CaseStatus::Pass));
+}

@@ -267,3 +267,143 @@ fn coverage_is_execution_reach_that_no_expectation_can_assert() {
         None
     );
 }
+
+#[test]
+fn signal_or_timed_out_action_with_null_exit_code_omits_exit_node_and_attaches_exit_assertion_to_action()
+ {
+    let null_exit_action = json!({
+        "id": "action-1",
+        "command": "sh -c 'kill -9 $$'",
+        "step": step("case", 0),
+        "exitCode": null,
+        "stdout": {"artifactRef": "test-1/action-1/stdout.bin", "sizeBytes": 0, "sha256": ""},
+        "stderr": {"artifactRef": "test-1/action-1/stderr.bin", "sizeBytes": 0, "sha256": ""},
+    });
+
+    let timed_out_graph = project_evidence_graph(&json!({
+        "id": "test-1",
+        "name": "timed out",
+        "path": "case.repor",
+        "status": "timed_out",
+        "steps": [
+            {
+                "kind": "action",
+                "actionRef": "action-1",
+                "durationMs": 100,
+                "status": "timed_out",
+                "diagnosticRef": "diagnostic-1",
+                "step": step("case", 0)
+            }
+        ],
+        "actions": [null_exit_action.clone()],
+        "assertions": []
+    }))
+    .unwrap();
+
+    assert_eq!(timed_out_graph["schemaVersion"], 2);
+    assert_eq!(timed_out_graph["status"], "timed_out");
+    assert!(node(&timed_out_graph, "action-1")["exitCode"].is_null());
+    assert_eq!(node(&timed_out_graph, "action-1")["status"], "timed_out");
+    assert!(
+        timed_out_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|n| n["id"] != "action-1/exit"),
+        "null exitCode must not synthesize an exitCode node"
+    );
+    assert!(has_edge(
+        &timed_out_graph,
+        "action-1",
+        "produced",
+        "action-1/stdout"
+    ));
+
+    let crash_graph = project_evidence_graph(&json!({
+        "id": "test-1",
+        "name": "signal crash asserted",
+        "path": "case.repor",
+        "status": "failed",
+        "steps": [
+            {"kind": "action", "actionRef": "action-1", "durationMs": 5, "status": "completed", "step": step("case", 0)},
+            {"kind": "assertion", "status": "failed", "step": step("case", 1)}
+        ],
+        "actions": [null_exit_action.clone()],
+        "assertions": [{
+            "id": "assertion-1",
+            "status": "failed",
+            "step": step("case", 1),
+            "checkpoint": "action-1",
+            "diagnosticRef": "diagnostic-1",
+            "expectation": {"kind": "exit", "expected": 0, "actual": null, "status": "failed", "diagnosticRef": "diagnostic-1"}
+        }]
+    }))
+    .unwrap();
+
+    assert!(has_edge(
+        &crash_graph,
+        "step:case:1",
+        "has_expectation",
+        "assertion-1"
+    ));
+    assert!(
+        crash_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|n| n["id"] != "action-1/exit")
+    );
+    assert!(
+        edges(&crash_graph)
+            .iter()
+            .all(|(_, rel, to)| !(rel == "asserted_by" && to == "assertion-1"))
+    );
+
+    let inconsistent_null_actual = json!({
+        "id": "test-1",
+        "name": "inconsistent exit",
+        "path": "case.repor",
+        "status": "failed",
+        "steps": [
+            {"kind": "action", "actionRef": "action-1", "durationMs": 5, "status": "completed", "step": step("case", 0)},
+            {"kind": "assertion", "status": "failed", "step": step("case", 1)}
+        ],
+        "actions": [action("action-1", step("case", 0), 0)],
+        "assertions": [{
+            "id": "assertion-1",
+            "status": "failed",
+            "step": step("case", 1),
+            "checkpoint": "action-1",
+            "diagnosticRef": "diagnostic-1",
+            "expectation": {"kind": "exit", "expected": 0, "actual": null, "status": "failed", "diagnosticRef": "diagnostic-1"}
+        }]
+    });
+    assert_eq!(project_evidence_graph(&inconsistent_null_actual), None);
+
+    let post_spawn_error = project_evidence_graph(&json!({
+        "id": "test-1",
+        "name": "post-spawn coverage failure",
+        "path": "case.repor",
+        "status": "error",
+        "steps": [
+            {
+                "kind": "action",
+                "actionRef": "action-1",
+                "durationMs": 5,
+                "status": "error",
+                "diagnosticRef": "diagnostic-1",
+                "step": step("case", 0)
+            }
+        ],
+        "actions": [action("action-1", step("case", 0), 0)],
+        "assertions": []
+    }))
+    .unwrap();
+    assert_eq!(node(&post_spawn_error, "action-1")["status"], "error");
+    assert!(has_edge(
+        &post_spawn_error,
+        "action-1",
+        "produced",
+        "action-1/stdout"
+    ));
+}

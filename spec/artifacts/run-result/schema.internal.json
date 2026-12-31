@@ -19,7 +19,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 4,
+      "const": 5,
       "description": "Version of this canonical artifact result contract. Distinct from the `--format=json` stdout contract's own schemaVersion and from the reportage CLI/crate version (see `tool.version`)."
     },
     "tool": {
@@ -30,9 +30,11 @@
       "enum": [
         "passed",
         "failed",
-        "error"
+        "error",
+        "timed_out",
+        "cancelled"
       ],
-      "description": "Top-level outcome. Precedence: error > failed > passed."
+      "description": "Top-level outcome. External cancellation takes precedence; otherwise: error > timed_out > failed > passed."
     },
     "processExitCode": {
       "type": "integer",
@@ -104,7 +106,10 @@
         "assertions",
         "passed",
         "failed",
-        "errors"
+        "errors",
+        "timedOut",
+        "cancelled",
+        "skipped"
       ],
       "properties": {
         "scripts": {
@@ -134,6 +139,21 @@
           "type": "integer",
           "minimum": 0,
           "description": "Number of file-level errors plus error-status tests."
+        },
+        "timedOut": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of timed-out tests."
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of cancelled tests."
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of unexecuted tests skipped due to an earlier run timeout or cancellation."
         }
       }
     },
@@ -178,6 +198,18 @@
             },
             "test": {
               "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "run"
             }
           }
         }
@@ -264,6 +296,22 @@
         }
       }
     },
+    "SkipReason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "run_timed_out",
+            "cancelled"
+          ]
+        }
+      }
+    },
     "Test": {
       "type": "object",
       "additionalProperties": false,
@@ -296,8 +344,14 @@
           "enum": [
             "passed",
             "failed",
-            "error"
+            "error",
+            "timed_out",
+            "cancelled",
+            "skipped"
           ]
+        },
+        "skipReason": {
+          "$ref": "#/$defs/SkipReason"
         },
         "actions": {
           "type": "array",
@@ -324,7 +378,23 @@
             "$ref": "#/$defs/ExecutionStep"
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "skipped"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "skipReason"
+            ]
+          }
+        }
+      ]
     },
     "StreamArtifact": {
       "type": "object",
@@ -419,6 +489,49 @@
         }
       }
     },
+    "ActionTermination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "cleanup",
+        "timeoutMs"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "signal",
+            "action_timed_out",
+            "run_timed_out",
+            "cancelled"
+          ]
+        },
+        "cleanup": {
+          "type": "string",
+          "enum": [
+            "clean",
+            "escalated_sigkill",
+            "unreaped"
+          ]
+        },
+        "timeoutMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "signal": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "diagnosticRef": {
+          "$ref": "#/$defs/DiagnosticRefField"
+        }
+      }
+    },
     "Action": {
       "type": "object",
       "additionalProperties": false,
@@ -428,7 +541,9 @@
         "step",
         "exitCode",
         "stdout",
-        "stderr"
+        "stderr",
+        "termination",
+        "coverageCollection"
       ],
       "properties": {
         "id": {
@@ -442,13 +557,30 @@
           "$ref": "#/$defs/StepOrigin"
         },
         "exitCode": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
         },
         "stdout": {
           "$ref": "#/$defs/StreamArtifact"
         },
         "stderr": {
           "$ref": "#/$defs/StreamArtifact"
+        },
+        "termination": {
+          "$ref": "#/$defs/ActionTermination"
+        },
+        "coverageCollection": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "uncollected",
+            "disabled"
+          ]
         },
         "shimInvocations": {
           "type": "array",
@@ -727,10 +859,17 @@
           ]
         },
         "expected": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
         },
         "actual": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
         },
         "diagnosticRef": {
           "$ref": "#/$defs/DiagnosticRefField"
@@ -1458,6 +1597,8 @@
               "type": "string",
               "enum": [
                 "completed",
+                "timed_out",
+                "cancelled",
                 "error"
               ]
             }
@@ -1520,7 +1661,17 @@
       ],
       "allOf": [
         {
-          "if": { "properties": { "status": { "const": "error" } } },
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "error",
+                  "timed_out",
+                  "cancelled"
+                ]
+              }
+            }
+          },
           "then": { "required": ["diagnosticRef"] }
         },
         {
@@ -1530,7 +1681,11 @@
                 "const": "action"
               },
               "status": {
-                "const": "completed"
+                "enum": [
+                  "completed",
+                  "timed_out",
+                  "cancelled"
+                ]
               }
             }
           },

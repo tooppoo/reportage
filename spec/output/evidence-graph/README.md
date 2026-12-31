@@ -19,7 +19,7 @@ A successful inspection prints one JSON document to stdout and nothing to stderr
 | `run` | `status`, `processExitCode` and `noop` of the inspected run, copied from `result.json` |
 | `graphs` | one graph per case, in manifest order |
 
-Each graph has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#graph-v1) defines the node kinds and relations.
+Each graph has its own `schemaVersion`. [The artifacts reference](../../../docs/reference/artifacts.md#graph-v2) defines the node kinds and relations.
 
 The document has the same shape with and without `--case`:
 
