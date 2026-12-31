@@ -402,3 +402,173 @@ fn sigterm_received_during_end_of_run_background_sweep_marks_run_cancelled() {
         .assert()
         .code(0);
 }
+
+#[test]
+fn second_signal_during_action_timeout_grace_escalates_immediately_and_preserves_timeout_reason() {
+    let dir = TempDir::new().unwrap();
+    let ready_file = dir.path().join("grace.ready");
+    let script = write_script(
+        &dir,
+        "timeout_grace_signal.repor",
+        &format!(
+            r#"case "ignores term after action timeout" {{
+  $ trap '' TERM; printf 'ready\n' > "{0}"; while :; do sleep 1; done
+  assert {{
+    exit 0
+  }}
+}}
+"#,
+            ready_file.display()
+        ),
+    );
+
+    let bin = assert_cmd::cargo::cargo_bin("reportage");
+    let child = StdCommand::new(&bin)
+        .current_dir(dir.path())
+        .args(["--action-timeout", "80ms"])
+        .arg(&script)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let _ = wait_for_file(&ready_file, Duration::from_secs(5));
+    // Wait past the 80ms action timeout so termination is already inside the 2s SIGTERM grace window.
+    std::thread::sleep(Duration::from_millis(160));
+    let runner_pid = rustix::process::Pid::from_raw(child.id() as i32).unwrap();
+
+    let start = Instant::now();
+    rustix::process::kill_process(runner_pid, rustix::process::Signal::INT).unwrap();
+    std::thread::sleep(Duration::from_millis(30));
+    rustix::process::kill_process(runner_pid, rustix::process::Signal::TERM).unwrap();
+
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        start.elapsed() < Duration::from_millis(1500),
+        "second signal during timeout grace should escalate immediately"
+    );
+    assert_eq!(output.status.code(), Some(130));
+
+    let (manifest, run_dir) = read_single_result_json(&dir);
+    assert_eq!(manifest["status"], "cancelled");
+    assert_eq!(
+        manifest["tests"][0]["actions"][0]["termination"]["reason"],
+        "action_timed_out"
+    );
+    assert_eq!(
+        manifest["tests"][0]["actions"][0]["termination"]["cleanup"],
+        "escalated_sigkill"
+    );
+    reportage(&dir)
+        .args(["evidence", "verify"])
+        .arg(&run_dir)
+        .assert()
+        .code(0);
+}
+
+#[test]
+fn action_timed_out_followed_by_run_timed_out_between_cases_emits_both_diagnostics() {
+    let dir = TempDir::new().unwrap();
+    let script = write_script(
+        &dir,
+        "mixed_timeouts.repor",
+        r#"case "hits action timeout then lingers during grace" {
+  $ trap 'sleep 0.12; exit 0' TERM; sleep 5
+  assert {
+    exit 0
+  }
+}
+
+case "skipped after run deadline expires during prior grace" {
+  $ echo "must-not-run"
+  assert {
+    exit 0
+  }
+}
+"#,
+    );
+
+    reportage(&dir)
+        .args(["--action-timeout", "50ms", "--run-timeout", "100ms"])
+        .arg(script)
+        .assert()
+        .code(5);
+
+    let (manifest, run_dir) = read_single_result_json(&dir);
+    assert_eq!(manifest["status"], "timed_out");
+    assert_eq!(manifest["tests"][0]["status"], "timed_out");
+    assert_eq!(
+        manifest["tests"][0]["actions"][0]["termination"]["reason"],
+        "action_timed_out"
+    );
+    assert_eq!(manifest["tests"][1]["status"], "skipped");
+    assert_eq!(manifest["tests"][1]["skipReason"]["kind"], "run_timed_out");
+
+    let diagnostics = manifest["diagnostics"].as_array().unwrap();
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d["code"] == "runtime.action.timed_out")
+    );
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d["origin"]["kind"] == "run" && d["code"] == "runtime.run.timed_out")
+    );
+    reportage(&dir)
+        .args(["evidence", "verify"])
+        .arg(&run_dir)
+        .assert()
+        .code(0);
+}
+
+#[test]
+fn post_spawn_coverage_collection_error_preserves_action_ref_and_partial_evidence() {
+    // Root can read mode-000 files, so permission errors only trigger for unprivileged users.
+    let uid = StdCommand::new("id").arg("-u").output().unwrap();
+    if uid.stdout.trim_ascii() == b"0" {
+        return;
+    }
+
+    let dir = TempDir::new().unwrap();
+    let script = write_script(
+        &dir,
+        "cov_err.repor",
+        r#"case "coverage file unreadable after action exits" {
+  $ printf 'kept-stdout'; printf 'ok' > "$REPORTAGE_COVERAGE_DIR/good" && printf 'no' > "$REPORTAGE_COVERAGE_DIR/locked" && chmod 000 "$REPORTAGE_COVERAGE_DIR/locked"
+  assert {
+    exit 0
+  }
+}
+"#,
+    );
+
+    reportage(&dir).arg(script).assert().code(3);
+
+    let (manifest, run_dir) = read_single_result_json(&dir);
+    assert_eq!(manifest["status"], "error");
+    assert_eq!(manifest["tests"][0]["steps"][0]["status"], "error");
+    assert_eq!(manifest["tests"][0]["steps"][0]["actionRef"], "action-1");
+    assert_eq!(manifest["tests"][0]["actions"][0]["exitCode"], 0);
+    assert_eq!(
+        manifest["tests"][0]["actions"][0]["coverageCollection"],
+        "partial"
+    );
+    assert_eq!(
+        std::fs::read(run_dir.join("test-1/action-1/stdout.bin")).unwrap(),
+        b"kept-stdout"
+    );
+    assert_eq!(
+        manifest["tests"][0]["actions"][0]["coverage"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    reportage(&dir)
+        .args(["evidence", "verify"])
+        .arg(&run_dir)
+        .assert()
+        .code(0);
+}

@@ -1423,4 +1423,138 @@ mod tests {
         assert!(start.elapsed() < Duration::from_secs(2));
         assert!(registry.recorded_alive_pgids().is_empty());
     }
+
+    struct ExitedWithOpenPipeChild {
+        status: ExitStatus,
+        signals: Arc<Mutex<Vec<Signal>>>,
+    }
+
+    impl SupervisedChild for ExitedWithOpenPipeChild {
+        fn pgid(&self) -> i32 {
+            0
+        }
+
+        fn try_wait(&mut self) -> std::io::Result<Option<ExitStatus>> {
+            Ok(Some(self.status))
+        }
+
+        fn group_alive(&self) -> bool {
+            self.signals.lock().unwrap().is_empty()
+        }
+
+        fn signal_group(&mut self, signal: Signal) {
+            self.signals.lock().unwrap().push(signal);
+        }
+    }
+
+    #[test]
+    fn exited_child_holding_pipe_open_past_deadline_still_times_out() {
+        let status = Command::new("true").status().unwrap();
+        let (out_r, _out_w) = pipe().unwrap();
+        let (err_r, err_w) = pipe().unwrap();
+        drop(err_w);
+        let signals = Arc::new(Mutex::new(Vec::new()));
+
+        let ctx = SupervisionContext {
+            timeouts: TimeoutPolicy {
+                action: Some(Duration::from_millis(25)),
+                run: None,
+            },
+            budgets: TerminationBudgets {
+                grace: Duration::from_millis(20),
+                reap: Duration::from_millis(20),
+            },
+            ..SupervisionContext::default()
+        };
+
+        let out = supervise_process(
+            ExitedWithOpenPipeChild {
+                status,
+                signals: signals.clone(),
+            },
+            out_r,
+            err_r,
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(out.exit_code, Some(0));
+        assert_eq!(out.termination.reason, ActionStopReason::ActionTimedOut);
+        assert!(signals.lock().unwrap().contains(&Signal::TERM));
+    }
+
+    struct FailingWaitChild {
+        signals: Arc<Mutex<Vec<Signal>>>,
+    }
+
+    impl SupervisedChild for FailingWaitChild {
+        fn pgid(&self) -> i32 {
+            0
+        }
+
+        fn try_wait(&mut self) -> std::io::Result<Option<ExitStatus>> {
+            Err(std::io::Error::other("simulated wait failure"))
+        }
+
+        fn group_alive(&self) -> bool {
+            self.signals.lock().unwrap().is_empty()
+        }
+
+        fn signal_group(&mut self, signal: Signal) {
+            self.signals.lock().unwrap().push(signal);
+        }
+    }
+
+    #[test]
+    fn post_spawn_observe_error_aborts_owned_process_group() {
+        let (out_r, _out_w) = pipe().unwrap();
+        let (err_r, _err_w) = pipe().unwrap();
+        let signals = Arc::new(Mutex::new(Vec::new()));
+        let ctx = SupervisionContext {
+            budgets: TerminationBudgets {
+                grace: Duration::from_millis(20),
+                reap: Duration::from_millis(20),
+            },
+            ..SupervisionContext::default()
+        };
+
+        let err = supervise_process(
+            FailingWaitChild {
+                signals: signals.clone(),
+            },
+            out_r,
+            err_r,
+            &ctx,
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("simulated wait failure"));
+        assert_eq!(*signals.lock().unwrap(), vec![Signal::TERM, Signal::KILL]);
+    }
+
+    #[test]
+    fn unreapable_child_during_cancellation_returns_unreaped_with_timeout_ms() {
+        let (out_r, _out_w) = pipe().unwrap();
+        let (err_r, _err_w) = pipe().unwrap();
+        let token = CancellationToken::new();
+        token.cancel(CancelSignal::SigTerm);
+        let ctx = SupervisionContext {
+            timeouts: TimeoutPolicy {
+                action: Some(Duration::from_millis(500)),
+                run: None,
+            },
+            cancellation: token,
+            budgets: TerminationBudgets {
+                grace: Duration::from_millis(20),
+                reap: Duration::from_millis(20),
+            },
+            ..SupervisionContext::default()
+        };
+
+        let start = Instant::now();
+        let out =
+            supervise_process(UnreapableFakeChild { signals: vec![] }, out_r, err_r, &ctx).unwrap();
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert_eq!(out.termination.reason, ActionStopReason::Cancelled);
+        assert_eq!(out.termination.cleanup, CleanupStatus::Unreaped);
+        assert_eq!(out.termination.timeout_ms, Some(500));
+    }
 }

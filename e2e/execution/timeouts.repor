@@ -262,3 +262,57 @@ case "spontaneous signal death records null exitCode without fabricating -1 and 
     exit 0
   }
 }
+
+case "an action trapping SIGTERM and exiting 0 still records timed_out with exitCode 0" {
+  write <"trap-term.repor"> ```
+    case "traps sigterm and exits zero" {
+      $ trap 'exit 0' TERM; sleep 10
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --action-timeout 100ms --debug-run-id trap-term trap-term.repor
+
+  assert {
+    exit 5
+    stderr text contains "diagnostic code: runtime.action.timed_out"
+    file <".reportage/runs/trap-term/result.json"> text contains "\"status\": \"timed_out\""
+    file <".reportage/runs/trap-term/result.json"> text contains "\"reason\": \"action_timed_out\""
+    file <".reportage/runs/trap-term/result.json"> text contains "\"exitCode\": 0"
+    file <".reportage/runs/trap-term/result.json"> text contains "\"cleanup\": \"clean\""
+  }
+
+  $ reportage evidence verify .reportage/runs/trap-term
+  assert {
+    exit 0
+  }
+}
+
+case "continuous stdout output does not starve --action-timeout or lose stderr" {
+  write <"noisy.repor"> ```
+    case "floods stdout until timeout" {
+      $ printf 'stderr-marker' >&2; yes xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      assert {
+        exit 0
+      }
+    }
+    ```
+
+  $ reportage --action-timeout 100ms --debug-run-id noisy-stdout noisy.repor
+
+  assert {
+    exit 5
+    file <".reportage/runs/noisy-stdout/result.json"> text contains "\"reason\": \"action_timed_out\""
+    file <".reportage/runs/noisy-stdout/test-1/action-1/stderr.bin"> text equals "stderr-marker"
+    not {
+      file <".reportage/runs/noisy-stdout/test-1/action-1/stdout.bin"> text equals ""
+    }
+  }
+
+  $ reportage evidence verify .reportage/runs/noisy-stdout
+  assert {
+    exit 0
+  }
+}
